@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { X, Store, User, Phone, Mail, FileText, Package } from 'lucide-react';
-import { toast } from 'sonner@2.0.3';
+import { X, Store, User, Package } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface JoinEventFormModalProps {
   eventName: string;
@@ -88,7 +88,7 @@ export function JoinEventFormModal({ eventName, onClose, onConfirm }: JoinEventF
               <Store size={20} className="text-[#902020]" />
               Business Information
             </h3>
-            
+
             <div className="space-y-4">
               <div>
                 <label className="block text-sm text-gray-700 mb-2">
@@ -137,7 +137,7 @@ export function JoinEventFormModal({ eventName, onClose, onConfirm }: JoinEventF
               <User size={20} className="text-[#902020]" />
               Contact Information
             </h3>
-            
+
             <div className="space-y-4">
               <div>
                 <label className="block text-sm text-gray-700 mb-2">
@@ -188,7 +188,7 @@ export function JoinEventFormModal({ eventName, onClose, onConfirm }: JoinEventF
               <Package size={20} className="text-[#902020]" />
               Booth Preferences
             </h3>
-            
+
             <div>
               <label className="block text-sm text-gray-700 mb-2">
                 Preferred Booth Size
@@ -215,13 +215,13 @@ export function JoinEventFormModal({ eventName, onClose, onConfirm }: JoinEventF
 
         {/* Footer Actions */}
         <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 flex gap-3">
-          <button 
+          <button
             onClick={onClose}
             className="flex-1 px-6 py-3 bg-gray-100 text-[#000000] rounded-xl hover:bg-gray-200 transition-colors"
           >
             Cancel
           </button>
-          <button 
+          <button
             onClick={handleSubmit}
             className="flex-1 px-6 py-3 bg-gradient-to-r from-[#902020] to-[#902828] text-white rounded-xl hover:shadow-lg transition-all"
           >

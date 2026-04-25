@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { User, Package, CreditCard, MapPin, Bell, HelpCircle, ChevronRight, ArrowLeft, Camera } from 'lucide-react';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { getInitials } from './ui/utils';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import defaultProfileImage from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
+import { AddressManager, Address } from './AddressManager';
+// import defaultProfileImage from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
+
 
 interface BuyerProfilePageProps {
   userEmail: string;
@@ -13,7 +17,7 @@ interface BuyerProfilePageProps {
   isPro?: boolean;
 }
 
-export function BuyerProfilePage({ userEmail, onClose, profilePicture = defaultProfileImage, onProfilePictureChange, fullName = 'buyer', onFullNameChange, isPro = false }: BuyerProfilePageProps) {
+export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfilePictureChange, fullName = 'buyer', onFullNameChange, isPro = false }: BuyerProfilePageProps) {
   const [activeSection, setActiveSection] = useState('account');
   const [localFullName, setLocalFullName] = useState(fullName);
   const [email, setEmail] = useState('buyer@msuiit.edu.ph');
@@ -22,8 +26,8 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture = defaultP
   const [showAddAddressForm, setShowAddAddressForm] = useState(false);
   const [newAddress, setNewAddress] = useState({ label: '', address: '', isDefault: false });
   const [savedAddresses, setSavedAddresses] = useState([
-    { id: 1, label: 'Home', address: 'MSU-IIT Campus, Tibanga, Iligan City', isDefault: true },
-    { id: 2, label: 'Dorm', address: 'Engineering Building, Room 204, MSU-IIT', isDefault: false }
+    { id: '1', label: 'Home', fullAddress: 'MSU-IIT Campus, Tibanga, Iligan City', isDefault: true },
+    { id: '2', label: 'Dorm', fullAddress: 'Engineering Building, Room 204, MSU-IIT', isDefault: false }
   ]);
 
   const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,18 +89,24 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture = defaultP
     { id: 2, type: 'GCash', number: '0928-XXX-8765', isDefault: false }
   ];
 
-  const handleSaveAddress = () => {
-    if (newAddress.label && newAddress.address) {
-      const newId = savedAddresses.length > 0 ? Math.max(...savedAddresses.map(a => a.id)) + 1 : 1;
-      setSavedAddresses([...savedAddresses, { ...newAddress, id: newId }]);
-      setNewAddress({ label: '', address: '', isDefault: false });
-      setShowAddAddressForm(false);
+  const handleAddAddress = (newAddr: Omit<Address, 'id'>) => {
+    const newId = Date.now().toString();
+    if (newAddr.isDefault) {
+      setSavedAddresses(savedAddresses.map(a => ({ ...a, isDefault: false })).concat({ ...newAddr, id: newId }));
+    } else {
+      setSavedAddresses([...savedAddresses, { ...newAddr, id: newId }]);
     }
   };
 
-  const handleCancelAddAddress = () => {
-    setNewAddress({ label: '', address: '', isDefault: false });
-    setShowAddAddressForm(false);
+  const handleDeleteAddress = (id: string) => {
+    setSavedAddresses(savedAddresses.filter(a => a.id !== id));
+  };
+
+  const handleSetDefaultAddress = (id: string) => {
+    setSavedAddresses(savedAddresses.map(a => ({
+      ...a,
+      isDefault: a.id === id
+    })));
   };
 
   const menuItems = [
@@ -125,13 +135,12 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture = defaultP
 
         {/* Profile Summary */}
         <div className="bg-white rounded-2xl p-6 mb-6 shadow-md">
-          <div className="w-20 h-20 rounded-full flex items-center justify-center mb-4 mx-auto overflow-hidden border-4 border-[#A8D5BA]">
-            <ImageWithFallback
-              src={profilePicture}
-              alt="Profile"
-              className="w-full h-full object-cover"
-            />
-          </div>
+          <Avatar className="w-20 h-20 mb-4 mx-auto border-4 border-[#A8D5BA]">
+            <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+            <AvatarFallback className="bg-[#4A7C59] text-white text-xl font-bold">
+              {getInitials(fullName)}
+            </AvatarFallback>
+          </Avatar>
           <p className="text-center mb-1 text-[#2C3E2E] font-medium">{fullName}</p>
           <p className="text-center text-xs text-[#6B7C6E]">Buyer Account</p>
         </div>
@@ -168,13 +177,12 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture = defaultP
                 <h3 className="text-[#2C3E2E] text-lg mb-4">Profile Picture</h3>
                 <div className="flex items-center gap-6">
                   <div className="relative">
-                    <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-[#A8D5BA]">
-                      <ImageWithFallback
-                        src={profilePicture}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+                    <Avatar className="w-32 h-32 border-4 border-[#A8D5BA]">
+                      <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+                      <AvatarFallback className="bg-[#4A7C59] text-white text-3xl font-bold">
+                        {getInitials(fullName)}
+                      </AvatarFallback>
+                    </Avatar>
                     <label className="absolute bottom-0 right-0 w-10 h-10 bg-[#4A7C59] rounded-full flex items-center justify-center cursor-pointer hover:bg-[#7FB069] transition-colors shadow-lg">
                       <Camera size={20} className="text-white" />
                       <input
@@ -331,94 +339,12 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture = defaultP
 
         {/* Shipping Addresses */}
         {activeSection === 'addresses' && (
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <h1 className="text-[#2C3E2E] text-2xl">Shipping Addresses</h1>
-              <button 
-                onClick={() => setShowAddAddressForm(true)}
-                className="px-4 py-2 bg-[#4A7C59] text-white rounded-lg hover:bg-[#7FB069] transition-colors border-2 border-[#4A7C59]"
-              >
-                + Add New Address
-              </button>
-            </div>
-
-            {/* Add New Address Form */}
-            {showAddAddressForm && (
-              <div className="bg-white rounded-2xl p-6 shadow-sm mb-4 border-2 border-[#4A7C59]">
-                <h3 className="text-[#2C3E2E] mb-4">Add New Address</h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-[#6B7C6E] text-sm mb-2">Address Label</label>
-                    <input
-                      type="text"
-                      value={newAddress.label}
-                      onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
-                      placeholder="e.g., Home, Dorm, Office"
-                      className="w-full px-4 py-3 border-2 border-[#A8D5BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59] text-[#2C3E2E]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#6B7C6E] text-sm mb-2">Full Address</label>
-                    <textarea
-                      value={newAddress.address}
-                      onChange={(e) => setNewAddress({ ...newAddress, address: e.target.value })}
-                      placeholder="Enter complete address"
-                      rows={3}
-                      className="w-full px-4 py-3 border-2 border-[#A8D5BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59] text-[#2C3E2E]"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="defaultAddress"
-                      checked={newAddress.isDefault}
-                      onChange={(e) => setNewAddress({ ...newAddress, isDefault: e.target.checked })}
-                      className="w-4 h-4 text-[#4A7C59] border-gray-300 rounded focus:ring-[#4A7C59]"
-                    />
-                    <label htmlFor="defaultAddress" className="text-[#6B7C6E] text-sm">Set as default address</label>
-                  </div>
-                  <div className="flex gap-3 pt-2">
-                    <button
-                      onClick={handleSaveAddress}
-                      className="flex-1 px-6 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors"
-                    >
-                      Save Address
-                    </button>
-                    <button
-                      onClick={handleCancelAddAddress}
-                      className="flex-1 px-6 py-3 bg-[#F5F1E8] text-[#2C3E2E] rounded-xl hover:bg-[#A8D5BA] transition-colors border-2 border-[#A8D5BA]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-4">
-              {savedAddresses.map((addr) => (
-                <div key={addr.id} className="bg-white rounded-2xl p-6 flex items-center justify-between shadow-sm border-2 border-[#A8D5BA]">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-[#E8C547] rounded-xl flex items-center justify-center border-2 border-[#4A7C59]">
-                      <MapPin size={24} className="text-[#2C3E2E]" />
-                    </div>
-                    <div>
-                      <p className="text-[#2C3E2E] mb-1">{addr.label}</p>
-                      <p className="text-[#6B7C6E] text-sm">{addr.address}</p>
-                      {addr.isDefault && (
-                        <span className="inline-block mt-1 px-2 py-0.5 bg-[#E8C547] text-[#2C3E2E] rounded text-xs border border-[#4A7C59]">
-                          Default
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button className="px-4 py-2 text-[#2C3E2E] hover:bg-[#F5F1E8] rounded-lg transition-colors">
-                    Edit
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <AddressManager
+            addresses={savedAddresses}
+            onAddAddress={handleAddAddress}
+            onDeleteAddress={handleDeleteAddress}
+            onSetDefault={handleSetDefaultAddress}
+          />
         )}
 
         {/* Notifications */}

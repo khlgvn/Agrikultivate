@@ -52,7 +52,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
         '5x more impressions'
       ],
       badge: 'Popular',
-      gradient: 'from-[#F39C12] to-[#e67e22]'
+      gradient: 'from-[#4A7C59] to-[#7FB069]'
     },
     {
       id: 'ultimate',
@@ -92,7 +92,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-3xl w-full max-w-6xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#F39C12] to-[#e67e22] px-8 py-6 text-white">
+        <div className="bg-gradient-to-r from-[#4A7C59] to-[#7FB069] px-8 py-6 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
@@ -132,11 +132,11 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                     key={tier.id}
                     onClick={() => setSelectedTier(tier.id)}
                     className={`bg-white border-2 rounded-2xl p-6 cursor-pointer transition-all hover:shadow-lg relative ${
-                      selectedTier === tier.id ? 'border-[#F39C12] shadow-lg' : 'border-gray-200'
+                      selectedTier === tier.id ? 'border-[#4A7C59] shadow-lg' : 'border-gray-200'
                     }`}
                   >
                     {tier.badge && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#F39C12] text-white px-3 py-1 rounded-full text-xs">
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#4A7C59] text-white px-3 py-1 rounded-full text-xs">
                         {tier.badge}
                       </div>
                     )}
@@ -158,7 +158,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                     </ul>
 
                     {selectedTier === tier.id && (
-                      <div className="absolute top-4 right-4 w-6 h-6 bg-[#F39C12] rounded-full flex items-center justify-center">
+                      <div className="absolute top-4 right-4 w-6 h-6 bg-[#4A7C59] rounded-full flex items-center justify-center">
                         <Check size={16} className="text-white" />
                       </div>
                     )}
@@ -170,7 +170,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                 <button
                   onClick={() => setStep('payment')}
                   disabled={!selectedTier}
-                  className="px-8 py-3 bg-[#F39C12] text-white rounded-xl hover:bg-[#e67e22] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-8 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Continue to Payment
                 </button>
@@ -206,7 +206,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-900">Total</span>
-                      <span className="text-2xl text-[#F39C12]">₱{selectedTierData.price}</span>
+                      <span className="text-2xl text-[#4A7C59]">₱{selectedTierData.price}</span>
                     </div>
                   </div>
                 </div>
@@ -215,7 +215,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                   <h3 className="text-gray-900 mb-4">Payment Method</h3>
                   
                   <div className="space-y-3">
-                    <div className="border-2 border-[#F39C12] rounded-xl p-4 flex items-center gap-3">
+                    <div className="border-2 border-[#4A7C59] rounded-xl p-4 flex items-center gap-3">
                       <div className="w-12 h-12 bg-[#007DFF] rounded-xl flex items-center justify-center">
                         <CreditCard size={24} className="text-white" />
                       </div>
@@ -223,13 +223,13 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                         <p className="text-gray-900">GCash</p>
                         <p className="text-gray-600 text-sm">0917-XXX-1234</p>
                       </div>
-                      <div className="w-6 h-6 bg-[#F39C12] rounded-full flex items-center justify-center">
+                      <div className="w-6 h-6 bg-[#4A7C59] rounded-full flex items-center justify-center">
                         <Check size={16} className="text-white" />
                       </div>
                     </div>
                   </div>
 
-                  <button className="w-full mt-4 py-2 text-[#F39C12] hover:underline text-sm">
+                  <button className="w-full mt-4 py-2 text-[#4A7C59] hover:underline text-sm">
                     + Add Payment Method
                   </button>
                 </div>
@@ -243,7 +243,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                   </button>
                   <button
                     onClick={handlePayment}
-                    className="flex-1 px-6 py-3 bg-[#F39C12] text-white rounded-xl hover:bg-[#e67e22] transition-colors"
+                    className="flex-1 px-6 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors"
                   >
                     Pay ₱{selectedTierData.price}
                   </button>
@@ -264,7 +264,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
                 Your listing is now being promoted with {selectedTierData.name}
               </p>
 
-              <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-2xl p-6 text-white mb-8">
+              <div className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-2xl p-6 text-white mb-8">
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-16 h-16 bg-white bg-opacity-20 rounded-xl overflow-hidden">
                     <ImageWithFallback
@@ -287,7 +287,7 @@ export function PromoteListingFlow({ listing, onClose, onComplete }: PromoteList
 
               <button
                 onClick={handleComplete}
-                className="px-8 py-3 bg-[#F39C12] text-white rounded-xl hover:bg-[#e67e22] transition-colors"
+                className="px-8 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors"
               >
                 Done
               </button>

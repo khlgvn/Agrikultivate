@@ -2,7 +2,7 @@ import { X, Calendar, MapPin, Users, DollarSign, Clock } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface Event {
-  id: number;
+  id: string;
   name: string;
   date: string;
   location: string;

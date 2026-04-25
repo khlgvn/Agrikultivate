@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, CreditCard, Smartphone, CheckCircle, Shield, Zap } from 'lucide-react';
+import { ArrowLeft, CreditCard, Smartphone, CheckCircle, Shield, Zap, PartyPopper, Sparkles } from 'lucide-react';
 
 interface ProPaymentPageProps {
   onBack: () => void;
@@ -69,7 +69,7 @@ export function ProPaymentPage({ onBack, onPaymentSuccess, userType }: ProPaymen
           <div className="w-24 h-24 bg-[#2ECC71] rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={48} className="text-white" />
           </div>
-          <h2 className="text-gray-900 mb-3">Payment Successful! 🎉</h2>
+          <h2 className="text-gray-900 mb-3 flex items-center justify-center gap-2">Payment Successful! <PartyPopper size={24} /></h2>
           <p className="text-gray-600 mb-6">You're now a Pro {userType}! Enjoy all premium features.</p>
           <div className="flex items-center justify-center gap-2 text-[#2ECC71]">
             <Zap size={20} className="text-[#2ECC71]" />
@@ -196,7 +196,7 @@ export function ProPaymentPage({ onBack, onPaymentSuccess, userType }: ProPaymen
               {paymentMethod === 'gcash' && (
                 <div className="space-y-5">
                   <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl mb-4">
-                    <p className="text-blue-900 text-sm mb-2">📱 GCash Payment Instructions:</p>
+                    <p className="text-blue-900 text-sm mb-2 flex items-center gap-2"><Smartphone size={16} /> GCash Payment Instructions:</p>
                     <ol className="text-blue-700 text-sm space-y-1 ml-4 list-decimal">
                       <li>Enter your GCash registered mobile number</li>
                       <li>You'll receive a payment prompt in your GCash app</li>
@@ -272,7 +272,7 @@ export function ProPaymentPage({ onBack, onPaymentSuccess, userType }: ProPaymen
               </div>
 
               <div className="bg-white bg-opacity-10 rounded-xl p-4">
-                <p className="text-white text-sm mb-3 font-semibold">✨ What you'll get:</p>
+                <p className="text-white text-sm mb-3 font-semibold flex items-center gap-2"><Sparkles size={16} /> What you'll get:</p>
                 <div className="space-y-2">
                   {userType === 'seller' ? (
                     <>

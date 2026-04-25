@@ -5,7 +5,7 @@ import { ProductDetailsModal } from './ProductDetailsModal';
 import { PurchaseConfirmationModal } from './PurchaseConfirmationModal';
 
 interface Product {
-  id: number;
+  id: string;
   name: string;
   seller: string;
   location: string;

@@ -3,10 +3,10 @@ import { Calendar, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';
 import { EventDetailsModal } from './EventDetailsModal';
 import { JoinEventFormModal, BusinessFormData } from './JoinEventFormModal';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 
 interface Event {
-  id: number;
+  id: string;
   name: string;
   date: string;
   location: string;

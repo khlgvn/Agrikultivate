@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, Upload, Plus, Check, Eye, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 
 interface AddNewListingFlowProps {
   onClose: () => void;
@@ -88,7 +88,7 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const stock = parseInt(formData.stock);
     const newListing = {
       name: formData.name,
@@ -105,7 +105,7 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
       },
       isPromoted: formData.isPromoted
     };
-    
+
     onSubmit(newListing);
     toast.success('Listing created successfully!', {
       description: `${formData.name} is now live on the marketplace`
@@ -129,7 +129,7 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
                 <p className="text-white text-opacity-90 text-sm">Create a new product listing</p>
               </div>
             </div>
-            <button 
+            <button
               onClick={onClose}
               className="w-10 h-10 bg-white rounded-lg flex items-center justify-center hover:bg-gray-100 transition-colors"
             >
@@ -146,13 +146,12 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
               <label className="block text-gray-700 mb-2">Product Image</label>
               <label
                 htmlFor="image-upload"
-                className={`block border-2 border-dashed rounded-2xl p-8 text-center transition-colors cursor-pointer ${
-                  isDragging 
-                    ? 'border-[#2ECC71] bg-[#2ECC71] bg-opacity-5' 
-                    : imagePreview 
-                    ? 'border-[#2ECC71]' 
-                    : 'border-gray-300 hover:border-[#2ECC71]'
-                }`}
+                className={`block border-2 border-dashed rounded-2xl p-8 text-center transition-colors cursor-pointer ${isDragging
+                    ? 'border-[#2ECC71] bg-[#2ECC71] bg-opacity-5'
+                    : imagePreview
+                      ? 'border-[#2ECC71]'
+                      : 'border-gray-300 hover:border-[#2ECC71]'
+                  }`}
                 onDragEnter={handleDragEnter}
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}

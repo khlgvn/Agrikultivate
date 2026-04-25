@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Store, Package, BarChart3, Truck, Wallet, TrendingUp, HelpCircle, Settings, ChevronRight, X, DollarSign, ShoppingBag, Clock } from 'lucide-react';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { getInitials } from './ui/utils';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { MyListingsPage } from './MyListingsPage';
 
@@ -96,9 +98,11 @@ export function SellerProfilePage({ userEmail, onClose }: SellerProfilePageProps
 
           {/* Profile Summary */}
           <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-2xl p-6 text-white mb-6">
-            <div className="w-20 h-20 bg-white bg-opacity-20 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Store size={32} className="text-white" />
-            </div>
+            <Avatar className="w-20 h-20 mb-4 mx-auto border-4 border-white border-opacity-20 shadow-lg">
+              <AvatarFallback className="bg-white bg-opacity-20 text-white text-2xl font-bold">
+                {getInitials(userEmail.split('@')[0].replace(/[\._-]/g, ' '))}
+              </AvatarFallback>
+            </Avatar>
             <p className="text-center mb-1">{userEmail.split('@')[0]}</p>
             <p className="text-center text-xs opacity-90">Seller Account</p>
             <div className="mt-4 pt-4 border-t border-white border-opacity-20">

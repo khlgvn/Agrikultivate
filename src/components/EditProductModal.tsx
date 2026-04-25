@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X, Upload, Plus, Minus } from 'lucide-react';
 
 interface Product {
-  id: number;
+  id: string;
   name: string;
   seller: string;
   location: string;
@@ -16,7 +16,7 @@ interface EditProductModalProps {
   product: Product;
   onClose: () => void;
   onSaveProduct: (product: {
-    id: number;
+    id: string;
     name: string;
     category: string;
     price: number;

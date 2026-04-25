@@ -11,12 +11,13 @@ import {
   Calendar,
   Eye,
   Edit,
-  Trash2
+  Trash2,
+  ClipboardList
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface Product {
-  id: number;
+  id: string;
   name: string;
   seller: string;
   location: string;
@@ -28,10 +29,17 @@ interface Product {
 
 interface DashboardViewProps {
   products: Product[];
+  purchases?: any[];
   userEmail?: string;
 }
 
-export function DashboardView({ products, userEmail }: DashboardViewProps) {
+export function DashboardView({ products, purchases = [], userEmail }: DashboardViewProps) {
+  // Derive metrics
+  const totalSales = purchases.reduce((sum, p) => sum + (p.total_amount || 0), 0);
+  const activeProducts = products.length;
+  const pendingOrders = purchases.filter(p => p.status === 'PENDING' || p.status === 'PAID' || p.status === 'To Pay' || p.status === 'To Ship').length;
+  const pendingPayout = purchases.filter(p => p.status === 'PENDING' || p.status === 'PAID' || p.status === 'To Pay' || p.status === 'To Ship').reduce((sum, p) => sum + (p.total_amount || 0), 0);
+  const availableBalance = totalSales - pendingPayout;
   return (
     <div className="space-y-6">
       {/* Key Metrics Overview */}
@@ -48,7 +56,7 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
             </span>
           </div>
           <p className="text-[#6B7C6E] text-sm mb-1">Total Sales</p>
-          <p className="text-[#2C3E2E] text-2xl">₱24,580</p>
+          <p className="text-[#2C3E2E] text-2xl">₱{totalSales.toLocaleString()}</p>
         </div>
 
         {/* Active Products */}
@@ -63,7 +71,7 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
             </span>
           </div>
           <p className="text-[#6B7C6E] text-sm mb-1">Active Products</p>
-          <p className="text-[#2C3E2E] text-2xl">42</p>
+          <p className="text-[#2C3E2E] text-2xl">{activeProducts}</p>
         </div>
 
         {/* Pending Orders */}
@@ -78,7 +86,7 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
             </span>
           </div>
           <p className="text-[#6B7C6E] text-sm mb-1">Pending Orders</p>
-          <p className="text-[#2C3E2E] text-2xl">12</p>
+          <p className="text-[#2C3E2E] text-2xl">{pendingOrders}</p>
         </div>
 
         {/* Average Rating */}
@@ -102,7 +110,7 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
         {/* Sales Performance - 2 columns */}
         <div className="col-span-2 bg-white rounded-2xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[#2C3E2E] text-lg">Sales Performance 📈</h3>
+            <h3 className="text-[#2C3E2E] text-lg flex items-center gap-2">Sales Performance <TrendingUp className="text-[#4A7C59]" size={20} /></h3>
             <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-[#2C3E2E] focus:outline-none focus:ring-2 focus:ring-[#4A7C59]">
               <option>Last 7 days</option>
               <option>Last 30 days</option>
@@ -125,28 +133,28 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
         {/* Earnings & Payout Summary - 1 column */}
         <div className="bg-white rounded-2xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[#2C3E2E] text-lg">Earnings 💰</h3>
+            <h3 className="text-[#2C3E2E] text-lg flex items-center gap-2">Earnings <DollarSign className="text-[#4A7C59]" size={20} /></h3>
           </div>
 
           <div className="space-y-4">
             {/* Total Earnings */}
             <div className="p-4 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-xl text-white">
               <p className="text-white/80 text-sm mb-1">Total Earnings</p>
-              <p className="text-2xl mb-2">₱24,580</p>
+              <p className="text-2xl mb-2">₱{totalSales.toLocaleString()}</p>
               <p className="text-white/70 text-xs">This month</p>
             </div>
 
             {/* Pending Payout */}
             <div className="p-4 bg-[#F5F1E8] rounded-xl">
               <p className="text-[#6B7C6E] text-sm mb-1">Pending Payout</p>
-              <p className="text-[#2C3E2E] text-xl mb-2">₱8,420</p>
+              <p className="text-[#2C3E2E] text-xl mb-2">₱{pendingPayout.toLocaleString()}</p>
               <p className="text-[#6B7C6E] text-xs">Processes in 3 days</p>
             </div>
 
             {/* Available Balance */}
             <div className="p-4 bg-[#F5F1E8] rounded-xl">
               <p className="text-[#6B7C6E] text-sm mb-1">Available Balance</p>
-              <p className="text-[#2C3E2E] text-xl mb-3">₱16,160</p>
+              <p className="text-[#2C3E2E] text-xl mb-3">₱{availableBalance.toLocaleString()}</p>
               <button className="w-full px-4 py-2 bg-[#4A7C59] text-white rounded-lg hover:bg-[#7FB069] transition-colors text-sm">
                 Request Payout
               </button>
@@ -157,7 +165,7 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
         {/* Product Inventory - 2 columns */}
         <div className="col-span-2 bg-white rounded-2xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[#2C3E2E] text-lg">Product Inventory 📦</h3>
+            <h3 className="text-[#2C3E2E] text-lg flex items-center gap-2">Product Inventory <Package className="text-[#4A7C59]" size={20} /></h3>
             <button className="text-[#4A7C59] hover:underline text-sm flex items-center gap-1">
               View All
               <ArrowUpRight size={16} />
@@ -166,75 +174,44 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
 
           {/* Inventory Table */}
           <div className="space-y-3">
-            <InventoryRow 
-              name="Organic Tomatoes" 
-              category="Vegetables"
-              stock={24}
-              price={85}
-              status="In Stock"
-            />
-            <InventoryRow 
-              name="Fresh Mangoes" 
-              category="Fruits"
-              stock={8}
-              price={120}
-              status="Low Stock"
-            />
-            <InventoryRow 
-              name="Rice (5kg)" 
-              category="Grains"
-              stock={45}
-              price={250}
-              status="In Stock"
-            />
-            <InventoryRow 
-              name="Free Range Eggs" 
-              category="Poultry"
-              stock={0}
-              price={180}
-              status="Out of Stock"
-            />
-            <InventoryRow 
-              name="Organic Lettuce" 
-              category="Vegetables"
-              stock={18}
-              price={65}
-              status="In Stock"
-            />
+            {products.slice(0, 5).map(p => (
+              <InventoryRow 
+                key={p.id}
+                name={p.name} 
+                category={p.category}
+                stock={p.stock ?? 50}
+                price={p.price}
+                status={p.stock === 0 ? 'Out of Stock' : (p.stock ?? 50) < 10 ? 'Low Stock' : 'In Stock'}
+              />
+            ))}
+            {products.length === 0 && (
+              <p className="text-gray-500 text-sm py-4">No products in inventory.</p>
+            )}
           </div>
         </div>
 
         {/* Order Management - 1 column */}
         <div className="bg-white rounded-2xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[#2C3E2E] text-lg">Recent Orders 📋</h3>
+            <h3 className="text-[#2C3E2E] text-lg flex items-center gap-2">Recent Orders <ClipboardList className="text-[#4A7C59]" size={20} /></h3>
           </div>
 
           <div className="space-y-3">
-            <OrderCard 
-              orderId="ORD-1234"
-              customer="Maria Santos"
-              amount={340}
-              status="pending"
-            />
-            <OrderCard 
-              orderId="ORD-1233"
-              customer="Juan dela Cruz"
-              amount={520}
-              status="completed"
-            />
-            <OrderCard 
-              orderId="ORD-1232"
-              customer="Ana Reyes"
-              amount={180}
-              status="processing"
-            />
-            <OrderCard 
-              orderId="ORD-1231"
-              customer="Pedro Garcia"
-              amount={420}
-              status="completed"
-            />
+            {purchases.slice(0, 4).map(p => {
+              const productName = p.order_items?.[0]?.products?.name ?? 'Unknown Product';
+              return (
+                <OrderCard 
+                  key={p.id}
+                  orderId={p.id}
+                  customer={`Buyer (${productName})`}
+                  amount={p.total_amount || 0}
+                  status={p.status === 'COMPLETED' ? 'completed' : p.status === 'CANCELLED' ? 'cancelled' : p.status === 'PAID' || p.status === 'TO_SHIP' ? 'processing' : 'pending'}
+                />
+              );
+            })}
+            {purchases.length === 0 && (
+              <p className="text-gray-500 text-sm py-4">No recent orders.</p>
+            )}
           </div>
 
           <button className="w-full mt-4 px-4 py-3 border border-gray-200 rounded-lg text-[#4A7C59] hover:bg-[#F5F1E8] transition-colors text-sm">
@@ -245,7 +222,7 @@ export function DashboardView({ products, userEmail }: DashboardViewProps) {
         {/* Customer Ratings and Feedback - Full width */}
         <div className="col-span-3 bg-white rounded-2xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[#2C3E2E] text-lg">Customer Ratings & Feedback ⭐</h3>
+            <h3 className="text-[#2C3E2E] text-lg flex items-center gap-2">Customer Ratings & Feedback <Star className="text-[#E8C547]" size={20} /></h3>
             <button className="text-[#4A7C59] hover:underline text-sm flex items-center gap-1">
               View All Reviews
               <ArrowUpRight size={16} />
@@ -376,7 +353,8 @@ function OrderCard({
   const statusConfig = {
     pending: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Pending' },
     processing: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Processing' },
-    completed: { bg: 'bg-green-100', text: 'text-green-700', label: 'Completed' }
+    completed: { bg: 'bg-green-100', text: 'text-green-700', label: 'Completed' },
+    cancelled: { bg: 'bg-red-100', text: 'text-red-700', label: 'Cancelled' }
   };
 
   const config = statusConfig[status as keyof typeof statusConfig];

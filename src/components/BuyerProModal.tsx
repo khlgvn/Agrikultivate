@@ -1,3 +1,5 @@
+import { X, Sparkles, Zap, DollarSign, MessageCircle, Search, Target, Bell } from 'lucide-react';
+
 interface BuyerProModalProps {
   onClose: () => void;
   onUpgrade: () => void;
@@ -9,13 +11,13 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
       <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-2 border-[#902828] shadow-2xl">
         {/* Modal Header */}
         <div className="sticky top-0 bg-gradient-to-r from-[#902020] to-[#902828] text-white p-6 rounded-t-2xl flex items-center justify-between">
-          <h2 className="text-2xl text-white">Upgrade to Pro Buyer ✨</h2>
+          <h2 className="text-2xl text-white flex items-center gap-2">Upgrade to Pro Buyer <Sparkles size={24} /></h2>
           <button
             onClick={onClose}
             className="w-10 h-10 bg-white hover:bg-opacity-90 rounded-full flex items-center justify-center transition-all"
             aria-label="Close"
           >
-            <span className="text-black text-2xl leading-none">✕</span>
+            <X className="text-black" size={24} />
           </button>
         </div>
 
@@ -33,7 +35,7 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
             {/* Benefit 1 */}
             <div className="flex gap-4">
               <div className="w-12 h-12 bg-[#F0D858] rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[#902828]">
-                <span className="text-2xl">⚡</span>
+                <Zap className="text-gray-900" size={24} />
               </div>
               <div className="flex-1">
                 <h3 className="text-[#000000] mb-1">Early Access to Booths</h3>
@@ -44,7 +46,7 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
             {/* Benefit 2 */}
             <div className="flex gap-4">
               <div className="w-12 h-12 bg-[#F0D858] rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[#902828]">
-                <span className="text-2xl">💰</span>
+                <DollarSign className="text-gray-900" size={24} />
               </div>
               <div className="flex-1">
                 <h3 className="text-[#000000] mb-1">Exclusive Buyer Discounts</h3>
@@ -55,7 +57,7 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
             {/* Benefit 3 */}
             <div className="flex gap-4">
               <div className="w-12 h-12 bg-[#F0D858] rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[#902828]">
-                <span className="text-2xl">💬</span>
+                <MessageCircle className="text-gray-900" size={24} />
               </div>
               <div className="flex-1">
                 <h3 className="text-[#000000] mb-1">Access to Seller Chat</h3>
@@ -66,7 +68,7 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
             {/* Benefit 4 */}
             <div className="flex gap-4">
               <div className="w-12 h-12 bg-[#F0D858] rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[#902828]">
-                <span className="text-2xl">🔍</span>
+                <Search className="text-gray-900" size={24} />
               </div>
               <div className="flex-1">
                 <h3 className="text-[#000000] mb-1">Fast Filters</h3>
@@ -77,7 +79,7 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
             {/* Benefit 5 */}
             <div className="flex gap-4">
               <div className="w-12 h-12 bg-[#F0D858] rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[#902828]">
-                <span className="text-2xl">🎯</span>
+                <Target className="text-gray-900" size={24} />
               </div>
               <div className="flex-1">
                 <h3 className="text-[#000000] mb-1">Personalized &quot;Pro Picks&quot; Feed</h3>
@@ -88,7 +90,7 @@ export function BuyerProModal({ onClose, onUpgrade }: BuyerProModalProps) {
             {/* Benefit 6 */}
             <div className="flex gap-4">
               <div className="w-12 h-12 bg-[#F0D858] rounded-xl flex items-center justify-center flex-shrink-0 border-2 border-[#902828]">
-                <span className="text-2xl">🔔</span>
+                <Bell className="text-gray-900" size={24} />
               </div>
               <div className="flex-1">
                 <h3 className="text-[#000000] mb-1">Wishlist Auto-Notify</h3>

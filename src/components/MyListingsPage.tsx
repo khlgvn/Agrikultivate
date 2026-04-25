@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Package, Plus, Search, Filter, TrendingUp, Eye, Heart, X } from 'lucide-react';
+import { Package, Plus, Search, TrendingUp, Eye, Heart, X, Info } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { ListingManagementView } from './ListingManagementView';
 import { AddNewListingFlow } from './AddNewListingFlow';
 
 interface Listing {
-  id: number;
+  id: string;
   name: string;
   price: number;
   stock: number;
@@ -182,8 +182,8 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
         <div className="bg-white border-b border-gray-200 px-8 py-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-[#F39C12] bg-opacity-10 rounded-xl flex items-center justify-center">
-                <Package size={24} className="text-[#F39C12]" />
+              <div className="w-12 h-12 bg-[#4A7C59] bg-opacity-10 rounded-xl flex items-center justify-center">
+                <Package size={24} className="text-[#4A7C59]" />
               </div>
               <div>
                 <h1 className="text-gray-900">My Listings</h1>
@@ -193,7 +193,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
             <div className="flex items-center gap-3">
               <button 
                 onClick={() => setShowAddListing(true)}
-                className="px-6 py-3 bg-[#F39C12] text-white rounded-xl hover:bg-[#e67e22] transition-colors flex items-center gap-2"
+                className="px-6 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors flex items-center gap-2"
               >
                 <Plus size={20} />
                 Add New Listing
@@ -221,7 +221,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
               <p className="text-sm opacity-90 mb-1">Sold Out</p>
               <p className="text-2xl">{stats.sold}</p>
             </div>
-            <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-xl p-4 text-white">
+            <div className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-xl p-4 text-white">
               <p className="text-sm opacity-90 mb-1">Promoted</p>
               <p className="text-2xl">{stats.promoted}</p>
             </div>
@@ -242,10 +242,10 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
               </button>
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center flex-shrink-0">
-                  <span className="text-4xl">📦</span>
+                  <Package size={36} className="text-[#2ECC71]" />
                 </div>
                 <div className="flex-1 pr-12">
-                  <h3 className="text-white mb-1">💡 How to Add Products</h3>
+                  <h3 className="text-white mb-1 flex items-center gap-2"><Info size={20} /> How to Add Products</h3>
                   <p className="text-white text-sm opacity-90">
                     <strong>Click 'Add New Listing'</strong> button above to create a new product. Fill in details like name, price, stock, category, and upload an image!
                   </p>
@@ -263,14 +263,14 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
                 placeholder="Search your listings..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F39C12]"
+                className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59]"
               />
             </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setActiveFilter('all')}
                 className={`px-4 py-3 rounded-xl transition-all ${
-                  activeFilter === 'all' ? 'bg-[#F39C12] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  activeFilter === 'all' ? 'bg-[#4A7C59] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
                 All
@@ -278,7 +278,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
               <button
                 onClick={() => setActiveFilter('active')}
                 className={`px-4 py-3 rounded-xl transition-all ${
-                  activeFilter === 'active' ? 'bg-[#F39C12] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  activeFilter === 'active' ? 'bg-[#4A7C59] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
                 Active
@@ -286,7 +286,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
               <button
                 onClick={() => setActiveFilter('sold')}
                 className={`px-4 py-3 rounded-xl transition-all ${
-                  activeFilter === 'sold' ? 'bg-[#F39C12] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  activeFilter === 'sold' ? 'bg-[#4A7C59] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
                 Sold
@@ -306,7 +306,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
               >
                 {/* Promoted Badge */}
                 {listing.promoted && (
-                  <div className="absolute top-3 left-3 z-10 bg-[#F39C12] text-white px-3 py-1 rounded-full text-xs flex items-center gap-1">
+                  <div className="absolute top-3 left-3 z-10 bg-[#4A7C59] text-white px-3 py-1 rounded-full text-xs flex items-center gap-1">
                     <TrendingUp size={12} />
                     Promoted
                   </div>
@@ -340,7 +340,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
                     </span>
                   </div>
 
-                  <p className="text-[#F39C12] text-xl mb-3">₱{listing.price}</p>
+                  <p className="text-[#4A7C59] text-xl mb-3">₱{listing.price}</p>
 
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
@@ -383,7 +383,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
               {!searchQuery && (
                 <button 
                   onClick={() => setShowAddListing(true)}
-                  className="px-6 py-3 bg-[#F39C12] text-white rounded-xl hover:bg-[#e67e22] transition-colors inline-flex items-center gap-2"
+                  className="px-6 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors inline-flex items-center gap-2"
                 >
                   <Plus size={20} />
                   Add New Listing

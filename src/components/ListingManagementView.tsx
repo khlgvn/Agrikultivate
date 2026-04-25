@@ -4,7 +4,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { PromoteListingFlow } from './PromoteListingFlow';
 
 interface Listing {
-  id: number;
+  id: string;
   name: string;
   price: number;
   stock: number;
@@ -82,7 +82,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#F39C12] to-[#e67e22] px-8 py-6 text-white">
+        <div className="bg-gradient-to-r from-[#4A7C59] to-[#7FB069] px-8 py-6 text-white">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
@@ -134,7 +134,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                   className="w-full h-full object-cover"
                 />
                 {listing.promoted && (
-                  <div className="absolute top-4 left-4 bg-[#F39C12] text-white px-4 py-2 rounded-full text-sm flex items-center gap-2">
+                  <div className="absolute top-4 left-4 bg-[#4A7C59] text-white px-4 py-2 rounded-full text-sm flex items-center gap-2">
                     <TrendingUp size={16} />
                     Promoted • {timeRemaining}h left
                   </div>
@@ -147,7 +147,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
               </div>
 
               {/* Promotion Section */}
-              <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-2xl p-6 text-white">
+              <div className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-2xl p-6 text-white">
                 <div className="flex items-center gap-3 mb-3">
                   <TrendingUp size={24} />
                   <h3 className="text-white">Boost Your Listing</h3>
@@ -157,7 +157,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                 </p>
                 <button 
                   onClick={() => setShowPromoteFlow(true)}
-                  className="w-full py-3 bg-white text-[#F39C12] rounded-xl hover:bg-opacity-90 transition-colors"
+                  className="w-full py-3 bg-white text-[#4A7C59] rounded-xl hover:bg-opacity-90 transition-colors"
                   disabled={listing.status === 'Sold'}
                 >
                   {listing.promoted ? 'Extend Promotion' : 'Promote Listing'}
@@ -172,7 +172,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                 {!isEditing ? (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="px-4 py-2 bg-[#F39C12] bg-opacity-10 text-[#F39C12] rounded-lg hover:bg-opacity-20 transition-colors flex items-center gap-2"
+                    className="px-4 py-2 bg-[#4A7C59] bg-opacity-10 text-[#4A7C59] rounded-lg hover:bg-opacity-20 transition-colors flex items-center gap-2"
                   >
                     <Edit3 size={16} />
                     Edit
@@ -197,7 +197,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                       type="text"
                       value={editedListing.name}
                       onChange={(e) => setEditedListing({ ...editedListing, name: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F39C12]"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59]"
                     />
                   ) : (
                     <p className="text-gray-900">{listing.name}</p>
@@ -214,11 +214,11 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                         type="number"
                         value={editedListing.price}
                         onChange={(e) => setEditedListing({ ...editedListing, price: parseFloat(e.target.value) })}
-                        className="w-full pl-8 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F39C12]"
+                        className="w-full pl-8 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59]"
                       />
                     </div>
                   ) : (
-                    <p className="text-[#F39C12] text-2xl">₱{listing.price}</p>
+                    <p className="text-[#4A7C59] text-2xl">₱{listing.price}</p>
                   )}
                 </div>
 
@@ -230,7 +230,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                       type="number"
                       value={editedListing.stock}
                       onChange={(e) => setEditedListing({ ...editedListing, stock: parseInt(e.target.value) })}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F39C12]"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59]"
                     />
                   ) : (
                     <p className="text-gray-900">{listing.stock} units available</p>
@@ -244,7 +244,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                     <select
                       value={editedListing.category}
                       onChange={(e) => setEditedListing({ ...editedListing, category: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F39C12]"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59]"
                     >
                       <option value="Vegetables">Vegetables</option>
                       <option value="Fruits">Fruits</option>
@@ -269,7 +269,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
                       rows={4}
                       value={editedListing.description}
                       onChange={(e) => setEditedListing({ ...editedListing, description: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F39C12]"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59]"
                     />
                   ) : (
                     <p className="text-gray-600">{listing.description}</p>

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Plus, Edit, Trash2, Eye, Package } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Package, Leaf } from 'lucide-react';
 import { AddProductModal } from './AddProductModal';
 import { EditProductModal } from './EditProductModal';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface Product {
-  id: number;
+  id: string;
   name: string;
   seller: string;
   location: string;
@@ -19,7 +19,7 @@ interface MyProductListingsViewProps {
   products: Product[];
   onAddProduct: (product: any) => void;
   onEditProduct?: (product: any) => void;
-  onDeleteProduct?: (productId: number) => void;
+  onDeleteProduct?: (productId: string) => void;
   userEmail: string;
 }
 
@@ -44,7 +44,7 @@ export function MyProductListingsView({
     setShowAddProductModal(false);
   };
 
-  const handleEditClick = (productId: number) => {
+  const handleEditClick = (productId: string) => {
     const product = products.find(p => p.id === productId);
     if (product) {
       setEditingProduct(product);
@@ -86,7 +86,7 @@ export function MyProductListingsView({
       <div className="bg-gradient-to-r from-[#4A7C59] to-[#7FB069] rounded-2xl p-8 text-white">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl mb-2">My Product Listings 🌾</h2>
+            <h2 className="text-3xl mb-2 flex items-center gap-2">My Product Listings <Leaf size={28} /></h2>
             <p className="text-white/90 text-lg">Manage your farm products and marketplace listings</p>
           </div>
           <div className="text-right">
@@ -152,10 +152,10 @@ function ProductCard({
   onDelete 
 }: { 
   product: Product; 
-  onEdit?: (id: number) => void;
-  onDelete?: (id: number) => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }) {
-  const stock = product.stock ?? Math.floor(Math.random() * 50) + 1;
+  const stock = product.stock ?? 50;
   const getStockStatus = () => {
     if (stock === 0) return { label: 'Out of Stock', color: 'bg-red-100 text-red-700' };
     if (stock < 10) return { label: 'Low Stock', color: 'bg-orange-100 text-orange-700' };
@@ -217,9 +217,9 @@ function ProductCard({
           <div>
             <p className="text-[#4A7C59] text-xl font-bold">₱{product.price}</p>
           </div>
-          <div className="text-right">
-            <p className="text-[#6B7C6E] text-xs">Stock</p>
-            <p className="text-[#2C3E2E] font-medium">{stock}</p>
+          <div className="flex items-center gap-2">
+            <span className="text-[#6B7C6E] text-xs">Stock:</span>
+            <span className="text-[#2C3E2E] font-bold text-sm bg-[#F5F1E8] px-2 py-0.5 rounded">{stock}</span>
           </div>
         </div>
 

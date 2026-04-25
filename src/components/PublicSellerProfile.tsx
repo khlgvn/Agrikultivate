@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { X, Star, MapPin, Calendar, Package, TrendingUp, MessageCircle } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import defaultAvatar from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { getInitials } from './ui/utils';
+// import defaultAvatar from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
+
 
 interface Rating {
-  id: number;
+  id: string;
   buyerName: string;
   rating: number;
   comment: string;
@@ -24,7 +27,7 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
   // Mock seller data
   const sellerData = {
     name: sellerName,
-    avatar: defaultAvatar,
+    avatar: undefined,
     location: 'MSU-IIT Campus',
     memberSince: 'Oct 2024',
     totalSales: 127,
@@ -136,11 +139,12 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
           </button>
 
           <div className="flex items-center gap-6 mb-6">
-            <div className="w-24 h-24 bg-white bg-opacity-20 rounded-full p-2">
-              <div className="w-full h-full rounded-full overflow-hidden">
-                <img src={sellerData.avatar} alt="Profile" className="w-full h-full object-cover" />
-              </div>
-            </div>
+            <Avatar className="w-24 h-24 border-4 border-white border-opacity-20 shadow-lg">
+              <AvatarImage src={sellerData.avatar} alt={sellerData.name} className="object-cover" />
+              <AvatarFallback className="bg-white bg-opacity-20 text-white text-2xl font-bold">
+                {getInitials(sellerData.name)}
+              </AvatarFallback>
+            </Avatar>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
                 <h2 className="text-white">{sellerData.name}</h2>

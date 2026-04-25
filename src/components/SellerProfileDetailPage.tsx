@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { ArrowLeft, Camera, Package, CreditCard, MapPin, Bell, HelpCircle, User, ChevronRight, Trash2 } from 'lucide-react';
-import defaultAvatar from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { getInitials } from './ui/utils';
+// import defaultAvatar from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
+
 import { LogoutConfirmModal } from './LogoutConfirmModal';
+import { AddressManager, Address } from './AddressManager';
 
 interface SellerProfileDetailPageProps {
   userEmail: string;
@@ -27,10 +31,31 @@ export function SellerProfileDetailPage({
   onOpenProModal 
 }: SellerProfileDetailPageProps) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [activeSection, setActiveSection] = useState('account');
   const [fullName, setFullName] = useState(userEmail.split('@')[0]);
   const [email, setEmail] = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('09XX-XXX-XXXX');
-  const [profilePicture, setProfilePicture] = useState(defaultAvatar);
+  const [profilePicture, setProfilePicture] = useState<string | undefined>();
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([
+    { id: '1', label: 'Farm', fullAddress: 'Green Valley Farm, Highland Area', isDefault: true }
+  ]);
+
+  const handleAddAddress = (newAddr: Omit<Address, 'id'>) => {
+    const newId = Date.now().toString();
+    if (newAddr.isDefault) {
+      setSavedAddresses(savedAddresses.map(a => ({ ...a, isDefault: false })).concat({ ...newAddr, id: newId }));
+    } else {
+      setSavedAddresses([...savedAddresses, { ...newAddr, id: newId }]);
+    }
+  };
+
+  const handleDeleteAddress = (id: string) => {
+    setSavedAddresses(savedAddresses.filter(a => a.id !== id));
+  };
+
+  const handleSetDefaultAddress = (id: string) => {
+    setSavedAddresses(savedAddresses.map(a => ({ ...a, isDefault: a.id === id })));
+  };
 
   const handlePhotoUpload = () => {
     alert('Photo upload functionality - integrate with file picker');
@@ -74,21 +99,27 @@ export function SellerProfileDetailPage({
           <aside className="col-span-3">
             {/* Profile Summary Card */}
             <div className="bg-white rounded-2xl p-6 mb-6 text-center border border-[#E5E7EB]">
-              <div className="w-24 h-24 bg-[#E8E8E8] rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
-                <img src={profilePicture} alt="Profile" className="w-full h-full object-cover" />
-              </div>
+              <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-[#D4E8D4]">
+                <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+                <AvatarFallback className="bg-[#4A7C59] text-white text-2xl font-bold">
+                  {getInitials(fullName)}
+                </AvatarFallback>
+              </Avatar>
               <p className="text-[#2C3E2E] font-medium mb-1">{fullName}</p>
               <p className="text-[#6B7C6E] text-sm">Seller Account</p>
             </div>
 
             {/* Navigation Menu */}
             <nav className="bg-white rounded-2xl p-4 border border-[#E5E7EB] space-y-2">
-              <button className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-[#4A7C59] text-white rounded-xl transition-all">
+              <button 
+                onClick={() => setActiveSection('account')}
+                className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all ${activeSection === 'account' ? 'bg-[#4A7C59] text-white' : 'text-[#2C3E2E] hover:bg-[#F5F1E8]'}`}
+              >
                 <div className="flex items-center gap-3">
                   <User size={18} />
                   <span className="text-sm">Account Settings</span>
                 </div>
-                <ChevronRight size={18} />
+                <ChevronRight size={18} className={activeSection === 'account' ? 'opacity-100' : 'opacity-0'} />
               </button>
 
               <button 
@@ -99,23 +130,18 @@ export function SellerProfileDetailPage({
                   <Package size={18} />
                   <span className="text-sm">Order History</span>
                 </div>
-                <ChevronRight size={18} />
+                <ChevronRight size={18} className="opacity-0" />
               </button>
 
-              <button className="w-full flex items-center justify-between gap-3 px-4 py-3 text-[#2C3E2E] hover:bg-[#F5F1E8] rounded-xl transition-all">
-                <div className="flex items-center gap-3">
-                  <CreditCard size={18} />
-                  <span className="text-sm">Payment Methods</span>
-                </div>
-                <ChevronRight size={18} />
-              </button>
-
-              <button className="w-full flex items-center justify-between gap-3 px-4 py-3 text-[#2C3E2E] hover:bg-[#F5F1E8] rounded-xl transition-all">
+              <button 
+                onClick={() => setActiveSection('addresses')}
+                className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all ${activeSection === 'addresses' ? 'bg-[#4A7C59] text-white' : 'text-[#2C3E2E] hover:bg-[#F5F1E8]'}`}
+              >
                 <div className="flex items-center gap-3">
                   <MapPin size={18} />
                   <span className="text-sm">Shipping Addresses</span>
                 </div>
-                <ChevronRight size={18} />
+                <ChevronRight size={18} className={activeSection === 'addresses' ? 'opacity-100' : 'opacity-0'} />
               </button>
 
               <button className="w-full flex items-center justify-between gap-3 px-4 py-3 text-[#2C3E2E] hover:bg-[#F5F1E8] rounded-xl transition-all">
@@ -123,29 +149,26 @@ export function SellerProfileDetailPage({
                   <Bell size={18} />
                   <span className="text-sm">Notifications</span>
                 </div>
-                <ChevronRight size={18} />
-              </button>
-
-              <button className="w-full flex items-center justify-between gap-3 px-4 py-3 text-[#2C3E2E] hover:bg-[#F5F1E8] rounded-xl transition-all">
-                <div className="flex items-center gap-3">
-                  <HelpCircle size={18} />
-                  <span className="text-sm">Help & Support</span>
-                </div>
-                <ChevronRight size={18} />
+                <ChevronRight size={18} className="opacity-0" />
               </button>
             </nav>
           </aside>
 
           {/* Main Content Area */}
           <main className="col-span-9 space-y-6">
+            {activeSection === 'account' && (
+              <>
             {/* Profile Picture Section */}
             <div className="bg-white rounded-2xl p-8 border border-[#E5E7EB]">
               <h3 className="text-[#2C3E2E] text-lg mb-6">Profile Picture</h3>
               <div className="flex items-center gap-8">
                 <div className="relative">
-                  <div className="w-32 h-32 bg-[#E8E8E8] rounded-full flex items-center justify-center overflow-hidden">
-                    <img src={profilePicture} alt="Profile" className="w-full h-full object-cover" />
-                  </div>
+                  <Avatar className="w-32 h-32 border-2 border-[#D4E8D4]">
+                    <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+                    <AvatarFallback className="bg-[#4A7C59] text-white text-3xl font-bold">
+                      {getInitials(fullName)}
+                    </AvatarFallback>
+                  </Avatar>
                   <button 
                     onClick={handlePhotoUpload}
                     className="absolute bottom-0 right-0 w-10 h-10 bg-[#4A7C59] rounded-full flex items-center justify-center hover:bg-[#7FB069] transition-colors shadow-lg"
@@ -254,6 +277,19 @@ export function SellerProfileDetailPage({
                 </button>
               </div>
             </div>
+            </>
+            )}
+
+            {activeSection === 'addresses' && (
+              <div className="bg-white rounded-2xl p-8 border border-[#E5E7EB]">
+                <AddressManager
+                  addresses={savedAddresses}
+                  onAddAddress={handleAddAddress}
+                  onDeleteAddress={handleDeleteAddress}
+                  onSetDefault={handleSetDefaultAddress}
+                />
+              </div>
+            )}
           </main>
         </div>
       </div>
