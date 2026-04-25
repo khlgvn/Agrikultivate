@@ -1,3 +1,3 @@
 # Agrikultivate Web App
 
-Initial project setup
+Initial project setup.
