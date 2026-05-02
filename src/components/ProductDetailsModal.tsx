@@ -4,9 +4,11 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { BuyNowConfirmModal } from './BuyNowConfirmModal';
 import { useProducts } from '../context/ProductContext';
+import { supabase } from '../utils/supabase';
 
 interface Product {
   id: string;
+  seller_id?: string;
   name: string;
   seller: string;
   location: string;
@@ -28,7 +30,7 @@ interface ProductDetailsModalProps {
   onLoginPrompt: () => void;
   savedAddresses?: Array<{ id: string; fullAddress: string; isDefault: boolean }>;
   isPro?: boolean;
-  onChatSeller?: () => void;
+  onChatSeller?: (sellerId?: string) => void;
 }
 
 export function ProductDetailsModal({
@@ -52,15 +54,17 @@ export function ProductDetailsModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cartAdded, setCartAdded] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [sellerProfile, setSellerProfile] = useState<{ name: string; avatar?: string } | null>(null);
 
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const { purchase } = useProducts();
+  const { purchase, addToCart } = useProducts();
 
   const maxStock = product.available_stock ?? product.stock ?? 50;
   const rating = product.rating || 4.8;
   const soldCount = product.soldCount || 234;
   const totalPrice = product.price * quantity;
   const productImages = [product.image, product.image, product.image];
+  const sellerDisplayName = sellerProfile?.name || product.seller;
 
   // Trap focus inside modal on mount
   useEffect(() => {
@@ -73,6 +77,28 @@ export function ProductDetailsModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  useEffect(() => {
+    if (!product.seller_id) return;
+    let isMounted = true;
+
+    const loadSeller = async () => {
+      const { data, error } = await supabase
+        .from('users')
+        .select('name, profile_picture')
+        .eq('id', product.seller_id)
+        .single();
+
+      if (!isMounted || error || !data) return;
+      setSellerProfile({
+        name: data.name,
+        avatar: data.profile_picture || undefined
+      });
+    };
+
+    loadSeller();
+    return () => { isMounted = false; };
+  }, [product.seller_id]);
+
   const handleQuantityChange = (change: number) => {
     const newQuantity = quantity + change;
     if (newQuantity >= 1 && newQuantity <= maxStock) {
@@ -83,8 +109,8 @@ export function ProductDetailsModal({
   const handleAddToCart = () => {
     if (!isLoggedIn) { onLoginPrompt(); return; }
 
+    addToCart(product, quantity);
     setCartAdded(true);
-    toast.success('Added to cart!', { description: `${quantity}× ${product.name}` });
 
     // Reset animation after it completes
     setTimeout(() => setCartAdded(false), 1400);
@@ -228,7 +254,7 @@ export function ProductDetailsModal({
                       <User size={20} />
                     </div>
                     <div>
-                      <p className="text-[#2C3E2E] font-semibold text-sm">{product.seller}</p>
+                      <p className="text-[#2C3E2E] font-semibold text-sm">{sellerDisplayName}</p>
                       <div className="flex items-center gap-1 mt-0.5">
                         <Star size={12} className="text-[#E8C547] fill-[#E8C547]" />
                         <span className="text-[#6B7C6E] text-xs">{rating} rating</span>
@@ -249,7 +275,7 @@ export function ProductDetailsModal({
                 <button
                   onClick={() => {
                     if (!isLoggedIn) { onLoginPrompt(); return; }
-                    onChatSeller?.();
+                    onChatSeller?.(product.seller_id);
                   }}
                   className="w-full px-4 py-3 bg-white border-2 border-[#4A7C59] text-[#4A7C59] rounded-xl hover:bg-[#4A7C59] hover:text-white transition-all duration-200 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40 group"
                 >

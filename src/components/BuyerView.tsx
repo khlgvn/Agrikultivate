@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
-import { Home, ShoppingBag, Heart, Search, LogIn, LogOut, X, ChevronRight, Sprout, Leaf, Users, Info, Box, MessageCircle, Package } from 'lucide-react';
+import { Home, ShoppingBag, Heart, Search, LogIn, LogOut, X, ChevronRight, Sprout, Leaf, Users, Info, Box, MessageCircle, Package, ShoppingCart } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { supabase } from '../utils/supabase';
+import { useChatState } from '../context/ChatContext';
 
 import { BuyerProfilePage } from './BuyerProfilePage';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
@@ -12,6 +13,9 @@ import { ProductDetailsModal } from './ProductDetailsModal';
 import { PurchaseConfirmationModal } from './PurchaseConfirmationModal';
 import { MessagesView } from './MessagesView';
 import { MyPurchasesPage } from './MyPurchasesPage';
+import { CartDrawer } from './CartDrawer';
+import { useProducts } from '../context/ProductContext';
+import { NotificationDropdown } from './NotificationDropdown';
 
 interface BuyerViewProps {
   products: any[];
@@ -32,18 +36,28 @@ export function BuyerView({
   products, onLoginPrompt, isLoggedIn, userEmail, onLogout,
   profilePicture, onProfilePictureChange, fullName, onFullNameChange,
 }: BuyerViewProps) {
+  const { openChat } = useChatState();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState('All');
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [purchaseDetails, setPurchaseDetails] = useState<any>(null);
-  const [showMyPurchases, setShowMyPurchases] = useState(false);
+  const [showCart, setShowCart] = useState(false);
   const [showBuyerTip, setShowBuyerTip] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
 
+  const { cart } = useProducts();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('openOrders') === 'true') {
+      // Navigate to /orders page directly
+      navigate('/orders', { replace: true });
+    }
+  }, [location.search, navigate]);
 
   useEffect(() => {
     const fetchFeatured = async () => {
@@ -89,7 +103,7 @@ export function BuyerView({
           onCancel={() => setShowLogoutConfirm(false)}
         />
       )}
-      {showMyPurchases && <MyPurchasesPage onClose={() => setShowMyPurchases(false)} />}
+      {showCart && <CartDrawer onClose={() => setShowCart(false)} savedAddresses={savedAddresses} />}
 
       {/* ── Sidebar ── */}
       <aside className="w-[240px] shrink-0 bg-white border-r border-[#E8EDE8] flex flex-col p-5 shadow-sm z-10">
@@ -113,9 +127,10 @@ export function BuyerView({
           {[
             { id: 'home', label: 'Home', icon: Home, path: '/' },
             { id: 'marketplace', label: 'Browse Products', icon: ShoppingBag, path: '/marketplace' },
+            ...(isLoggedIn ? [{ id: 'cart', label: 'Cart', icon: ShoppingCart, onClick: () => setShowCart(true), badge: cart.length }] : []),
             ...(isLoggedIn ? [{ id: 'messages', label: 'Messages', icon: MessageCircle, path: '/messages' }] : []),
-            ...(isLoggedIn ? [{ id: 'orders', label: 'My Orders', icon: Package, onClick: () => setShowMyPurchases(true) }] : []),
-          ].map(({ id, label, icon: Icon, path, onClick }) => {
+            ...(isLoggedIn ? [{ id: 'orders', label: 'My Orders', icon: Package, path: '/orders' }] : []),
+          ].map(({ id, label, icon: Icon, path, onClick, badge }) => {
             const active = path ? (location.pathname === path || (path === '/' && location.pathname === '')) : false;
             return (
               <button
@@ -128,7 +143,12 @@ export function BuyerView({
                 }`}
               >
                 <Icon size={18} className={`shrink-0 transition-colors ${active ? 'text-white' : 'text-[#9BAD9B] group-hover:text-[#4A7C59]'}`} />
-                <span className="whitespace-nowrap overflow-hidden text-ellipsis">{label}</span>
+                <span className="whitespace-nowrap overflow-hidden text-ellipsis flex-1">{label}</span>
+                {badge ? (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-white text-[#4A7C59]' : 'bg-[#4A7C59] text-white'} transition-colors`}>
+                    {badge}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -190,14 +210,18 @@ export function BuyerView({
               Discover fresh produce from local farms and growers
             </p>
           </div>
-          {!isLoggedIn && (
-            <button
-              onClick={() => navigate('/login')}
-              className="px-5 py-2.5 rounded-xl border-none cursor-pointer bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white text-[13px] font-bold whitespace-nowrap shadow-md shadow-[#4A7C59]/20 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
-            >
-              Sign In to Buy
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {!isLoggedIn ? (
+              <button
+                onClick={() => navigate('/login')}
+                className="px-5 py-2.5 rounded-xl border-none cursor-pointer bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white text-[13px] font-bold whitespace-nowrap shadow-md shadow-[#4A7C59]/20 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+              >
+                Sign In to Buy
+              </button>
+            ) : (
+              <NotificationDropdown />
+            )}
+          </div>
         </header>
 
         <div className="p-8 flex-1 max-w-[1200px] w-full mx-auto">
@@ -360,6 +384,15 @@ export function BuyerView({
                 </div>
               } />
             )}
+
+            {/* ── My Orders ── */}
+            {isLoggedIn && (
+              <Route path="/orders" element={
+                <div className="page-enter">
+                  <MyPurchasesPage onClose={() => navigate('/')} />
+                </div>
+              } />
+            )}
           </Routes>
         </div>
       </main>
@@ -374,9 +407,9 @@ export function BuyerView({
           onLoginPrompt={onLoginPrompt}
           savedAddresses={savedAddresses}
           isPro={false}
-          onChatSeller={() => {
+          onChatSeller={(sellerId?: string) => {
             setSelectedProduct(null);
-            navigate('/messages');
+            if (sellerId) openChat(sellerId);
           }}
         />
       )}
@@ -384,7 +417,7 @@ export function BuyerView({
         <PurchaseConfirmationModal 
           purchaseDetails={purchaseDetails} 
           onClose={() => setPurchaseDetails(null)} 
-          onViewOrders={() => { setPurchaseDetails(null); setShowMyPurchases(true); }}
+          onViewOrders={() => { setPurchaseDetails(null); navigate('/orders'); }}
         />
       )}
     </div>

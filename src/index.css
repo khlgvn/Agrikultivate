@@ -33,6 +33,17 @@
     display: none;
   }
 
+  /* Hide number input arrows */
+  .hide-arrows::-webkit-outer-spin-button,
+  .hide-arrows::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .hide-arrows[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
   /* Skeleton loading */
   .skeleton {
     background: linear-gradient(90deg, #e8ede8 25%, #f0f5f0 50%, #e8ede8 75%);

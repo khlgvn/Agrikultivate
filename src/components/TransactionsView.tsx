@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import {
   CheckCircle, Clock, Package, XCircle, CreditCard, Handshake,
@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { useProducts, Purchase, PurchaseStatus } from '../context/ProductContext';
 import { toast } from 'sonner';
+import { OrderDetailsDrawer } from './OrderDetailsDrawer';
+import { useSearchParams } from 'react-router-dom';
 
 // ─── Status Config ───────────────────────────────────────────────────────────
 
@@ -22,6 +24,7 @@ const STATUS_CONFIG: Record<PurchaseStatus, {
   COMPLETED: { label: 'Completed',        color: 'text-[#4A7C59]',  bg: 'bg-[#F5F1E8]',   border: 'border-[#7FB069]/40', icon: CheckCircle },
   CANCELLED: { label: 'Cancelled',        color: 'text-red-600',    bg: 'bg-red-50',      border: 'border-red-200',    icon: XCircle },
   FAILED:    { label: 'Failed',           color: 'text-red-600',    bg: 'bg-red-50',      border: 'border-red-200',    icon: AlertCircle },
+  DISPUTED:  { label: 'Disputed',         color: 'text-orange-600', bg: 'bg-orange-50',   border: 'border-orange-200', icon: AlertCircle },
 };
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -30,6 +33,24 @@ export function TransactionsView() {
   const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts } = useProducts();
   const [filterStatus, setFilterStatus] = useState<'ALL' | PurchaseStatus>('ALL');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const orderIdParam = searchParams.get('orderId');
+
+  useEffect(() => {
+    if (orderIdParam && purchases.length > 0) {
+      const order = purchases.find(p => p.id === orderIdParam);
+      if (order) setSelectedOrder(order);
+    } else if (!orderIdParam && selectedOrder) {
+      setSelectedOrder(null);
+    }
+  }, [orderIdParam, purchases]);
+
+  const handleCloseDrawer = () => {
+    searchParams.delete('orderId');
+    setSearchParams(searchParams, { replace: true });
+    setSelectedOrder(null);
+  };
 
   const filtered = purchases.filter(p =>
     filterStatus === 'ALL' || p.status === filterStatus
@@ -54,7 +75,7 @@ export function TransactionsView() {
     }
   };
 
-  const statusFilters: Array<'ALL' | PurchaseStatus> = ['ALL', 'PENDING', 'PAID', 'TO_SHIP', 'COMPLETED', 'CANCELLED'];
+  const statusFilters: Array<'ALL' | PurchaseStatus> = ['ALL', 'PENDING', 'PAID', 'TO_SHIP', 'COMPLETED', 'CANCELLED', 'DISPUTED'];
 
   return (
     <>
@@ -124,16 +145,42 @@ export function TransactionsView() {
       ) : (
         <div className="space-y-4 page-enter" style={{ animationDelay: '0.3s' }}>
           {filtered.map(order => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              isLoading={actionLoading === order.id}
-              onConfirm={() => handleAction(() => confirmOrder(order.id), order.id)}
-              onShip={() => handleAction(() => shipOrder(order.id), order.id)}
-              onCancel={() => handleAction(() => cancelOrder(order.id), order.id)}
-            />
+            <div key={order.id} onClick={() => {
+              searchParams.set('orderId', order.id);
+              setSearchParams(searchParams);
+            }} className="cursor-pointer">
+              <OrderCard
+                order={order}
+                isLoading={actionLoading === order.id}
+                onConfirm={() => handleAction(() => confirmOrder(order.id), order.id)}
+                onShip={() => handleAction(() => shipOrder(order.id), order.id)}
+                onCancel={() => handleAction(() => cancelOrder(order.id), order.id)}
+              />
+            </div>
           ))}
         </div>
+      )}
+
+      {selectedOrder && (
+        <OrderDetailsDrawer 
+          order={selectedOrder}
+          userType="seller"
+          onClose={handleCloseDrawer}
+          onContactUser={(userId) => toast.info(`Opening chat`, { description: 'Coming soon' })}
+          onConfirm={() => {
+            handleAction(() => confirmOrder(selectedOrder.id), selectedOrder.id);
+            setSelectedOrder({ ...selectedOrder, status: 'PAID' });
+          }}
+          onShip={() => {
+            handleAction(() => shipOrder(selectedOrder.id), selectedOrder.id);
+            setSelectedOrder({ ...selectedOrder, status: 'TO_SHIP' });
+          }}
+          onCancel={() => {
+            handleAction(() => cancelOrder(selectedOrder.id), selectedOrder.id);
+            setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
+          }}
+          isLoading={actionLoading === selectedOrder.id}
+        />
       )}
     </>
   );
@@ -184,7 +231,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
           </span>
           <span className="text-[#9BAD9B] text-xs font-medium">{dateStr}</span>
           <button
-            onClick={() => setExpanded(e => !e)}
+            onClick={(e) => { e.stopPropagation(); setExpanded(e => !e); }}
             className="w-8 h-8 bg-white border border-[#D4E8D4] rounded-lg flex items-center justify-center hover:bg-[#F0F7F0] hover:border-[#4A7C59]/40 hover:text-[#4A7C59] transition-all text-[#6B7C6E] focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20"
           >
             {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -232,7 +279,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
 
       {/* Action Buttons */}
       {(order.status === 'PENDING' || order.status === 'PAID') && (
-        <div className="flex gap-2 px-5 py-4 border-t border-[#E8EDE8] bg-white">
+        <div className="flex gap-2 px-5 py-4 border-t border-[#E8EDE8] bg-white" onClick={(e) => e.stopPropagation()}>
           {order.status === 'PENDING' && (
             <>
               <button

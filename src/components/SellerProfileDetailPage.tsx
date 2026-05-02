@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Camera, Package, CreditCard, MapPin, Bell, HelpCircle, User, ChevronRight, Trash2 } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
@@ -6,6 +6,8 @@ import { getInitials } from './ui/utils';
 
 import { LogoutConfirmModal } from './LogoutConfirmModal';
 import { AddressManager, Address } from './AddressManager';
+import { supabase } from '../utils/supabase';
+import { useAuth } from '../context/AuthContext';
 
 interface SellerProfileDetailPageProps {
   userEmail: string;
@@ -30,12 +32,19 @@ export function SellerProfileDetailPage({
   onLogout, 
   onOpenProModal 
 }: SellerProfileDetailPageProps) {
+  const { userId } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [activeSection, setActiveSection] = useState('account');
-  const [fullName, setFullName] = useState(userEmail.split('@')[0]);
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('09XX-XXX-XXXX');
+  const [homeAddress, setHomeAddress] = useState('');
   const [profilePicture, setProfilePicture] = useState<string | undefined>();
+  const [formErrors, setFormErrors] = useState<{ firstName?: string; lastName?: string; username?: string; email?: string; phoneNumber?: string; homeAddress?: string }>({});
+  const [isFormValid, setIsFormValid] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([
     { id: '1', label: 'Farm', fullAddress: 'Green Valley Farm, Highland Area', isDefault: true }
   ]);
@@ -57,12 +66,96 @@ export function SellerProfileDetailPage({
     setSavedAddresses(savedAddresses.map(a => ({ ...a, isDefault: a.id === id })));
   };
 
+  useEffect(() => {
+    if (!userId) return;
+
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from('users')
+        .select('first_name, middle_name, last_name, username, email, phone_number, home_address')
+        .eq('id', userId)
+        .single();
+
+      if (error || !data) return;
+      setFirstName(data.first_name || '');
+      setMiddleName(data.middle_name || '');
+      setLastName(data.last_name || '');
+      setUsername(data.username || '');
+      setEmail(data.email || userEmail);
+      setPhoneNumber(data.phone_number || '');
+      setHomeAddress(data.home_address || '');
+    };
+
+    loadProfile();
+  }, [userId, userEmail]);
+
+  useEffect(() => {
+    const nextErrors: typeof formErrors = {};
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    const trimmedUser = username.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phoneNumber.trim();
+    const trimmedAddress = homeAddress.trim();
+
+    if (!trimmedFirst) nextErrors.firstName = 'First name is required.';
+    if (!trimmedLast) nextErrors.lastName = 'Last name is required.';
+    if (!trimmedUser) nextErrors.username = 'Username is required.';
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = 'Enter a valid email address.';
+    }
+    if (!trimmedPhone || !/^\+?[0-9\-\s]{7,}$/.test(trimmedPhone)) {
+      nextErrors.phoneNumber = 'Enter a valid phone number.';
+    }
+    if (!trimmedAddress) nextErrors.homeAddress = 'Home address is required.';
+
+    setFormErrors(nextErrors);
+    setIsFormValid(Object.keys(nextErrors).length === 0);
+  }, [firstName, lastName, username, email, phoneNumber, homeAddress]);
+
   const handlePhotoUpload = () => {
     alert('Photo upload functionality - integrate with file picker');
   };
 
-  const handleSaveChanges = () => {
-    alert('Profile changes saved successfully!');
+  const handleSaveChanges = async () => {
+    if (!userId) return;
+    if (!isFormValid) {
+      alert('Please fix the highlighted fields before saving.');
+      return;
+    }
+
+    const full_name = [firstName, middleName, lastName].filter(Boolean).join(' ');
+
+    const { error } = await supabase
+      .from('users')
+      .update({
+        name: full_name,
+        first_name: firstName,
+        middle_name: middleName,
+        last_name: lastName,
+        username,
+        email,
+        phone_number: phoneNumber,
+        home_address: homeAddress
+      })
+      .eq('id', userId);
+
+    if (!error) {
+      await supabase.auth.updateUser({
+        email,
+        data: {
+          full_name,
+          first_name: firstName,
+          middle_name: middleName,
+          last_name: lastName,
+          username,
+          phone_number: phoneNumber,
+          home_address: homeAddress
+        }
+      });
+    }
+
+    alert(error ? 'Failed to update profile.' : 'Profile changes saved successfully!');
   };
 
   return (
@@ -100,12 +193,12 @@ export function SellerProfileDetailPage({
             {/* Profile Summary Card */}
             <div className="bg-white rounded-2xl p-6 mb-6 text-center border border-[#E5E7EB]">
               <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-[#D4E8D4]">
-                <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+                <AvatarImage src={profilePicture} alt={firstName} className="object-cover" />
                 <AvatarFallback className="bg-[#4A7C59] text-white text-2xl font-bold">
-                  {getInitials(fullName)}
+                  {getInitials([firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0])}
                 </AvatarFallback>
               </Avatar>
-              <p className="text-[#2C3E2E] font-medium mb-1">{fullName}</p>
+              <p className="text-[#2C3E2E] font-medium mb-1">{[firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0]}</p>
               <p className="text-[#6B7C6E] text-sm">Seller Account</p>
             </div>
 
@@ -164,9 +257,9 @@ export function SellerProfileDetailPage({
               <div className="flex items-center gap-8">
                 <div className="relative">
                   <Avatar className="w-32 h-32 border-2 border-[#D4E8D4]">
-                    <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+                    <AvatarImage src={profilePicture} alt={firstName} className="object-cover" />
                     <AvatarFallback className="bg-[#4A7C59] text-white text-3xl font-bold">
-                      {getInitials(fullName)}
+                      {getInitials([firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0])}
                     </AvatarFallback>
                   </Avatar>
                   <button 
@@ -194,16 +287,67 @@ export function SellerProfileDetailPage({
               <h3 className="text-[#2C3E2E] text-lg mb-6">Personal Information</h3>
               
               <div className="grid grid-cols-2 gap-6 mb-6">
-                {/* Full Name */}
+                {/* First Name */}
                 <div>
-                  <label className="block text-[#2C3E2E] text-sm mb-2 font-medium">Full Name</label>
+                  <label className="block text-[#2C3E2E] text-sm mb-2 font-medium">First Name</label>
                   <input
                     type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-4 py-3 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4A7C59] focus:border-transparent bg-white text-[#2C3E2E]"
-                    placeholder="Enter your full name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] ${
+                      formErrors.firstName ? 'border-red-300 focus:ring-red-200' : 'border-[#D1D5DB] focus:ring-[#4A7C59]'
+                    }`}
+                    placeholder="Enter your first name"
                   />
+                  {formErrors.firstName && (
+                    <p className="mt-1 text-xs text-red-600">{formErrors.firstName}</p>
+                  )}
+                </div>
+
+                {/* Last Name */}
+                <div>
+                  <label className="block text-[#2C3E2E] text-sm mb-2 font-medium">Last Name</label>
+                  <input
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] ${
+                      formErrors.lastName ? 'border-red-300 focus:ring-red-200' : 'border-[#D1D5DB] focus:ring-[#4A7C59]'
+                    }`}
+                    placeholder="Enter your last name"
+                  />
+                  {formErrors.lastName && (
+                    <p className="mt-1 text-xs text-red-600">{formErrors.lastName}</p>
+                  )}
+                </div>
+
+                {/* Middle Name */}
+                <div>
+                  <label className="block text-[#2C3E2E] text-sm mb-2 font-medium">Middle Name (Optional)</label>
+                  <input
+                    type="text"
+                    value={middleName}
+                    onChange={(e) => setMiddleName(e.target.value)}
+                    className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] border-[#D1D5DB] focus:ring-[#4A7C59]"
+                    placeholder="Enter your middle name"
+                  />
+                </div>
+
+                {/* Username */}
+                <div>
+                  <label className="block text-[#2C3E2E] text-sm mb-2 font-medium">Username</label>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] ${
+                      formErrors.username ? 'border-red-300 focus:ring-red-200' : 'border-[#D1D5DB] focus:ring-[#4A7C59]'
+                    }`}
+                    placeholder="e.g. agri_farmer"
+                  />
+                  {formErrors.username && (
+                    <p className="mt-1 text-xs text-red-600">{formErrors.username}</p>
+                  )}
                 </div>
 
                 {/* Phone Number */}
@@ -213,9 +357,14 @@ export function SellerProfileDetailPage({
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full px-4 py-3 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4A7C59] focus:border-transparent bg-white text-[#2C3E2E]"
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] ${
+                      formErrors.phoneNumber ? 'border-red-300 focus:ring-red-200' : 'border-[#D1D5DB] focus:ring-[#4A7C59]'
+                    }`}
                     placeholder="09XX-XXX-XXXX"
                   />
+                  {formErrors.phoneNumber && (
+                    <p className="mt-1 text-xs text-red-600">{formErrors.phoneNumber}</p>
+                  )}
                 </div>
 
                 {/* Email Address - Full Width */}
@@ -225,9 +374,30 @@ export function SellerProfileDetailPage({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4A7C59] focus:border-transparent bg-white text-[#2C3E2E]"
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] ${
+                      formErrors.email ? 'border-red-300 focus:ring-red-200' : 'border-[#D1D5DB] focus:ring-[#4A7C59]'
+                    }`}
                     placeholder="your.email@msuiit.edu.ph"
                   />
+                  {formErrors.email && (
+                    <p className="mt-1 text-xs text-red-600">{formErrors.email}</p>
+                  )}
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block text-[#2C3E2E] text-sm mb-2 font-medium">Home Address</label>
+                  <textarea
+                    value={homeAddress}
+                    onChange={(e) => setHomeAddress(e.target.value)}
+                    placeholder="Street, barangay, city, province"
+                    rows={3}
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent bg-white text-[#2C3E2E] resize-none ${
+                      formErrors.homeAddress ? 'border-red-300 focus:ring-red-200' : 'border-[#D1D5DB] focus:ring-[#4A7C59]'
+                    }`}
+                  />
+                  {formErrors.homeAddress && (
+                    <p className="mt-1 text-xs text-red-600">{formErrors.homeAddress}</p>
+                  )}
                 </div>
               </div>
 
@@ -235,7 +405,8 @@ export function SellerProfileDetailPage({
               <div className="flex justify-end">
                 <button 
                   onClick={handleSaveChanges}
-                  className="px-8 py-3 bg-[#4A7C59] text-white rounded-lg hover:bg-[#7FB069] transition-colors font-medium"
+                  disabled={!isFormValid}
+                  className="px-8 py-3 bg-[#4A7C59] text-white rounded-lg hover:bg-[#7FB069] transition-colors font-medium disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   Save Changes
                 </button>

@@ -14,16 +14,16 @@ import { MyListingsPage } from './MyListingsPage';
 import { MyPurchasesPage } from './MyPurchasesPage';
 import { ProPaymentPage } from './ProPaymentPage';
 import { SellerProfileDetailPage } from './SellerProfileDetailPage';
+import { NotificationDropdown } from './NotificationDropdown';
 
 export function SellerDashboard() {
   const navigate = useNavigate();
-  const { userEmail, logout } = useAuth();
+  const { userEmail, logout, buyerFirstName, buyerFullName } = useAuth();
   const { products, purchases, addProduct, editProduct, deleteProduct, updatePurchaseStatus } = useProducts();
   
   const location = useLocation();
 
   const [showMyListings, setShowMyListings] = useState(false);
-  const [showMyPurchases, setShowMyPurchases] = useState(false);
   const [showProPayment, setShowProPayment] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isSellerPro, setIsSellerPro] = useState(false);
@@ -49,7 +49,7 @@ export function SellerDashboard() {
         userEmail={userEmail}
         onClose={() => navigate('/seller')}
         onOpenListings={() => { navigate('/seller/products'); }}
-        onOpenPurchases={() => { navigate('/seller/transactions'); }}
+        onOpenPurchases={() => { navigate('/seller/purchases'); }}
         onNavigateToDashboard={() => { navigate('/seller'); }}
         onNavigateToMarketplace={() => { navigate('/'); }}
         onLogout={handleLogout}
@@ -75,7 +75,6 @@ export function SellerDashboard() {
         />
       )}
       {showMyListings && <MyListingsPage onClose={() => setShowMyListings(false)} onAddProductToMarketplace={addProduct} />}
-      {showMyPurchases && <MyPurchasesPage onClose={() => setShowMyPurchases(false)} />}
 
       {/* Sidebar */}
       <aside className="w-[240px] shrink-0 bg-white border-r border-[#E8EDE8] flex flex-col p-5 shadow-sm z-10">
@@ -126,7 +125,7 @@ export function SellerDashboard() {
             </Avatar>
             <div className="text-left flex-1 min-w-0">
               <p className="text-[#2C3E2E] text-xs font-bold whitespace-nowrap overflow-hidden text-ellipsis mb-0.5">
-                {userEmail.split('@')[0]}
+                {buyerFirstName || buyerFullName || userEmail.split('@')[0]}
               </p>
               <p className="text-[#4A7C59] text-[10px] font-medium">Seller</p>
             </div>
@@ -148,13 +147,13 @@ export function SellerDashboard() {
         <header className="bg-white/80 backdrop-blur-md border-b border-[#E8EDE8] px-8 py-5 flex items-center justify-between gap-4 sticky top-0 z-10">
           <div>
             <h1 className="text-[#2C3E2E] text-xl font-bold m-0 leading-tight">
-              Hello, {userEmail.split('@')[0]}
+              Hello, {buyerFirstName || buyerFullName || userEmail.split('@')[0]}
             </h1>
             <p className="text-[#6B7C6E] text-[13px] mt-1 font-normal">
               Welcome to Agrikultivate — manage your products!
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
             <div className="relative group">
               <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors pointer-events-none" />
               <input
@@ -163,6 +162,7 @@ export function SellerDashboard() {
                 className="w-[240px] bg-[#F8FBF8] border border-[#D4E8D4] rounded-xl pl-9 pr-4 py-2.5 text-[13px] text-[#2C3E2E] outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
               />
             </div>
+            <NotificationDropdown />
           </div>
         </header>
 
@@ -181,6 +181,11 @@ export function SellerDashboard() {
             } />
             <Route path="messages" element={<MessagesView userType="seller" />} />
             <Route path="transactions" element={<TransactionsView />} />
+            <Route path="purchases" element={
+              <div className="page-enter">
+                <MyPurchasesPage onClose={() => navigate('/seller/profile')} />
+              </div>
+            } />
             <Route path="settings" element={
               <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-[#D4E8D4] shadow-sm max-w-2xl mx-auto">
                 <div className="flex justify-center mb-6">

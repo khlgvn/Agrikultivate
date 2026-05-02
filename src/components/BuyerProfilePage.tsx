@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { User, Package, CreditCard, MapPin, Bell, HelpCircle, ChevronRight, ArrowLeft, Camera } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { AddressManager, Address } from './AddressManager';
+import { supabase } from '../utils/supabase';
+import { useAuth } from '../context/AuthContext';
 // import defaultProfileImage from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
 
 
@@ -18,17 +20,73 @@ interface BuyerProfilePageProps {
 }
 
 export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfilePictureChange, fullName = 'buyer', onFullNameChange, isPro = false }: BuyerProfilePageProps) {
+  const { userId } = useAuth();
   const [activeSection, setActiveSection] = useState('account');
-  const [localFullName, setLocalFullName] = useState(fullName);
-  const [email, setEmail] = useState('buyer@msuiit.edu.ph');
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [homeAddress, setHomeAddress] = useState('');
+  const [formErrors, setFormErrors] = useState<{ firstName?: string; lastName?: string; username?: string; email?: string; phoneNumber?: string; homeAddress?: string }>({});
+  const [isFormValid, setIsFormValid] = useState(false);
   const [showSuccessNotification, setShowSuccessNotification] = useState(false);
-  const [showAddAddressForm, setShowAddAddressForm] = useState(false);
-  const [newAddress, setNewAddress] = useState({ label: '', address: '', isDefault: false });
   const [savedAddresses, setSavedAddresses] = useState([
     { id: '1', label: 'Home', fullAddress: 'MSU-IIT Campus, Tibanga, Iligan City', isDefault: true },
     { id: '2', label: 'Dorm', fullAddress: 'Engineering Building, Room 204, MSU-IIT', isDefault: false }
   ]);
+
+  useEffect(() => {
+    setEmail(userEmail);
+  }, [userEmail]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from('users')
+        .select('first_name, middle_name, last_name, username, email, phone_number, home_address')
+        .eq('id', userId)
+        .single();
+
+      if (error || !data) return;
+      setFirstName(data.first_name || '');
+      setMiddleName(data.middle_name || '');
+      setLastName(data.last_name || '');
+      setUsername(data.username || '');
+      setEmail(data.email || userEmail);
+      setPhoneNumber(data.phone_number || '');
+      setHomeAddress(data.home_address || '');
+    };
+
+    loadProfile();
+  }, [userId, userEmail]);
+
+  useEffect(() => {
+    const nextErrors: typeof formErrors = {};
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    const trimmedUser = username.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phoneNumber.trim();
+    const trimmedAddress = homeAddress.trim();
+
+    if (!trimmedFirst) nextErrors.firstName = 'First name is required.';
+    if (!trimmedLast) nextErrors.lastName = 'Last name is required.';
+    if (!trimmedUser) nextErrors.username = 'Username is required.';
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = 'Enter a valid email address.';
+    }
+    if (!trimmedPhone || !/^\+?[0-9\-\s]{7,}$/.test(trimmedPhone)) {
+      nextErrors.phoneNumber = 'Enter a valid phone number.';
+    }
+    if (!trimmedAddress) nextErrors.homeAddress = 'Home address is required.';
+
+    setFormErrors(nextErrors);
+    setIsFormValid(Object.keys(nextErrors).length === 0);
+  }, [firstName, lastName, username, email, phoneNumber, homeAddress]);
 
   const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -42,11 +100,45 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfile
     }
   };
 
-  const handleSaveChanges = () => {
-    // Save the updated information
-    onFullNameChange?.(localFullName);
-    console.log('Saved:', { fullName: localFullName, email, phoneNumber, profilePicture });
-    alert('Profile updated successfully!');
+  const handleSaveChanges = async () => {
+    if (!userId) return;
+    if (!isFormValid) {
+      alert('Please fix the highlighted fields before saving.');
+      return;
+    }
+    const full_name = [firstName, middleName, lastName].filter(Boolean).join(' ');
+    onFullNameChange?.(full_name);
+
+    const { error } = await supabase
+      .from('users')
+      .update({
+        name: full_name,
+        first_name: firstName,
+        middle_name: middleName,
+        last_name: lastName,
+        username,
+        email,
+        phone_number: phoneNumber,
+        home_address: homeAddress
+      })
+      .eq('id', userId);
+
+    if (!error) {
+      await supabase.auth.updateUser({
+        email,
+        data: {
+          full_name,
+          first_name: firstName,
+          middle_name: middleName,
+          last_name: lastName,
+          username,
+          phone_number: phoneNumber,
+          home_address: homeAddress
+        }
+      });
+    }
+
+    alert(error ? 'Failed to update profile.' : 'Profile updated successfully!');
   };
 
   const recentOrders = [
@@ -136,12 +228,12 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfile
         {/* Profile Summary */}
         <div className="bg-white rounded-2xl p-6 mb-6 shadow-md">
           <Avatar className="w-20 h-20 mb-4 mx-auto border-4 border-[#A8D5BA]">
-            <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+            <AvatarImage src={profilePicture} alt={firstName || fullName} className="object-cover" />
             <AvatarFallback className="bg-[#4A7C59] text-white text-xl font-bold">
-              {getInitials(fullName)}
+              {getInitials([firstName, lastName].filter(Boolean).join(' ') || fullName || email.split('@')[0])}
             </AvatarFallback>
           </Avatar>
-          <p className="text-center mb-1 text-[#2C3E2E] font-medium">{fullName}</p>
+          <p className="text-center mb-1 text-[#2C3E2E] font-medium">{[firstName, lastName].filter(Boolean).join(' ') || fullName}</p>
           <p className="text-center text-xs text-[#6B7C6E]">Buyer Account</p>
         </div>
 
@@ -178,9 +270,9 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfile
                 <div className="flex items-center gap-6">
                   <div className="relative">
                     <Avatar className="w-32 h-32 border-4 border-[#A8D5BA]">
-                      <AvatarImage src={profilePicture} alt={fullName} className="object-cover" />
+                      <AvatarImage src={profilePicture} alt={firstName || fullName} className="object-cover" />
                       <AvatarFallback className="bg-[#4A7C59] text-white text-3xl font-bold">
-                        {getInitials(fullName)}
+                        {getInitials([firstName, lastName].filter(Boolean).join(' ') || fullName || email.split('@')[0])}
                       </AvatarFallback>
                     </Avatar>
                     <label className="absolute bottom-0 right-0 w-10 h-10 bg-[#4A7C59] rounded-full flex items-center justify-center cursor-pointer hover:bg-[#7FB069] transition-colors shadow-lg">
@@ -203,14 +295,60 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfile
               <div className="bg-white rounded-2xl p-6 shadow-sm border-2 border-[#A8D5BA]">
                 <h3 className="text-[#2C3E2E] text-lg mb-4">Personal Information</h3>
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-[#2C3E2E] text-sm mb-2">Full Name</label>
-                    <input
-                      type="text"
-                      value={localFullName}
-                      onChange={(e) => setLocalFullName(e.target.value)}
-                      className="w-full px-4 py-3 border-2 border-[#A8D5BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59] bg-white text-[#2C3E2E]"
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[#2C3E2E] text-sm mb-2">First Name</label>
+                      <input
+                        type="text"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] ${
+                          formErrors.firstName ? 'border-red-300 focus:ring-red-200' : 'border-[#A8D5BA] focus:ring-[#4A7C59]'
+                        }`}
+                      />
+                      {formErrors.firstName && (
+                        <p className="mt-1 text-xs text-red-600">{formErrors.firstName}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-[#2C3E2E] text-sm mb-2">Last Name</label>
+                      <input
+                        type="text"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] ${
+                          formErrors.lastName ? 'border-red-300 focus:ring-red-200' : 'border-[#A8D5BA] focus:ring-[#4A7C59]'
+                        }`}
+                      />
+                      {formErrors.lastName && (
+                        <p className="mt-1 text-xs text-red-600">{formErrors.lastName}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[#2C3E2E] text-sm mb-2">Middle Name (Optional)</label>
+                      <input
+                        type="text"
+                        value={middleName}
+                        onChange={(e) => setMiddleName(e.target.value)}
+                        className="w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] border-[#A8D5BA] focus:ring-[#4A7C59]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[#2C3E2E] text-sm mb-2">Username</label>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] ${
+                          formErrors.username ? 'border-red-300 focus:ring-red-200' : 'border-[#A8D5BA] focus:ring-[#4A7C59]'
+                        }`}
+                      />
+                      {formErrors.username && (
+                        <p className="mt-1 text-xs text-red-600">{formErrors.username}</p>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[#2C3E2E] text-sm mb-2">Email Address</label>
@@ -218,8 +356,13 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfile
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-4 py-3 border-2 border-[#A8D5BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59] bg-white text-[#2C3E2E]"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] ${
+                        formErrors.email ? 'border-red-300 focus:ring-red-200' : 'border-[#A8D5BA] focus:ring-[#4A7C59]'
+                      }`}
                     />
+                    {formErrors.email && (
+                      <p className="mt-1 text-xs text-red-600">{formErrors.email}</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[#2C3E2E] text-sm mb-2">Phone Number</label>
@@ -228,13 +371,34 @@ export function BuyerProfilePage({ userEmail, onClose, profilePicture, onProfile
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="09XX-XXX-XXXX"
-                      className="w-full px-4 py-3 border-2 border-[#A8D5BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A7C59] bg-white text-[#2C3E2E]"
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] ${
+                        formErrors.phoneNumber ? 'border-red-300 focus:ring-red-200' : 'border-[#A8D5BA] focus:ring-[#4A7C59]'
+                      }`}
                     />
+                    {formErrors.phoneNumber && (
+                      <p className="mt-1 text-xs text-red-600">{formErrors.phoneNumber}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-[#2C3E2E] text-sm mb-2">Home Address</label>
+                    <textarea
+                      value={homeAddress}
+                      onChange={(e) => setHomeAddress(e.target.value)}
+                      placeholder="Street, barangay, city, province"
+                      rows={3}
+                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 bg-white text-[#2C3E2E] resize-none ${
+                        formErrors.homeAddress ? 'border-red-300 focus:ring-red-200' : 'border-[#A8D5BA] focus:ring-[#4A7C59]'
+                      }`}
+                    />
+                    {formErrors.homeAddress && (
+                      <p className="mt-1 text-xs text-red-600">{formErrors.homeAddress}</p>
+                    )}
                   </div>
                 </div>
                 <button 
                   onClick={handleSaveChanges}
-                  className="mt-6 px-6 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors shadow-md"
+                  disabled={!isFormValid}
+                  className="mt-6 px-6 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-colors shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   Save Changes
                 </button>

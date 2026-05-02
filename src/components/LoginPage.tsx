@@ -14,36 +14,62 @@ export function LoginPage({ onBrowseAsGuest, initialUserType = 'buyer' }: LoginP
   const navigate = useNavigate();
   const [isLogin, setIsLogin] = useState(true);
   const [userType, setUserType] = useState<'buyer' | 'seller'>(initialUserType);
-  const [email, setEmail] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [homeAddress, setHomeAddress] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!password) return;
     
     setLoading(true);
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
+        if (!email) return;
+        let loginEmail = email;
+        // If login input doesn't have @, treat it as username and resolve email
+        if (!email.includes('@')) {
+          const { data, error: resolveError } = await supabase
+            .from('users')
+            .select('email')
+            .eq('username', email)
+            .single();
+          if (resolveError || !data) throw new Error('Username not found');
+          loginEmail = data.email;
+        }
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: loginEmail,
           password
         });
-        if (error) throw error;
+        if (signInError) throw signInError;
         // Navigation is handled by AuthContext listening to auth state changes
         toast.success('Successfully logged in');
       } else {
-        const { error } = await supabase.auth.signUp({
+        const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ');
+        const { error: signUpError } = await supabase.auth.signUp({
           email,
           password,
           options: {
             data: {
-              role: userType.toUpperCase()
+              role: userType.toUpperCase(),
+              phone_number: phoneNumber,
+              home_address: homeAddress,
+              first_name: firstName,
+              middle_name: middleName,
+              last_name: lastName,
+              full_name: fullName,
+              username: username
             }
           }
         });
-        if (error) throw error;
+        if (signUpError) throw signUpError;
         toast.success('Registration successful. You can now log in.');
         // Switch to login mode
         setIsLogin(true);
@@ -120,25 +146,27 @@ export function LoginPage({ onBrowseAsGuest, initialUserType = 'buyer' }: LoginP
         {/* ── Right Panel (Auth Form) ── */}
         <div className="w-full md:w-1/2 p-12 bg-white flex flex-col justify-center">
           
-          {/* Tab Toggle */}
-          <div className="flex gap-1 bg-[#F0F5F0] p-1 rounded-xl mb-8 border border-[#D4E8D4]/50">
-            {['Sign In', 'Register'].map((label, i) => {
-              const active = i === 0 ? isLogin : !isLogin;
-              return (
-                <button
-                  key={label}
-                  onClick={() => setIsLogin(i === 0)}
-                  className={`flex-1 py-2.5 rounded-lg text-sm transition-all duration-200 ${
-                    active 
-                      ? 'bg-[#4A7C59] text-white font-semibold shadow-sm' 
-                      : 'bg-transparent text-[#6B7C6E] font-medium hover:text-[#2C3E2E] hover:bg-black/5'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          {/* Tab Toggle (Registration Only) */}
+          {!isLogin && (
+            <div className="flex gap-1 bg-[#F0F5F0] p-1 rounded-xl mb-8 border border-[#D4E8D4]/50">
+              {['Sign In', 'Register'].map((label, i) => {
+                const active = i === 0 ? isLogin : !isLogin;
+                return (
+                  <button
+                    key={label}
+                    onClick={() => setIsLogin(i === 0)}
+                    className={`flex-1 py-2.5 rounded-lg text-sm transition-all duration-200 ${
+                      active 
+                        ? 'bg-[#4A7C59] text-white font-semibold shadow-sm' 
+                        : 'bg-transparent text-[#6B7C6E] font-medium hover:text-[#2C3E2E] hover:bg-black/5'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Heading */}
           <h3 className="text-[#2C3E2E] text-2xl font-bold mb-1">
@@ -147,53 +175,151 @@ export function LoginPage({ onBrowseAsGuest, initialUserType = 'buyer' }: LoginP
           <p className="text-[#6B7C6E] text-sm mb-7">
             {isLogin ? 'Sign in to continue to your dashboard' : 'Join the Agrikultivate community'}
           </p>
+          {isLogin && (
+            <button
+              type="button"
+              onClick={() => setIsLogin(false)}
+              className="mb-6 w-full rounded-xl border-2 border-[#4A7C59] bg-[#F0F7F0] px-4 py-3 text-sm font-bold text-[#2C3E2E] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#E8F4E8]"
+            >
+              New here? Create an account
+            </button>
+          )}
 
-          {/* Account Type */}
-          <p className="text-[#9BAD9B] text-xs font-semibold tracking-wider uppercase mb-3">Account Type</p>
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            {[
-              { type: 'buyer' as const,  Icon: User,        label: 'Buyer',  sub: 'Shop produce' },
-              { type: 'seller' as const, Icon: ShoppingBag, label: 'Seller', sub: 'Sell harvest' },
-            ].map(({ type, Icon, label, sub }) => {
-              const active = userType === type;
-              return (
-                <button
-                  key={type}
-                  onClick={() => setUserType(type)}
-                  className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all duration-200 ${
-                    active 
-                      ? 'border-[#4A7C59] bg-[#F0F7F0] ring-2 ring-[#4A7C59]/10' 
-                      : 'border-[#D4E8D4] bg-[#FAFFFE] hover:border-[#4A7C59]/40 hover:bg-[#F8FBF8]'
-                  }`}
-                >
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active ? 'bg-[#4A7C59]' : 'bg-[#E8F0E8]'}`}>
-                    <Icon size={16} className={active ? 'text-white' : 'text-[#6B7C6E]'} />
-                  </div>
-                  <div>
-                    <p className={`text-sm font-semibold mb-0.5 ${active ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>{label}</p>
-                    <p className="text-[#9BAD9B] text-xs">{sub}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {!isLogin && (
+            <>
+              {/* Account Type */}
+              <p className="text-[#9BAD9B] text-xs font-semibold tracking-wider uppercase mb-3">Account Type</p>
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                {[
+                  { type: 'buyer' as const,  Icon: User,        label: 'Buyer',  sub: 'Shop produce' },
+                  { type: 'seller' as const, Icon: ShoppingBag, label: 'Seller', sub: 'Sell harvest' },
+                ].map(({ type, Icon, label, sub }) => {
+                  const active = userType === type;
+                  return (
+                    <button
+                      key={type}
+                      onClick={() => setUserType(type)}
+                      className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all duration-200 ${
+                        active 
+                          ? 'border-[#4A7C59] bg-[#F0F7F0] ring-2 ring-[#4A7C59]/10' 
+                          : 'border-[#D4E8D4] bg-[#FAFFFE] hover:border-[#4A7C59]/40 hover:bg-[#F8FBF8]'
+                      }`}
+                    >
+                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active ? 'bg-[#4A7C59]' : 'bg-[#E8F0E8]'}`}>
+                        <Icon size={16} className={active ? 'text-white' : 'text-[#6B7C6E]'} />
+                      </div>
+                      <div>
+                        <p className={`text-sm font-semibold mb-0.5 ${active ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>{label}</p>
+                        <p className="text-[#9BAD9B] text-xs">{sub}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {/* Email Input */}
+            {/* Username/Email Input */}
             <div>
-              <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">Email</label>
+              <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">
+                {isLogin ? 'Username or Email' : 'Email'}
+              </label>
               <div className="relative group">
                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
                 <input 
-                  type="email" 
+                  type={isLogin && !email.includes('@') ? 'text' : 'email'} 
                   value={email} 
                   onChange={e => setEmail(e.target.value)}
-                  placeholder={`${userType}@msuiit.edu.ph`}
+                  placeholder={isLogin ? 'Enter username or email' : `${userType}@msuiit.edu.ph`}
                   className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl pl-10 pr-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
                 />
               </div>
             </div>
+
+            {!isLogin && (
+              <>
+                {/* Username Input */}
+                <div>
+                  <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">Username</label>
+                  <div className="relative group">
+                    <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
+                    <input 
+                      type="text" 
+                      value={username} 
+                      onChange={e => setUsername(e.target.value)}
+                      placeholder="e.g. agri_farmer"
+                      className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl pl-10 pr-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {/* First Name Input */}
+                  <div>
+                    <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">First Name</label>
+                    <input 
+                      type="text" 
+                      value={firstName} 
+                      onChange={e => setFirstName(e.target.value)}
+                      placeholder="Juan"
+                      className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl px-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
+                    />
+                  </div>
+                  {/* Last Name Input */}
+                  <div>
+                    <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">Last Name</label>
+                    <input 
+                      type="text" 
+                      value={lastName} 
+                      onChange={e => setLastName(e.target.value)}
+                      placeholder="Dela Cruz"
+                      className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl px-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
+                    />
+                  </div>
+                </div>
+
+                {/* Middle Name Input */}
+                <div>
+                  <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">Middle Name (Optional)</label>
+                  <input 
+                    type="text" 
+                    value={middleName} 
+                    onChange={e => setMiddleName(e.target.value)}
+                    placeholder="Middle"
+                    className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl px-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
+                  />
+                </div>
+                {/* Phone Number Input */}
+                <div>
+                  <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">Phone Number</label>
+                  <div className="relative group">
+                    <input 
+                      type="tel" 
+                      value={phoneNumber} 
+                      onChange={e => setPhoneNumber(e.target.value)}
+                      placeholder="09XX-XXX-XXXX"
+                      className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl px-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10"
+                    />
+                  </div>
+                </div>
+
+                {/* Home Address Input */}
+                <div>
+                  <label className="block text-[#6B7C6E] text-xs font-semibold tracking-wide uppercase mb-2">Home Address</label>
+                  <div className="relative group">
+                    <textarea
+                      value={homeAddress}
+                      onChange={e => setHomeAddress(e.target.value)}
+                      placeholder="Street, barangay, city, province"
+                      rows={3}
+                      className="w-full bg-[#F8FBF8] border-1.5 border-[#D4E8D4] text-[#2C3E2E] text-sm rounded-xl px-4 py-3 outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:ring-4 focus:ring-[#4A7C59]/10 resize-none"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Password Input */}
             <div>

@@ -5,6 +5,7 @@ import { LoginPage } from './components/LoginPage';
 import { BuyerView } from './components/BuyerView';
 import { SellerDashboard } from './components/SellerDashboard';
 import { SignupPrompt } from './components/SignupPrompt';
+import { ChatOverlay } from './components/ChatOverlay';
 import { useAuth } from './context/AuthContext';
 import { useProducts } from './context/ProductContext';
 
@@ -19,6 +20,7 @@ export default function App() {
     buyerProfilePicture,
     setBuyerProfilePicture,
     buyerFullName,
+    buyerFirstName,
     setBuyerFullName
   } = useAuth();
 
@@ -58,7 +60,7 @@ export default function App() {
                 onLogout={logout}
                 profilePicture={buyerProfilePicture}
                 onProfilePictureChange={setBuyerProfilePicture}
-                fullName={buyerFullName}
+                fullName={buyerFirstName || buyerFullName}
                 onFullNameChange={setBuyerFullName}
               />
           }
@@ -84,6 +86,8 @@ export default function App() {
           onSignup={() => setShowSignupPrompt(false)}
         />
       )}
+      {/* Global floating chat overlay - rendered outside Routes so it persists navigation */}
+      <ChatOverlay />
     </>
   );
 }

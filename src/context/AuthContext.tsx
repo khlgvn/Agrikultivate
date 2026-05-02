@@ -10,6 +10,7 @@ interface AuthContextType {
   userEmail: string;
   buyerProfilePicture: string | undefined;
   buyerFullName: string;
+  buyerFirstName: string;
   login: (type: 'buyer' | 'seller', email: string) => void;
   logout: () => void;
   browseAsGuest: () => void;
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userEmail, setUserEmail] = useState('');
   const [buyerProfilePicture, setBuyerProfilePicture] = useState<string | undefined>();
   const [buyerFullName, setBuyerFullName] = useState<string>('buyer');
+  const [buyerFirstName, setBuyerFirstName] = useState<string>('buyer');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -37,6 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setUserType(session.user.user_metadata?.role?.toLowerCase() || 'buyer');
+        setBuyerFullName(session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'buyer');
+        setBuyerFirstName(session.user.user_metadata?.first_name || session.user.email?.split('@')[0] || 'buyer');
       } else {
         setIsAuthenticated(false);
         setUserId(null);
@@ -53,6 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserId(session.user.id);
         setUserEmail(session.user.email || '');
         setUserType(session.user.user_metadata?.role?.toLowerCase() || 'buyer');
+        setBuyerFullName(session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'buyer');
+        setBuyerFirstName(session.user.user_metadata?.first_name || session.user.email?.split('@')[0] || 'buyer');
       } else {
         setIsAuthenticated(false);
         setUserId(null);
@@ -94,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userEmail,
         buyerProfilePicture,
         buyerFullName,
+        buyerFirstName,
         login,
         logout,
         browseAsGuest,

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Star, MapPin, Calendar, Package, TrendingUp, MessageCircle } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
+import { supabase } from '../utils/supabase';
 // import defaultAvatar from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
 
 
@@ -16,28 +17,83 @@ interface Rating {
 }
 
 interface PublicSellerProfileProps {
-  sellerId: number;
+  sellerId: string;
   sellerName: string;
   onClose: () => void;
 }
 
+interface SellerProduct {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  promoted?: boolean;
+}
+
 export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSellerProfileProps) {
   const [activeTab, setActiveTab] = useState<'products' | 'ratings'>('products');
-
-  // Mock seller data
-  const sellerData = {
+  const [sellerData, setSellerData] = useState({
     name: sellerName,
-    avatar: undefined,
+    avatar: undefined as string | undefined,
     location: 'MSU-IIT Campus',
-    memberSince: 'Oct 2024',
-    totalSales: 127,
-    activeListings: 8,
-    averageRating: 4.7,
-    totalRatings: 43,
-    responseRate: '95%',
-    description: 'Trusted campus seller offering quality products at affordable prices. Fast meet-ups and excellent customer service!',
-    badge: 'Top Seller'
-  };
+    memberSince: '—',
+    totalSales: 0,
+    activeListings: 0,
+    averageRating: 0,
+    totalRatings: 0,
+    responseRate: '—',
+    description: 'Local seller on Agrikultivate.',
+    badge: ''
+  });
+  const [products, setProducts] = useState<SellerProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadSeller = async () => {
+      setIsLoading(true);
+      const [userResult, productsResult] = await Promise.all([
+        supabase
+          .from('users')
+          .select('name, profile_picture, created_at')
+          .eq('id', sellerId)
+          .single(),
+        supabase
+          .from('products')
+          .select('id, name, price, image, is_active')
+          .eq('seller_id', sellerId)
+          .eq('is_active', true)
+      ]);
+
+      if (!isMounted) return;
+
+      const user = userResult.data;
+      const sellerProducts = (productsResult.data || []).map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        image: item.image
+      }));
+
+      const memberSince = user?.created_at
+        ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+        : '—';
+
+      setSellerData(prev => ({
+        ...prev,
+        name: user?.name || prev.name,
+        avatar: user?.profile_picture || prev.avatar,
+        memberSince,
+        activeListings: sellerProducts.length
+      }));
+      setProducts(sellerProducts);
+      setIsLoading(false);
+    };
+
+    loadSeller();
+    return () => { isMounted = false; };
+  }, [sellerId, sellerName]);
 
   const ratings: Rating[] = [
     {
@@ -117,34 +173,6 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
           <Star
             key={star}
             size={16}
-            className={`${
-              star <= rating ? 'fill-[#F39C12] text-[#F39C12]' : 'text-gray-300'
-            }`}
-          />
-        ))}
-      </div>
-    );
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-[#7dd3c0] to-[#86bc42] px-8 py-8 text-white relative">
-          <button 
-            onClick={onClose}
-            className="absolute top-6 right-6 w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center hover:bg-opacity-30 transition-colors"
-          >
-            <X size={18} />
-          </button>
-
-          <div className="flex items-center gap-6 mb-6">
-            <Avatar className="w-24 h-24 border-4 border-white border-opacity-20 shadow-lg">
-              <AvatarImage src={sellerData.avatar} alt={sellerData.name} className="object-cover" />
-              <AvatarFallback className="bg-white bg-opacity-20 text-white text-2xl font-bold">
-                {getInitials(sellerData.name)}
-              </AvatarFallback>
-            </Avatar>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
                 <h2 className="text-white">{sellerData.name}</h2>
@@ -233,7 +261,13 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
           {/* Products Tab */}
           {activeTab === 'products' && (
             <div className="grid grid-cols-4 gap-6">
-              {products.map((product) => (
+              {isLoading && (
+                <div className="col-span-4 text-center text-sm text-gray-500">Loading products…</div>
+              )}
+              {!isLoading && products.length === 0 && (
+                <div className="col-span-4 text-center text-sm text-gray-500">No active products yet.</div>
+              )}
+              {!isLoading && products.map((product) => (
                 <div key={product.id} className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group relative">
                   {product.promoted && (
                     <div className="absolute top-3 left-3 z-10 bg-[#F39C12] text-white px-3 py-1 rounded-full text-xs flex items-center gap-1">
