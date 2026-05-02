@@ -18,6 +18,7 @@ export function LoginPage({ onBrowseAsGuest, initialUserType = 'buyer' }: LoginP
   const [middleName, setMiddleName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [homeAddress, setHomeAddress] = useState('');
   const [password, setPassword] = useState('');

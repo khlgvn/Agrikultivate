@@ -172,7 +172,33 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
-            size={16}
+            className={star <= rating ? "fill-[#F39C12] text-[#F39C12]" : "text-gray-300"}
+          />
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="bg-white w-full max-w-4xl rounded-3xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="relative h-64 bg-gradient-to-r from-[#2ECC71] to-[#27AE60] p-8 flex items-end">
+          <button 
+            onClick={onClose}
+            className="absolute top-6 right-6 p-2 bg-black/20 hover:bg-black/30 text-white rounded-full transition-colors backdrop-blur-md"
+          >
+            <X size={20} />
+          </button>
+          
+          <div className="flex items-end gap-6 w-full">
+            <Avatar className="w-32 h-32 border-4 border-white shadow-lg bg-white shrink-0">
+              <AvatarImage src={sellerData.avatar} alt={sellerData.name} className="object-cover" />
+              <AvatarFallback className="text-4xl bg-gray-100 text-gray-600 font-bold">
+                {getInitials(sellerData.name)}
+              </AvatarFallback>
+            </Avatar>
+            
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
                 <h2 className="text-white">{sellerData.name}</h2>
