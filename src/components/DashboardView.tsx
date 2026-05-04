@@ -134,7 +134,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
               recentOrders.map(order => {
                 const item = order.order_items?.[0];
                 const productName = item?.products?.name || 'Unknown Product';
-                const buyerName = order.users?.name || order.buyer?.name || 'Customer';
+                const buyerName = order.buyer?.name || 'Customer';
                 return (
                   <div
                     key={order.id}

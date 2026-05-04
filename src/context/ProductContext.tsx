@@ -53,6 +53,8 @@ export interface Purchase {
   created_at: string;
   order_items?: OrderItem[];
   buyer?: { name: string; email: string };
+  seller?: { name: string; email: string };
+  seller_id: string;
 }
 
 export interface CartItem {
@@ -152,13 +154,14 @@ export function ProductProvider({ children }: { children: ReactNode }) {
           *,
           products ( id, name, image, price, seller_id, category )
         ),
-        users!orders_buyer_id_fkey ( name, email )
+        buyer:users!orders_buyer_id_fkey ( name, email ),
+        seller:users!orders_seller_id_fkey ( name, email )
       `)
       .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
       .order('created_at', { ascending: false });
 
     if (!error && data) {
-      setPurchases(data as Purchase[]);
+      setPurchases(data as any[]);
     }
   };
 

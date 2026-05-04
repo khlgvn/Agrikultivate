@@ -81,7 +81,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
       tracking_number: p.tracking_number,
       productName:     firstItem?.products?.name  ?? 'Unknown Product',
       productImage:    firstItem?.products?.image ?? '',
-      sellerName:      (p as any).users?.name ?? 'Unknown Seller',
+      sellerName:      p.seller?.name ?? 'Unknown Seller',
       quantity:        firstItem?.quantity ?? 1,
       unit_price:      firstItem?.unit_price ?? 0,
     };

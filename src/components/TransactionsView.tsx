@@ -205,7 +205,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
   const productImage = firstItem?.products?.image ?? '';
   const unitPrice    = firstItem?.unit_price ?? 0;
   const itemQty      = firstItem?.quantity ?? 1;
-  const buyerName    = (order as any).users?.name ?? (order as any).users?.email ?? 'Unknown Buyer';
+  const buyerName    = order.buyer?.name ?? 'Unknown Buyer';
   const displayAddress = order.address?.full_address || order.delivery_address || '—';
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {

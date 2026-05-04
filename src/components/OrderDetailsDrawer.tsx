@@ -34,8 +34,8 @@ export function OrderDetailsDrawer({
 
   const firstItem = order.order_items?.[0];
   const productName = firstItem?.products?.name || 'Unknown Product';
-  const otherPartyId = userType === 'buyer' ? (firstItem?.products?.seller_id || '') : order.buyer_id;
-  const otherPartyName = userType === 'buyer' ? (order as any).sellerName || 'Seller' : order.buyer?.name || 'Buyer';
+  const otherPartyId = userType === 'buyer' ? order.seller_id : order.buyer_id;
+  const otherPartyName = userType === 'buyer' ? order.seller?.name || 'Seller' : order.buyer?.name || 'Buyer';
   const displayAddress = order.address?.full_address || order.delivery_address || '—';
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
