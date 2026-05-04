@@ -45,6 +45,7 @@ export function ProductDetailsModal({
   const rating = 4.8;
   const soldCount = 234;
   const totalPrice = product.price * quantity;
+  const [quantityInput, setQuantityInput] = useState(String(quantity));
   const productImages = [product.image, product.image, product.image];
   const sellerDisplayName = sellerProfile?.name || product.seller_name || 'Seller';
 
@@ -75,8 +76,24 @@ export function ProductDetailsModal({
   }, [product.seller_id]);
 
   const handleQuantityChange = (change: number) => {
-    const newQuantity = quantity + change;
-    if (newQuantity >= 1 && newQuantity <= maxStock) setQuantity(newQuantity);
+    const newQuantity = Math.max(1, Math.min(maxStock, quantity + change));
+    setQuantity(newQuantity);
+    setQuantityInput(String(newQuantity));
+  };
+
+  const handleQuantityInput = (raw: string) => {
+    setQuantityInput(raw);
+    const parsed = parseInt(raw, 10);
+    if (!isNaN(parsed)) {
+      setQuantity(Math.max(1, Math.min(maxStock, parsed)));
+    }
+  };
+
+  const handleQuantityBlur = () => {
+    const parsed = parseInt(quantityInput, 10);
+    const clamped = isNaN(parsed) ? 1 : Math.max(1, Math.min(maxStock, parsed));
+    setQuantity(clamped);
+    setQuantityInput(String(clamped));
   };
 
   const handleAddToCart = () => {
@@ -255,16 +272,44 @@ export function ProductDetailsModal({
 
                 <div className="space-y-6">
                   <div>
-                    <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider mb-4">Select Quantity</p>
-                    <div className="flex items-center gap-6 bg-white p-2 rounded-2xl border-2 border-[#F0F7F0] w-fit">
-                      <button onClick={() => handleQuantityChange(-1)} disabled={quantity <= 1} className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 font-black text-xl">
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider">Select Quantity</p>
+                      <span className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-wider">Max {maxStock}</span>
+                    </div>
+                    <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border-2 border-[#F0F7F0] w-full">
+                      <button
+                        onClick={() => handleQuantityChange(-1)}
+                        disabled={quantity <= 1}
+                        aria-label="Decrease quantity"
+                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
+                      >
                         <Minus size={18} />
                       </button>
-                      <span className="text-[#2C3E2E] text-2xl font-black w-12 text-center">{quantity}</span>
-                      <button onClick={() => handleQuantityChange(1)} disabled={quantity >= maxStock} className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 font-black text-xl">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        value={quantityInput}
+                        min={1}
+                        max={maxStock}
+                        onChange={e => handleQuantityInput(e.target.value)}
+                        onBlur={handleQuantityBlur}
+                        aria-label="Quantity"
+                        className="flex-1 text-center text-[#2C3E2E] text-2xl font-black bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                      <button
+                        onClick={() => handleQuantityChange(1)}
+                        disabled={quantity >= maxStock}
+                        aria-label="Increase quantity"
+                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
+                      >
                         <Plus size={18} />
                       </button>
                     </div>
+                    {quantity > maxStock * 0.7 && (
+                      <p className="text-[#E8C547] text-[10px] font-black uppercase tracking-wider mt-2">
+                        ⚠ Only {maxStock - quantity} unit{maxStock - quantity !== 1 ? 's' : ''} left after this
+                      </p>
+                    )}
                   </div>
 
                   <div>

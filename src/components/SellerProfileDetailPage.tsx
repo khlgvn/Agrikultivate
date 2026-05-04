@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Camera, Package, CreditCard, MapPin, Bell, HelpCircle, User, ChevronRight, Trash2 } from 'lucide-react';
-import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import {
+  ArrowLeft, User, MapPin, Package, Shield, Bell,
+  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut
+} from 'lucide-react';
+import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
 import { AddressManager } from './AddressManager';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
+import { toast } from 'sonner';
 
 interface SellerProfileDetailPageProps {
   userEmail: string;
@@ -14,272 +18,319 @@ interface SellerProfileDetailPageProps {
   onOpenPurchases?: () => void;
   onNavigateToDashboard?: () => void;
   onNavigateToMarketplace?: () => void;
-  onNavigateToEvents?: () => void;
   onLogout?: () => void;
   onOpenProModal?: () => void;
 }
 
-export function SellerProfileDetailPage({ 
-  userEmail, 
-  onClose, 
-  onOpenPurchases, 
-  onLogout
+const SECTIONS = [
+  { id: 'account',   label: 'Account Info',    icon: User,    desc: 'Name, email, phone' },
+  { id: 'addresses', label: 'Pickup Addresses', icon: MapPin,  desc: 'Your seller addresses' },
+  { id: 'orders',    label: 'Sales History',    icon: Package, desc: 'Past orders & purchases' },
+  { id: 'security',  label: 'Security',         icon: Shield,  desc: 'Password & access' },
+];
+
+export function SellerProfileDetailPage({
+  userEmail,
+  onClose,
+  onOpenPurchases,
+  onLogout,
 }: SellerProfileDetailPageProps) {
   const { userId } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [activeSection, setActiveSection] = useState('account');
-  const [firstName, setFirstName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [firstName, setFirstName]   = useState('');
   const [middleName, setMiddleName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState(userEmail);
+  const [lastName, setLastName]     = useState('');
+  const [username, setUsername]     = useState('');
+  const [email, setEmail]           = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [profilePicture, setProfilePicture] = useState<string | undefined>();
-  const [formErrors, setFormErrors] = useState<{ firstName?: string; lastName?: string; username?: string; email?: string; phoneNumber?: string }>({});
-  const [isFormValid, setIsFormValid] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
-
-    const loadProfile = async () => {
-      const { data, error } = await supabase
-        .from('users')
-        .select('first_name, middle_name, last_name, username, email, phone_number')
-        .eq('id', userId)
-        .single();
-
-      if (error || !data) return;
-      setFirstName(data.first_name || '');
-      setMiddleName(data.middle_name || '');
-      setLastName(data.last_name || '');
-      setUsername(data.username || '');
-      setEmail(data.email || userEmail);
-      setPhoneNumber(data.phone_number || '');
-    };
-
-    loadProfile();
+    supabase.from('users')
+      .select('first_name, middle_name, last_name, username, email, phone_number')
+      .eq('id', userId)
+      .single()
+      .then(({ data }) => {
+        if (!data) return;
+        setFirstName(data.first_name || '');
+        setMiddleName(data.middle_name || '');
+        setLastName(data.last_name || '');
+        setUsername(data.username || '');
+        setEmail(data.email || userEmail);
+        setPhoneNumber(data.phone_number || '');
+      });
   }, [userId, userEmail]);
 
-  useEffect(() => {
-    const nextErrors: typeof formErrors = {};
-    const trimmedFirst = firstName.trim();
-    const trimmedLast = lastName.trim();
-    const trimmedUser = username.trim();
-    const trimmedEmail = email.trim();
-    const trimmedPhone = phoneNumber.trim();
+  const isValid = firstName.trim() && lastName.trim() && email.trim().includes('@');
 
-    if (!trimmedFirst) nextErrors.firstName = 'First name is required.';
-    if (!trimmedLast) nextErrors.lastName = 'Last name is required.';
-    if (!trimmedUser) nextErrors.username = 'Username is required.';
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextErrors.email = 'Enter a valid email address.';
-    }
-    if (!trimmedPhone || !/^\+?[0-9\-\s]{7,}$/.test(trimmedPhone)) {
-      nextErrors.phoneNumber = 'Enter a valid phone number.';
-    }
-
-    setFormErrors(nextErrors);
-    setIsFormValid(Object.keys(nextErrors).length === 0);
-  }, [firstName, lastName, username, email, phoneNumber]);
-
-  const handleSaveChanges = async () => {
-    if (!userId) return;
-    if (!isFormValid) {
-      alert('Please fix the highlighted fields before saving.');
-      return;
-    }
-
+  const handleSave = async () => {
+    if (!userId || !isValid) return;
+    setIsSaving(true);
     const full_name = [firstName, middleName, lastName].filter(Boolean).join(' ');
-
-    const { error } = await supabase
-      .from('users')
-      .update({
-        name: full_name,
-        first_name: firstName,
-        middle_name: middleName,
-        last_name: lastName,
-        username,
-        email,
-        phone_number: phoneNumber
-      })
-      .eq('id', userId);
+    const { error } = await supabase.from('users').update({
+      name: full_name, first_name: firstName, middle_name: middleName,
+      last_name: lastName, username, email, phone_number: phoneNumber,
+    }).eq('id', userId);
 
     if (!error) {
-      await supabase.auth.updateUser({
-        email,
-        data: {
-          full_name,
-          first_name: firstName,
-          middle_name: middleName,
-          last_name: lastName,
-          username,
-          phone_number: phoneNumber
-        }
-      });
+      await supabase.auth.updateUser({ email, data: { full_name, first_name: firstName } });
+      toast.success('Profile updated successfully!');
+    } else {
+      toast.error('Failed to save. Try again.');
     }
-
-    alert(error ? 'Failed to update profile.' : 'Profile changes saved successfully!');
+    setIsSaving(false);
   };
 
+  const displayName = [firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0];
+
   return (
-    <div className="min-h-screen bg-[#F5F1E8]">
+    <div className="min-h-screen bg-[#F5F7F5] flex flex-col">
       {showLogoutConfirm && (
         <LogoutConfirmModal
-          onConfirm={() => {
-            setShowLogoutConfirm(false);
-            onLogout && onLogout();
-          }}
+          onConfirm={() => { setShowLogoutConfirm(false); onLogout?.(); }}
           onCancel={() => setShowLogoutConfirm(false)}
         />
       )}
 
-      <div className="bg-[#4A7C59] px-8 py-6">
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between">
-          <h1 className="text-white text-2xl font-bold">My Profile</h1>
-          <button 
+      {/* ── Top bar ── */}
+      <div className="bg-[#2C3E2E] px-8 py-5 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-4">
+          <button
             onClick={onClose}
-            className="flex items-center gap-2 bg-white text-[#2C3E2E] px-6 py-2.5 rounded-xl hover:bg-[#F5F1E8] transition-colors font-bold shadow-md"
+            className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center transition-all"
           >
-            <ArrowLeft size={18} />
-            <span>Back to Dashboard</span>
+            <ArrowLeft size={18} className="text-white" />
+          </button>
+          <div>
+            <h1 className="text-white font-black text-lg">Settings</h1>
+            <p className="text-white/50 text-xs font-bold uppercase tracking-widest">Account &amp; Preferences</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {activeSection === 'account' && (
+            <button
+              onClick={handleSave}
+              disabled={!isValid || isSaving}
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#4A7C59] text-white text-sm font-black rounded-xl hover:bg-[#7FB069] disabled:opacity-50 transition-all shadow-lg shadow-[#4A7C59]/20"
+            >
+              {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              Save Changes
+            </button>
+          )}
+          <button
+            onClick={() => setShowLogoutConfirm(true)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-sm font-black rounded-xl transition-all"
+          >
+            <LogOut size={15} />
+            Sign Out
           </button>
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-8 py-8">
-        <div className="grid grid-cols-12 gap-6">
-          <aside className="col-span-3">
-            <div className="bg-white rounded-2xl p-6 mb-6 text-center border-2 border-[#D4E8D4] shadow-sm">
-              <Avatar className="w-24 h-24 mx-auto mb-4 border-4 border-[#D4E8D4]">
-                <AvatarFallback className="bg-[#4A7C59] text-white text-2xl font-bold">
-                  {getInitials([firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0])}
-                </AvatarFallback>
-              </Avatar>
-              <p className="text-[#2C3E2E] font-bold mb-1">{[firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0]}</p>
-              <p className="text-[#6B7C6E] text-xs font-semibold uppercase tracking-wider">Seller Account</p>
+      <div className="flex-1 flex gap-0 overflow-hidden">
+        {/* ── Sidebar ── */}
+        <aside className="w-80 shrink-0 bg-white border-r border-[#E8EDE8] flex flex-col overflow-y-auto">
+          {/* Profile summary */}
+          <div className="p-8 border-b border-[#F0F7F0]">
+            <div className="flex flex-col items-center text-center">
+              <div className="relative mb-4">
+                <Avatar className="w-24 h-24 border-4 border-[#4A7C59]/20 shadow-xl">
+                  <AvatarFallback className="bg-gradient-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-3xl font-black">
+                    {getInitials(displayName)}
+                  </AvatarFallback>
+                </Avatar>
+                <button className="absolute bottom-0 right-0 w-8 h-8 bg-[#4A7C59] rounded-full flex items-center justify-center border-2 border-white shadow-md hover:bg-[#7FB069] transition-all">
+                  <Camera size={13} className="text-white" />
+                </button>
+              </div>
+              <p className="text-[#2C3E2E] font-black text-lg leading-tight">{displayName}</p>
+              <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">Seller Account</p>
+              <p className="text-[#9BAD9B] text-xs mt-1">{email}</p>
             </div>
+          </div>
 
-            <nav className="bg-white rounded-2xl p-4 border-2 border-[#D4E8D4] shadow-sm space-y-2">
-              <button 
-                onClick={() => setActiveSection('account')}
-                className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all ${activeSection === 'account' ? 'bg-[#4A7C59] text-white shadow-md' : 'text-[#2C3E2E] hover:bg-[#F0F7F0]'}`}
-              >
-                <div className="flex items-center gap-3">
-                  <User size={18} />
-                  <span className="text-sm font-bold">Account Settings</span>
-                </div>
-                <ChevronRight size={18} className={activeSection === 'account' ? 'opacity-100' : 'opacity-0'} />
-              </button>
+          {/* Nav */}
+          <nav className="flex-1 p-4 space-y-1">
+            <p className="text-[#9BAD9B] text-[9px] font-black uppercase tracking-[0.2em] px-4 mb-3">Settings</p>
+            {SECTIONS.map(({ id, label, icon: Icon, desc }) => {
+              const isActive = activeSection === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => id === 'orders' ? onOpenPurchases?.() : setActiveSection(id)}
+                  className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all text-left group ${
+                    isActive
+                      ? 'bg-[#4A7C59] shadow-md shadow-[#4A7C59]/20'
+                      : 'hover:bg-[#F8FBF8]'
+                  }`}
+                >
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                    isActive ? 'bg-white/20' : 'bg-[#F0F7F0] group-hover:bg-[#E8F4E8]'
+                  }`}>
+                    <Icon size={18} className={isActive ? 'text-white' : 'text-[#4A7C59]'} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-black ${isActive ? 'text-white' : 'text-[#2C3E2E]'}`}>{label}</p>
+                    <p className={`text-[10px] font-bold ${isActive ? 'text-white/60' : 'text-[#9BAD9B]'}`}>{desc}</p>
+                  </div>
+                  <ChevronRight size={15} className={`transition-colors ${isActive ? 'text-white/60' : 'text-[#D4E8D4] group-hover:text-[#9BAD9B]'}`} />
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
 
-              <button 
-                onClick={onOpenPurchases}
-                className="w-full flex items-center justify-between gap-3 px-4 py-3 text-[#2C3E2E] hover:bg-[#F0F7F0] rounded-xl transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <Package size={18} />
-                  <span className="text-sm font-bold">Sales History</span>
-                </div>
-              </button>
+        {/* ── Content ── */}
+        <main className="flex-1 overflow-y-auto p-10 custom-scrollbar">
+          {activeSection === 'account' && (
+            <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-3 duration-300">
+              <div className="mb-8">
+                <h2 className="text-[#2C3E2E] font-black text-2xl">Personal Information</h2>
+                <p className="text-[#9BAD9B] text-sm font-bold mt-1">Update your profile details and contact info</p>
+              </div>
 
-              <button 
-                onClick={() => setActiveSection('addresses')}
-                className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all ${activeSection === 'addresses' ? 'bg-[#4A7C59] text-white shadow-md' : 'text-[#2C3E2E] hover:bg-[#F0F7F0]'}`}
-              >
-                <div className="flex items-center gap-3">
-                  <MapPin size={18} />
-                  <span className="text-sm font-bold">Pickup Addresses</span>
-                </div>
-                <ChevronRight size={18} className={activeSection === 'addresses' ? 'opacity-100' : 'opacity-0'} />
-              </button>
-            </nav>
-          </aside>
-
-          <main className="col-span-9 space-y-6">
-            {activeSection === 'account' && (
-              <div className="bg-white rounded-2xl p-8 border-2 border-[#D4E8D4] shadow-sm">
-                <h3 className="text-[#2C3E2E] text-xl font-bold mb-8">Personal Information</h3>
-                
-                <div className="grid grid-cols-2 gap-6 mb-8">
-                  <div>
-                    <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">First Name</label>
-                    <input
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all ${
-                        formErrors.firstName ? 'border-red-300 focus:border-red-500' : 'border-[#E8EDE8] focus:border-[#4A7C59]'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Last Name</label>
-                    <input
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none transition-all ${
-                        formErrors.lastName ? 'border-red-300 focus:border-red-500' : 'border-[#E8EDE8] focus:border-[#4A7C59]'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Middle Name</label>
-                    <input
-                      type="text"
-                      value={middleName}
-                      onChange={(e) => setMiddleName(e.target.value)}
-                      className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Username</label>
-                    <input
-                      type="text"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none"
-                    />
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Email Address</label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none"
-                    />
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Phone Number</label>
-                    <input
-                      type="tel"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none"
-                    />
-                  </div>
+              <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-8 shadow-sm space-y-6">
+                <div className="grid grid-cols-2 gap-5">
+                  <FormField
+                    label="First Name"
+                    value={firstName}
+                    onChange={setFirstName}
+                    required
+                    error={!firstName.trim() ? 'Required' : undefined}
+                  />
+                  <FormField
+                    label="Last Name"
+                    value={lastName}
+                    onChange={setLastName}
+                    required
+                    error={!lastName.trim() ? 'Required' : undefined}
+                  />
+                  <FormField label="Middle Name" value={middleName} onChange={setMiddleName} />
+                  <FormField label="Username" value={username} onChange={setUsername} placeholder="@username" />
                 </div>
 
-                <div className="flex justify-end">
-                  <button 
-                    onClick={handleSaveChanges}
-                    disabled={!isFormValid}
-                    className="px-8 py-3 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-all font-bold shadow-md disabled:opacity-50"
+                <div className="h-px bg-[#F0F7F0]" />
+
+                <div className="space-y-5">
+                  <FormField
+                    label="Email Address"
+                    value={email}
+                    onChange={setEmail}
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    error={!email.includes('@') ? 'Enter a valid email' : undefined}
+                    fullWidth
+                  />
+                  <FormField
+                    label="Phone Number"
+                    value={phoneNumber}
+                    onChange={setPhoneNumber}
+                    type="tel"
+                    placeholder="+63 9XX XXX XXXX"
+                    fullWidth
+                  />
+                </div>
+
+                <div className="flex items-center justify-between pt-4 border-t border-[#F0F7F0]">
+                  <p className="text-[#9BAD9B] text-xs font-bold">All fields marked * are required</p>
+                  <button
+                    onClick={handleSave}
+                    disabled={!isValid || isSaving}
+                    className="flex items-center gap-2.5 px-7 py-3.5 bg-[#4A7C59] text-white font-black rounded-2xl hover:bg-[#7FB069] disabled:opacity-50 transition-all shadow-lg shadow-[#4A7C59]/20 text-sm"
                   >
-                    Save Changes
+                    {isSaving
+                      ? <><Loader2 size={16} className="animate-spin" /> Saving…</>
+                      : <><CheckCircle size={16} /> Save Changes</>
+                    }
                   </button>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {activeSection === 'addresses' && (
-              <div className="bg-white rounded-2xl p-8 border-2 border-[#D4E8D4] shadow-sm">
+          {activeSection === 'addresses' && (
+            <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-3 duration-300">
+              <div className="mb-8">
+                <h2 className="text-[#2C3E2E] font-black text-2xl">Pickup Addresses</h2>
+                <p className="text-[#9BAD9B] text-sm font-bold mt-1">
+                  These addresses are shown to buyers and used for delivery coordination
+                </p>
+              </div>
+              <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-8 shadow-sm">
                 <AddressManager />
               </div>
-            )}
-          </main>
-        </div>
+            </div>
+          )}
+
+          {activeSection === 'security' && (
+            <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-3 duration-300">
+              <div className="mb-8">
+                <h2 className="text-[#2C3E2E] font-black text-2xl">Security</h2>
+                <p className="text-[#9BAD9B] text-sm font-bold mt-1">Manage your password and account access</p>
+              </div>
+              <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-8 shadow-sm space-y-4">
+                <div className="flex items-center justify-between p-5 bg-[#F8FAF8] rounded-2xl border border-[#F0F7F0]">
+                  <div>
+                    <p className="text-[#2C3E2E] font-black text-sm">Change Password</p>
+                    <p className="text-[#9BAD9B] text-xs font-bold mt-0.5">Update your account password</p>
+                  </div>
+                  <button
+                    onClick={() => supabase.auth.resetPasswordForEmail(email).then(() => toast.success('Password reset email sent!'))}
+                    className="px-5 py-2.5 border-2 border-[#4A7C59] text-[#4A7C59] text-sm font-black rounded-xl hover:bg-[#4A7C59] hover:text-white transition-all"
+                  >
+                    Send Reset Link
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-5 bg-red-50 rounded-2xl border border-red-100">
+                  <div>
+                    <p className="text-red-700 font-black text-sm">Sign Out Everywhere</p>
+                    <p className="text-red-500 text-xs font-bold mt-0.5">Log out of all active sessions</p>
+                  </div>
+                  <button
+                    onClick={() => setShowLogoutConfirm(true)}
+                    className="px-5 py-2.5 bg-red-500 text-white text-sm font-black rounded-xl hover:bg-red-600 transition-all"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
       </div>
+    </div>
+  );
+}
+
+function FormField({
+  label, value, onChange, type = 'text', placeholder, required, error, fullWidth
+}: {
+  label: string; value: string; onChange: (v: string) => void;
+  type?: string; placeholder?: string; required?: boolean; error?: string; fullWidth?: boolean;
+}) {
+  return (
+    <div className={fullWidth ? 'col-span-2' : ''}>
+      <label className="block text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.15em] mb-2">
+        {label}{required && <span className="text-red-400 ml-1">*</span>}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full px-4 py-3.5 border-2 rounded-2xl text-sm font-bold text-[#2C3E2E] placeholder-[#D4E8D4] outline-none transition-all focus:shadow-sm ${
+          error
+            ? 'border-red-200 focus:border-red-400 bg-red-50'
+            : 'border-[#E8EDE8] focus:border-[#4A7C59] focus:bg-white bg-[#F8FAF8]'
+        }`}
+      />
+      {error && <p className="text-red-500 text-[10px] font-bold mt-1.5">{error}</p>}
     </div>
   );
 }

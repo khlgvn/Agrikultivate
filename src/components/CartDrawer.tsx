@@ -97,12 +97,26 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
                     </div>
                     
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
-                        <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B] font-bold">
+                      <div className="flex items-center gap-2 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
+                        <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
                           <Minus size={14} />
                         </button>
-                        <span className="text-sm font-black text-[#2C3E2E] min-w-5 text-center">{item.quantity}</span>
-                        <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B] font-bold">
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          value={item.quantity}
+                          onChange={e => {
+                            const v = parseInt(e.target.value, 10);
+                            if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v);
+                          }}
+                          onBlur={e => {
+                            const v = parseInt(e.target.value, 10);
+                            updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v);
+                          }}
+                          className="w-9 text-center text-sm font-black text-[#2C3E2E] bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
                           <Plus size={14} />
                         </button>
                       </div>
