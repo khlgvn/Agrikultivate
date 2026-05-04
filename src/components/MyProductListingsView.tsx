@@ -237,12 +237,22 @@ export function MyProductListingsView({
                       </td>
                       <td className="py-3 px-6">
                         <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] text-sm">₱</span>
-                          <input 
-                            type="number"
-                            defaultValue={product.price}
-                            onBlur={(e) => updatePrice(product, e.target.value)}
-                            className="w-full pl-7 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-[#4A7C59] focus:ring-1 focus:ring-[#4A7C59] outline-none transition-all hover:border-gray-300"
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] text-sm font-bold">₱</span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            defaultValue={product.price.toFixed(2)}
+                            onBlur={(e) => {
+                              const raw = e.target.value.replace(/[^0-9.]/g, '');
+                              const n = parseFloat(raw);
+                              if (!isNaN(n) && n > 0) {
+                                e.target.value = n.toFixed(2);
+                                updatePrice(product, n.toFixed(2));
+                              } else {
+                                e.target.value = product.price.toFixed(2);
+                              }
+                            }}
+                            className="w-full pl-8 pr-3 py-2 border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] focus:bg-white bg-[#FAFCFA] outline-none transition-all"
                           />
                         </div>
                       </td>
@@ -254,16 +264,24 @@ export function MyProductListingsView({
                           >
                             <ArrowDown size={14} />
                           </button>
-                          <input 
-                            type="number"
+                          <input
+                            type="text"
+                            inputMode="numeric"
                             value={stock}
                             onChange={(e) => {
-                              const v = parseInt(e.target.value);
+                              const raw = e.target.value.replace(/[^0-9]/g, '');
+                              const v = parseInt(raw, 10);
                               if (!isNaN(v) && v >= 0 && onEditProduct) {
                                 onEditProduct({ ...product, stock: v });
+                              } else if (raw === '' && onEditProduct) {
+                                onEditProduct({ ...product, stock: 0 });
                               }
                             }}
-                            className="w-16 py-1.5 text-center border border-gray-200 rounded-lg text-sm font-semibold focus:border-[#4A7C59] focus:ring-1 focus:ring-[#4A7C59] outline-none hide-arrows"
+                            onBlur={(e) => {
+                              const v = parseInt(e.target.value, 10);
+                              if (isNaN(v) && onEditProduct) onEditProduct({ ...product, stock: 0 });
+                            }}
+                            className="w-16 py-1.5 text-center border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] bg-[#FAFCFA] focus:bg-white outline-none transition-all"
                           />
                           <button 
                             onClick={() => updateStock(product, 1)}

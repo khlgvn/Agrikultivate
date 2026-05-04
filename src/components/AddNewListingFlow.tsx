@@ -201,25 +201,32 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
               <div>
                 <label className="block text-gray-700 mb-2">Price (₱) *</label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, price: e.target.value.replace(/[^0-9.]/g, '') })}
+                  onBlur={(e) => {
+                    const n = parseFloat(e.target.value);
+                    if (!isNaN(n) && n > 0) setFormData(f => ({ ...f, price: n.toFixed(2) }));
+                  }}
                   placeholder="0.00"
-                  step="0.01"
-                  min="0"
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2ECC71]"
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#4A7C59] focus:bg-white bg-[#FAFCFA] transition-all text-sm font-medium"
                   required
                 />
               </div>
               <div>
                 <label className="block text-gray-700 mb-2">Stock Quantity *</label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   value={formData.stock}
-                  onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                  placeholder="0"
-                  min="0"
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2ECC71]"
+                  onChange={(e) => setFormData({ ...formData, stock: e.target.value.replace(/[^0-9]/g, '') })}
+                  onBlur={() => {
+                    const n = parseInt(formData.stock, 10);
+                    if (isNaN(n) || n < 0) setFormData(f => ({ ...f, stock: '0' }));
+                  }}
+                  placeholder="e.g. 50"
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#4A7C59] focus:bg-white bg-[#FAFCFA] transition-all text-sm font-medium"
                   required
                 />
               </div>
