@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MapPin, Edit, Trash2, Check, Loader2, Plus, X } from 'lucide-react';
+import { MapPin, Edit, Trash2, Check, Loader2, Plus, X, Globe, Building2, Landmark, Home, Map } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
 import { fetchRegions, fetchProvinces, fetchCities, fetchBarangays, PSGCRegion, PSGCProvince, PSGCCity, PSGCBarangay } from '../utils/locationUtils';
@@ -109,7 +109,6 @@ export function AddressManager({ onAddressChange }: AddressManagerProps) {
       const fullAddress = `${street ? street + ', ' : ''}${barangayName}, ${cityName}, ${provinceName}, ${regionName} ${zipCode}`;
 
       if (isDefault) {
-        // Unset other defaults
         await supabase.from('addresses').update({ is_default: false }).eq('user_id', userId);
       }
 
@@ -177,137 +176,172 @@ export function AddressManager({ onAddressChange }: AddressManagerProps) {
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-[#2C3E2E] text-2xl font-bold">Shipping Addresses</h1>
-        <button 
-          onClick={() => setShowAddForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-[#4A7C59] text-white rounded-xl hover:bg-[#7FB069] transition-all shadow-md font-semibold"
-        >
-          <Plus size={18} />
-          Add New Address
-        </button>
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="flex items-center justify-between border-b border-[#F0F7F0] pb-6">
+        <div>
+          <h2 className="text-[#2C3E2E] text-2xl font-black tracking-tight">Delivery Addresses</h2>
+          <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">Where should we deliver your fresh goods?</p>
+        </div>
+        {!showAddForm && (
+          <button 
+            onClick={() => setShowAddForm(true)}
+            className="flex items-center gap-2 px-5 py-3 bg-[#4A7C59] text-white rounded-2xl hover:bg-[#7FB069] transition-all shadow-lg shadow-[#4A7C59]/20 font-black text-sm"
+          >
+            <Plus size={20} />
+            Add New
+          </button>
+        )}
       </div>
 
       {showAddForm && (
-        <div className="bg-white rounded-2xl p-6 shadow-xl border-2 border-[#4A7C59] mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-[#2C3E2E] font-bold text-lg">Add New Address</h3>
-            <button onClick={() => setShowAddForm(false)} className="text-[#9BAD9B] hover:text-[#2C3E2E]">
+        <div className="bg-white rounded-[32px] p-8 border-2 border-[#4A7C59] shadow-2xl space-y-6 relative overflow-hidden animate-in zoom-in-95 duration-300">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[#4A7C59]/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+          
+          <div className="flex items-center justify-between relative z-10">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-[#F0F7F0] rounded-xl flex items-center justify-center text-[#4A7C59]">
+                <Map size={20} />
+              </div>
+              <h3 className="text-[#2C3E2E] font-black text-lg">Add New Address</h3>
+            </div>
+            <button onClick={() => setShowAddForm(false)} className="w-9 h-9 flex items-center justify-center rounded-xl bg-[#F8FBF8] text-[#9BAD9B] hover:text-red-500 hover:bg-red-50 transition-all">
               <X size={20} />
             </button>
           </div>
           
-          <div className="space-y-4">
-            <div>
-              <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Address Label</label>
-              <input
-                type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder="e.g. Home, Office, Dorm"
-                className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none transition-all"
-              />
+          <div className="space-y-6 relative z-10">
+            <div className="space-y-2">
+              <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">Address Label</label>
+              <div className="grid grid-cols-4 gap-2">
+                {['Home', 'Office', 'Farm', 'Other'].map(l => (
+                  <button 
+                    key={l}
+                    onClick={() => setLabel(l)}
+                    className={`py-2.5 rounded-xl text-xs font-black transition-all border-2 ${label === l ? 'bg-[#4A7C59] border-[#4A7C59] text-white shadow-lg shadow-[#4A7C59]/20' : 'bg-white border-[#E8EDE8] text-[#6B7C6E] hover:border-[#4A7C59]'}`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+              {label === 'Other' && (
+                <input
+                  type="text"
+                  placeholder="Custom Label (e.g. Dorm, Gym)"
+                  onChange={(e) => setLabel(e.target.value)}
+                  className="w-full mt-2 px-5 py-3 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none text-sm font-bold"
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Region</label>
-                <select
-                  value={selectedRegion}
-                  onChange={e => setSelectedRegion(e.target.value)}
-                  className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none bg-white transition-all"
-                >
-                  <option value="">Select Region</option>
-                  {regions.map(r => <option key={r.code} value={r.code}>{r.name}</option>)}
-                </select>
+              <div className="space-y-2">
+                <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">Region</label>
+                <div className="relative">
+                  <select
+                    value={selectedRegion}
+                    onChange={e => setSelectedRegion(e.target.value)}
+                    className="w-full px-5 py-4 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none transition-all text-sm font-bold appearance-none"
+                  >
+                    <option value="">Select Region</option>
+                    {regions.map(r => <option key={r.code} value={r.code}>{r.name}</option>)}
+                  </select>
+                  <Globe size={16} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#9BAD9B] pointer-events-none" />
+                </div>
               </div>
-              <div>
-                <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Province</label>
-                <select
-                  value={selectedProvince}
-                  onChange={e => setSelectedProvince(e.target.value)}
-                  disabled={!selectedRegion}
-                  className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none bg-white transition-all disabled:opacity-50"
-                >
-                  <option value="">Select Province</option>
-                  {provinces.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
-                </select>
+              <div className="space-y-2">
+                <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">Province</label>
+                <div className="relative">
+                  <select
+                    value={selectedProvince}
+                    onChange={e => setSelectedProvince(e.target.value)}
+                    disabled={!selectedRegion}
+                    className="w-full px-5 py-4 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none transition-all text-sm font-bold appearance-none disabled:opacity-50"
+                  >
+                    <option value="">Select Province</option>
+                    {provinces.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
+                  </select>
+                  <Building2 size={16} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#9BAD9B] pointer-events-none" />
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">City/Mun</label>
-                <select
-                  value={selectedCity}
-                  onChange={e => setSelectedCity(e.target.value)}
-                  disabled={!selectedProvince}
-                  className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none bg-white transition-all disabled:opacity-50"
-                >
-                  <option value="">Select City</option>
-                  {cities.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-                </select>
+              <div className="space-y-2">
+                <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">City/Municipality</label>
+                <div className="relative">
+                  <select
+                    value={selectedCity}
+                    onChange={e => setSelectedCity(e.target.value)}
+                    disabled={!selectedProvince}
+                    className="w-full px-5 py-4 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none transition-all text-sm font-bold appearance-none disabled:opacity-50"
+                  >
+                    <option value="">Select City</option>
+                    {cities.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+                  </select>
+                  <Landmark size={16} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#9BAD9B] pointer-events-none" />
+                </div>
               </div>
-              <div>
-                <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Barangay</label>
-                <select
-                  value={selectedBarangay}
-                  onChange={e => setSelectedBarangay(e.target.value)}
-                  disabled={!selectedCity}
-                  className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none bg-white transition-all disabled:opacity-50"
-                >
-                  <option value="">Select Barangay</option>
-                  {barangays.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
-                </select>
+              <div className="space-y-2">
+                <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">Barangay</label>
+                <div className="relative">
+                  <select
+                    value={selectedBarangay}
+                    onChange={e => setSelectedBarangay(e.target.value)}
+                    disabled={!selectedCity}
+                    className="w-full px-5 py-4 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none transition-all text-sm font-bold appearance-none disabled:opacity-50"
+                  >
+                    <option value="">Select Barangay</option>
+                    {barangays.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
+                  </select>
+                  <MapPin size={16} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#9BAD9B] pointer-events-none" />
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-4">
-              <div className="col-span-2">
-                <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Street (Optional)</label>
+              <div className="col-span-2 space-y-2">
+                <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">Street / House No.</label>
                 <input
                   type="text"
                   value={street}
                   onChange={(e) => setStreet(e.target.value)}
-                  placeholder="House No., Street Name"
-                  className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none transition-all"
+                  placeholder="Unit 123, Agrikultivate St."
+                  className="w-full px-5 py-4 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none transition-all text-sm font-bold"
                 />
               </div>
-              <div>
-                <label className="block text-[#6B7C6E] text-xs font-bold uppercase tracking-wider mb-2">Zip Code</label>
+              <div className="space-y-2">
+                <label className="text-[#6B7C6E] text-[10px] font-black uppercase tracking-[0.2em] ml-1">Zip Code</label>
                 <input
                   type="text"
                   value={zipCode}
                   onChange={(e) => setZipCode(e.target.value)}
                   placeholder="0000"
-                  className="w-full px-4 py-3 border-2 border-[#E8EDE8] rounded-xl focus:border-[#4A7C59] outline-none transition-all"
+                  className="w-full px-5 py-4 border-2 border-[#E8EDE8] rounded-2xl focus:border-[#4A7C59] bg-[#F8FAF8] outline-none transition-all text-sm font-bold"
                 />
               </div>
             </div>
 
-            <div className="flex items-center gap-2 py-2">
-              <input
-                type="checkbox"
-                id="isDefault"
-                checked={isDefault}
-                onChange={e => setIsDefault(e.target.checked)}
-                className="w-5 h-5 accent-[#4A7C59]"
-              />
-              <label htmlFor="isDefault" className="text-sm text-[#2C3E2E] font-medium">Set as default delivery address</label>
+            <div className="flex items-center gap-3 py-2">
+              <button 
+                onClick={() => setIsDefault(!isDefault)}
+                className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${isDefault ? 'bg-[#4A7C59] border-[#4A7C59]' : 'border-[#E8EDE8] bg-white'}`}
+              >
+                {isDefault && <Check size={14} className="text-white" />}
+              </button>
+              <label onClick={() => setIsDefault(!isDefault)} className="text-xs text-[#2C3E2E] font-black cursor-pointer select-none">Set as default delivery address</label>
             </div>
 
-            <div className="flex gap-3 pt-4">
+            <div className="flex gap-4 pt-4">
               <button
                 onClick={handleSave}
                 disabled={isSubmitting}
-                className="flex-1 bg-[#4A7C59] text-white py-3.5 rounded-xl font-bold hover:bg-[#7FB069] transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 bg-[#4A7C59] text-white py-4 rounded-2xl font-black hover:bg-[#7FB069] transition-all shadow-xl shadow-[#4A7C59]/20 flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
               >
-                {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : 'Save Address'}
+                {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <><Check size={20} /> Save Address</>}
               </button>
               <button
                 onClick={() => { setShowAddForm(false); resetForm(); }}
-                className="flex-1 bg-[#F8FBF8] text-[#6B7C6E] py-3.5 rounded-xl font-bold border-2 border-[#E8EDE8] hover:border-[#9BAD9B] transition-all"
+                className="flex-1 bg-[#F8FBF8] text-[#9BAD9B] py-4 rounded-2xl font-black border-2 border-[#E8EDE8] hover:border-[#9BAD9B] hover:bg-white transition-all text-sm"
               >
                 Cancel
               </button>
@@ -317,59 +351,84 @@ export function AddressManager({ onAddressChange }: AddressManagerProps) {
       )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="animate-spin text-[#4A7C59] mb-4" size={40} />
-          <p className="text-[#6B7C6E]">Loading your addresses...</p>
+        <div className="flex flex-col items-center justify-center py-24">
+          <div className="relative">
+            <Loader2 className="animate-spin text-[#4A7C59]" size={48} />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <MapPin size={16} className="text-[#4A7C59]" />
+            </div>
+          </div>
+          <p className="text-[#9BAD9B] text-xs font-black uppercase tracking-widest mt-6">Loading addresses...</p>
         </div>
       ) : addresses.length > 0 ? (
-        <div className="grid gap-4">
+        <div className="grid gap-6">
           {addresses.map((addr) => (
-            <div key={addr.id} className={`bg-white rounded-2xl p-6 border-2 transition-all flex items-start justify-between ${addr.is_default ? 'border-[#4A7C59] shadow-md ring-2 ring-[#4A7C59]/10' : 'border-[#E8EDE8] hover:border-[#9BAD9B]'}`}>
-              <div className="flex gap-4">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${addr.is_default ? 'bg-[#4A7C59] text-white' : 'bg-[#F0F7F0] text-[#4A7C59]'}`}>
-                  <MapPin size={24} />
+            <div 
+              key={addr.id} 
+              className={`bg-white rounded-[28px] p-8 border-2 transition-all flex items-center justify-between group overflow-hidden relative ${
+                addr.is_default 
+                  ? 'border-[#4A7C59] shadow-2xl shadow-[#4A7C59]/5' 
+                  : 'border-[#F0F7F0] hover:border-[#4A7C59]/30'
+              }`}
+            >
+              {addr.is_default && (
+                <div className="absolute top-0 right-0">
+                  <div className="bg-[#4A7C59] text-white text-[9px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-2xl shadow-sm">
+                    Default
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex gap-6 items-center">
+                <div className={`w-16 h-16 rounded-[20px] flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 ${
+                  addr.is_default 
+                    ? 'bg-[#4A7C59] text-white shadow-lg shadow-[#4A7C59]/20' 
+                    : 'bg-[#F8FAF8] text-[#4A7C59] border-2 border-[#F0F7F0]'
+                }`}>
+                  {addr.label === 'Home' ? <Home size={28} /> : 
+                   addr.label === 'Office' ? <Building2 size={28} /> : 
+                   <MapPin size={28} />}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-bold text-[#2C3E2E]">{addr.label}</span>
-                    {addr.is_default && (
-                      <span className="px-2 py-0.5 bg-[#4A7C59] text-white text-[10px] font-black uppercase rounded-md tracking-tighter">Default</span>
-                    )}
+                  <div className="flex items-center gap-3 mb-1.5">
+                    <span className="font-black text-[#2C3E2E] text-lg tracking-tight">{addr.label}</span>
                   </div>
-                  <p className="text-[#6B7C6E] text-sm leading-relaxed max-w-md">{addr.full_address}</p>
+                  <p className="text-[#6B7C6E] text-sm leading-relaxed max-w-md font-medium">{addr.full_address}</p>
                 </div>
               </div>
-              <div className="flex flex-col gap-2">
+              
+              <div className="flex items-center gap-3">
                 {!addr.is_default && (
                   <button 
                     onClick={() => handleSetDefault(addr.id)}
-                    className="text-[10px] font-bold text-[#4A7C59] uppercase hover:underline"
+                    className="px-4 py-2 text-[10px] font-black text-[#4A7C59] uppercase tracking-widest bg-[#F0F7F0] rounded-xl hover:bg-[#4A7C59] hover:text-white transition-all"
                   >
-                    Set as Default
+                    Set Default
                   </button>
                 )}
                 <button 
                   onClick={() => handleDelete(addr.id)}
-                  className="text-[10px] font-bold text-red-500 uppercase hover:underline text-right"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-red-50 text-red-400 hover:bg-red-500 hover:text-white transition-all shadow-sm"
+                  title="Delete"
                 >
-                  Delete
+                  <Trash2 size={18} />
                 </button>
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="text-center py-20 bg-[#F8FBF8] rounded-3xl border-2 border-dashed border-[#E8EDE8]">
-          <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-            <MapPin size={32} className="text-[#9BAD9B]" />
+        <div className="text-center py-24 bg-white rounded-[40px] border-2 border-dashed border-[#F0F7F0] shadow-inner">
+          <div className="w-24 h-24 bg-[#F8FAF8] rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-[#F0F7F0]">
+            <MapPin size={40} className="text-[#D4E8D4]" />
           </div>
-          <h3 className="text-[#2C3E2E] font-bold text-lg mb-1">No Addresses Saved</h3>
-          <p className="text-[#6B7C6E] text-sm mb-6 max-w-xs mx-auto">Add a shipping address to enjoy faster checkout for your fresh local goods.</p>
+          <h3 className="text-[#2C3E2E] font-black text-xl mb-2">No addresses saved yet</h3>
+          <p className="text-[#9BAD9B] text-sm mb-8 max-w-xs mx-auto font-medium">Add your shipping addresses now for a faster checkout experience.</p>
           <button 
             onClick={() => setShowAddForm(true)}
-            className="px-6 py-3 bg-[#4A7C59] text-white rounded-xl font-bold hover:shadow-lg transition-all"
+            className="px-8 py-4 bg-[#4A7C59] text-white rounded-[20px] font-black hover:shadow-2xl hover:shadow-[#4A7C59]/30 hover:-translate-y-1 transition-all active:scale-95"
           >
-            Add First Address
+            Add My First Address
           </button>
         </div>
       )}

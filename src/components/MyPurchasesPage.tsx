@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
-import { X, Package, Search, CreditCard, CheckCircle, XCircle, MessageCircle, Star, Clock, MapPin, Hash, Loader2 } from 'lucide-react';
+import { 
+  X, Package, Search, CreditCard, CheckCircle, XCircle, 
+  MessageCircle, Star, Clock, MapPin, Hash, Loader2,
+  ChevronRight, ArrowLeft, ShoppingBag, TrendingUp,
+  Filter
+} from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { useProducts, PurchaseStatus, Purchase } from '../context/ProductContext';
@@ -55,12 +60,12 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
   };
 
   const tabs: Array<{ id: 'ALL' | PurchaseStatus; label: string; icon: React.ElementType }> = [
-    { id: 'ALL',       label: t('orders.allOrders'),  icon: Package },
-    { id: 'PENDING',   label: t('orders.pending'),    icon: CreditCard },
-    { id: 'PAID',      label: t('orders.paid'),       icon: CreditCard },
-    { id: 'TO_SHIP',   label: t('orders.toShip'),     icon: Package },
-    { id: 'COMPLETED', label: t('orders.completed'),  icon: CheckCircle },
-    { id: 'CANCELLED', label: t('orders.cancelled'),  icon: XCircle },
+    { id: 'ALL',       label: 'All',           icon: Package },
+    { id: 'PENDING',   label: 'Pending',       icon: Clock },
+    { id: 'PAID',      label: 'Paid',          icon: CreditCard },
+    { id: 'TO_SHIP',   label: 'To Ship',       icon: ShoppingBag },
+    { id: 'COMPLETED', label: 'Completed',     icon: CheckCircle },
+    { id: 'CANCELLED', label: 'Cancelled',     icon: XCircle },
   ];
 
   const adaptedPurchases = purchases.map(p => {
@@ -96,7 +101,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
     switch (status) {
       case 'PENDING':   return { bg: 'bg-[#FFF9E6]', text: 'text-[#E8C547]', border: 'border-[#F4E094]', dot: 'bg-[#E8C547]' };
       case 'PAID':      return { bg: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', border: 'border-[#D4E8D4]', dot: 'bg-[#4A7C59]' };
-      case 'TO_SHIP':   return { bg: 'bg-[#F0F5F0]', text: 'text-[#2C3E2E]', border: 'border-[#D4E8D4]', dot: 'bg-[#2C3E2E]' };
+      case 'TO_SHIP':   return { bg: 'bg-[#F8FBF8]', text: 'text-[#2C3E2E]', border: 'border-[#E8EDE8]', dot: 'bg-[#2C3E2E]' };
       case 'COMPLETED': return { bg: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', border: 'border-[#D4E8D4]', dot: 'bg-[#4A7C59]' };
       case 'CANCELLED': 
       case 'FAILED':    return { bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-100', dot: 'bg-red-500' };
@@ -119,57 +124,65 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
   };
 
   return (
-    <>
+    <div className="space-y-8 animate-in fade-in duration-500">
       {/* ── Header ── */}
-      <div className="flex items-center justify-between mb-6 page-enter">
+      <div className="flex items-center justify-between border-b border-[#F0F7F0] pb-6">
         <div>
-          <h2 className="text-[#2C3E2E] text-xl font-extrabold mb-1 flex items-center gap-2 tracking-tight">
-            {t('orders.myOrders')} <Package className="text-[#4A7C59]" size={22} />
+          <h2 className="text-[#2C3E2E] text-2xl font-black tracking-tight flex items-center gap-3">
+            {t('orders.myOrders')}
+            <div className="w-8 h-8 rounded-xl bg-[#F0F7F0] flex items-center justify-center">
+               <Package className="text-[#4A7C59]" size={18} />
+            </div>
           </h2>
-          <p className="text-[#6B7C6E] text-sm">{t('orders.trackPurchases')}</p>
+          <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">{t('orders.trackPurchases')}</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="relative group w-64">
+          <div className="relative group w-72">
             <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
             <input 
               type="text" 
               placeholder={t('orders.searchOrders')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 bg-white border border-[#D4E8D4] rounded-xl text-sm text-[#2C3E2E] placeholder-[#9BAD9B] focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20 focus:border-[#4A7C59] transition-all shadow-sm" 
+              className="w-full pl-11 pr-4 py-3 bg-white border-2 border-[#F0F7F0] rounded-2xl text-sm font-bold text-[#2C3E2E] placeholder-[#C4D5C4] focus:outline-none focus:border-[#4A7C59] transition-all shadow-sm" 
             />
           </div>
           {onClose && (
             <button 
               onClick={onClose} 
-              className="px-4 py-2.5 bg-white border border-[#D4E8D4] text-[#6B7C6E] hover:bg-[#F0F7F0] hover:border-[#4A7C59]/40 hover:text-[#4A7C59] rounded-xl flex items-center gap-2 transition-colors font-medium text-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20"
+              className="w-10 h-10 bg-white border-2 border-[#F0F7F0] rounded-2xl flex items-center justify-center text-[#9BAD9B] hover:text-[#2C3E2E] hover:border-[#4A7C59] transition-all"
             >
-              <X size={16} /> {t('orders.close')}
+              <X size={20} />
             </button>
           )}
         </div>
       </div>
 
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-4 gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
+      {/* ── Stats Grid ── */}
+      <div className="grid grid-cols-4 gap-6">
         {[
-          { label: t('orders.totalSpent'),   value: `₱${stats.totalSpent.toFixed(2)}`, icon: CreditCard, color: 'text-[#4A7C59]' },
-          { label: t('orders.activeOrders'), value: stats.active, icon: Clock, color: 'text-[#E8C547]' },
-          { label: t('orders.completed'),    value: stats.completed, icon: CheckCircle, color: 'text-[#4A7C59]' },
-          { label: t('orders.cancelled'),    value: stats.cancelled, icon: XCircle, color: 'text-red-500' },
-        ].map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="bg-white rounded-2xl p-5 border border-[#E8EDE8] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-[#6B7C6E] text-sm font-semibold tracking-wide uppercase">{label}</p>
-              <Icon size={18} className={color} />
+          { label: 'Total Spent', value: `₱${stats.totalSpent.toLocaleString()}`, icon: TrendingUp, color: 'text-[#4A7C59]', bg: 'bg-[#F0F7F0]' },
+          { label: 'Active',      value: stats.active, icon: Clock, color: 'text-[#E8C547]', bg: 'bg-[#FFF9E6]' },
+          { label: 'Completed',   value: stats.completed, icon: CheckCircle, color: 'text-[#4A7C59]', bg: 'bg-[#F0F7F0]' },
+          { label: 'Cancelled',   value: stats.cancelled, icon: XCircle, color: 'text-red-500', bg: 'bg-red-50' },
+        ].map(({ label, value, icon: Icon, color, bg }) => (
+          <div key={label} className="bg-white rounded-[28px] p-6 border-2 border-[#F0F7F0] shadow-sm hover:shadow-xl hover:border-[#4A7C59]/20 transition-all group overflow-hidden relative">
+            <div className={`absolute top-0 right-0 w-20 h-20 ${bg}/20 rounded-full -translate-y-1/2 translate-x-1/2 transition-transform group-hover:scale-150`} />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-4">
+                <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center ${color}`}>
+                  <Icon size={20} />
+                </div>
+                <p className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-widest">{label}</p>
+              </div>
+              <p className={`text-2xl font-black tracking-tight ${color}`}>{value}</p>
             </div>
-            <p className={`text-2xl font-black tracking-tight ${color}`}>{value}</p>
           </div>
         ))}
       </div>
 
-      {/* ── Status Filter Tabs ── */}
-      <div className="flex gap-2 mb-5 flex-wrap page-enter" style={{ animationDelay: '0.2s' }}>
+      {/* ── Tabs ── */}
+      <div className="flex gap-2 pb-2 overflow-x-auto custom-scrollbar-horizontal">
         {tabs.map(({ id, label, icon: Icon }) => {
           const count = id === 'ALL' ? purchases.length : purchases.filter(p => p.status === id).length;
           const isActive = activeTab === id;
@@ -177,17 +190,17 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
             <button 
               key={id} 
               onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30 ${
+              className={`flex items-center gap-2.5 px-6 py-3 rounded-2xl text-[13px] font-black border-2 transition-all shrink-0 ${
                 isActive 
-                  ? 'bg-[#4A7C59] text-white border-[#4A7C59] shadow-sm scale-105' 
-                  : 'bg-white text-[#6B7C6E] border-[#D4E8D4] hover:border-[#4A7C59]/50 hover:text-[#4A7C59] hover:bg-[#F0F7F0]'
+                  ? 'bg-[#4A7C59] text-white border-[#4A7C59] shadow-lg shadow-[#4A7C59]/20' 
+                  : 'bg-white text-[#6B7C6E] border-[#F0F7F0] hover:border-[#4A7C59]'
               }`}
             >
-              <Icon size={14} className={isActive ? 'text-white' : 'text-[#9BAD9B]'} />
+              <Icon size={16} />
               {label}
               {count > 0 && (
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  isActive ? 'bg-white text-[#4A7C59]' : 'bg-[#F0F5F0] text-[#6B7C6E]'
+                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ml-1 ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-[#F0F7F0] text-[#4A7C59]'
                 }`}>
                   {count}
                 </span>
@@ -197,58 +210,59 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
         })}
       </div>
 
-      {/* ── Content ── */}
-      <div className="space-y-4 page-enter" style={{ animationDelay: '0.3s' }}>
+      {/* ── Orders List ── */}
+      <div className="space-y-6 pb-10">
         {filteredPurchases.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-[#D4E8D4]">
-            <Package size={40} className="text-[#9BAD9B] mx-auto mb-3" />
-            <h3 className="text-[#2C3E2E] font-bold mb-1">{t('orders.noOrdersFound')}</h3>
-            <p className="text-[#6B7C6E] text-sm">
+          <div className="text-center py-24 bg-white rounded-[40px] border-2 border-dashed border-[#F0F7F0] shadow-inner">
+            <div className="w-20 h-20 bg-[#F8FAF8] rounded-full flex items-center justify-center mx-auto mb-6 text-[#D4E8D4]">
+              <Package size={40} />
+            </div>
+            <p className="text-[#2C3E2E] font-black text-xl mb-2">{t('orders.noOrdersFound')}</p>
+            <p className="text-[#9BAD9B] text-sm font-medium">
               {searchQuery ? t('orders.adjustSearch') : t('orders.startShopping')}
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-              {filteredPurchases.map(purchase => {
-                const rawPurchase = rawPurchasesMap.get(purchase.id);
-                const firstItem = rawPurchase?.order_items?.[0];
-                const isReviewed = firstItem
-                  ? reviewedKeys.has(`${purchase.id}:${firstItem.product_id}`)
-                  : false;
-                return (
-                  <div key={purchase.id} onClick={() => {
-                    if (rawPurchase) {
-                      searchParams.set('orderId', rawPurchase.id);
-                      setSearchParams(searchParams);
-                    }
-                  }} className="cursor-pointer">
-                    <PurchaseCard
-                      purchase={purchase}
-                      statusLabel={STATUS_LABEL[purchase.status]}
-                      isLoading={actionLoading === purchase.id}
-                      isReviewed={isReviewed}
-                      onMarkAsReceived={(id: string) => handleAction(() => completeOrder(id), id)}
-                      onCancelOrder={(id: string) => handleAction(() => cancelOrder(id), id)}
-                      onContactSeller={(seller: string) => toast.info(`Opening chat with ${seller}`, { description: 'Coming soon' })}
-                      onLeaveReview={() => {
-                        if (!firstItem) return;
-                        setReviewTarget({
-                          orderId: purchase.id,
-                          productId: firstItem.product_id,
-                          productName: purchase.productName,
-                          productImage: purchase.productImage,
-                          sellerName: purchase.sellerName,
-                        });
-                      }}
-                      getStatusConfig={getStatusConfig}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      
+          <div className="grid gap-6">
+            {filteredPurchases.map(purchase => {
+              const rawPurchase = rawPurchasesMap.get(purchase.id);
+              const firstItem = rawPurchase?.order_items?.[0];
+              const isReviewed = firstItem
+                ? reviewedKeys.has(`${purchase.id}:${firstItem.product_id}`)
+                : false;
+              return (
+                <div 
+                  key={purchase.id} 
+                  onClick={() => rawPurchase && (searchParams.set('orderId', rawPurchase.id), setSearchParams(searchParams))}
+                  className="cursor-pointer group"
+                >
+                  <PurchaseCard
+                    purchase={purchase}
+                    statusLabel={STATUS_LABEL[purchase.status]}
+                    isLoading={actionLoading === purchase.id}
+                    isReviewed={isReviewed}
+                    onMarkAsReceived={(id: string) => handleAction(() => completeOrder(id), id)}
+                    onCancelOrder={(id: string) => handleAction(() => cancelOrder(id), id)}
+                    onContactSeller={(seller: string) => toast.info(`Opening chat with ${seller}`, { description: 'Coming soon' })}
+                    onLeaveReview={() => {
+                      if (!firstItem) return;
+                      setReviewTarget({
+                        orderId: purchase.id,
+                        productId: firstItem.product_id,
+                        productName: purchase.productName,
+                        productImage: purchase.productImage,
+                        sellerName: purchase.sellerName,
+                      });
+                    }}
+                    getStatusConfig={getStatusConfig}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {selectedOrder && (
         <OrderDetailsDrawer 
           order={selectedOrder}
@@ -272,7 +286,6 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
         />
       )}
 
-      {/* Review Modal */}
       {reviewTarget && (
         <RateSellerModal
           sellerName={reviewTarget.sellerName}
@@ -286,7 +299,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
           onSuccess={() => setReviewTarget(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -298,101 +311,97 @@ function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsRe
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E8EDE8] shadow-sm hover:shadow-md hover:border-[#D4E8D4] transition-all duration-300 overflow-hidden group">
-      {/* ─ Card Header ─ */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E8EDE8] bg-[#F8FAF8]">
+    <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] shadow-sm hover:shadow-2xl hover:border-[#4A7C59]/30 transition-all duration-500 overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-8 py-4 bg-[#F8FAF8] border-b border-[#F0F7F0]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-linear-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center shadow-sm">
-            <span className="text-white text-xs font-bold">{purchase.sellerName.charAt(0)}</span>
+          <div className="w-9 h-9 bg-white border border-[#E8EDE8] rounded-xl flex items-center justify-center text-[#4A7C59] shadow-sm font-black text-xs uppercase">
+            {purchase.sellerName.charAt(0)}
           </div>
           <div>
-            <p className="text-[#2C3E2E] text-sm font-bold">{purchase.sellerName}</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Clock size={11} className="text-[#9BAD9B]" />
-              <p className="text-[#6B7C6E] text-[11px] font-medium">{dateStr}</p>
-            </div>
+            <p className="text-[#2C3E2E] text-sm font-black tracking-tight">{purchase.sellerName}</p>
+            <p className="text-[#9BAD9B] text-[10px] font-bold uppercase tracking-widest">{dateStr}</p>
           </div>
         </div>
-        <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border uppercase tracking-wide ${cfg.bg} ${cfg.text} ${cfg.border}`}>
+        <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black border uppercase tracking-[0.1em] ${cfg.bg} ${cfg.text} ${cfg.border}`}>
           <div className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
           {statusLabel}
         </div>
       </div>
 
-      {/* ─ Product Detail ─ */}
-      <div className="flex gap-4 px-5 py-4">
-        <div className="w-20 h-20 bg-[#F0F5F0] rounded-xl overflow-hidden shrink-0 border border-[#E8EDE8] group-hover:shadow-sm transition-shadow">
-          <ImageWithFallback src={purchase.productImage} alt={purchase.productName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      <div className="p-8 flex gap-8">
+        <div className="w-24 h-24 bg-[#F8FAF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0] transition-transform duration-500 group-hover:scale-105">
+          <ImageWithFallback src={purchase.productImage} alt={purchase.productName} className="w-full h-full object-cover" />
         </div>
-        <div className="flex-1 min-w-0 flex flex-col justify-center">
-          <h3 className="text-[#2C3E2E] font-bold text-sm mb-1 truncate group-hover:text-[#4A7C59] transition-colors">{purchase.productName}</h3>
-          <p className="text-[#6B7C6E] text-xs font-medium mb-2">Qty: {purchase.quantity} unit{purchase.quantity > 1 ? 's' : ''} × ₱{purchase.unit_price.toFixed(2)}</p>
-          <p className="text-[#4A7C59] font-black text-lg tracking-tight">₱{purchase.total_amount.toFixed(2)}</p>
-        </div>
-      </div>
-
-      {/* ─ Details Banner ─ */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 border-t border-b border-[#E8EDE8] bg-[#F8FBF8]">
-        <div className="flex items-center gap-1.5 text-xs text-[#6B7C6E] font-medium">
-          <CreditCard size={14} className="text-[#9BAD9B]" />
-          {purchase.payment_method === 'gcash' ? 'GCash' : 'Cash on Delivery (COD)'}
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-[#6B7C6E] font-medium max-w-xs">
-          <MapPin size={14} className="text-[#9BAD9B] shrink-0" />
-          <span className="truncate">{purchase.delivery_address}</span>
-        </div>
-        {purchase.tracking_number && (
-          <div className="flex items-center gap-1.5 text-xs text-[#6B7C6E] font-medium">
-            <Hash size={14} className="text-[#9BAD9B]" />
-            {purchase.tracking_number}
+        <div className="flex-1 flex flex-col justify-center">
+          <h3 className="text-[#2C3E2E] font-black text-lg mb-1 tracking-tight group-hover:text-[#4A7C59] transition-colors">{purchase.productName}</h3>
+          <div className="flex items-center gap-4 text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mb-4">
+             <span>Qty: {purchase.quantity}</span>
+             <span>•</span>
+             <span>₱{purchase.unit_price.toLocaleString()} / unit</span>
           </div>
-        )}
+          <div className="flex items-center justify-between">
+             <p className="text-[#4A7C59] font-black text-3xl tracking-tighter">₱{purchase.total_amount.toLocaleString()}</p>
+             <div className="flex items-center gap-2 text-[#9BAD9B] text-xs font-bold uppercase tracking-widest bg-[#F8FAF8] px-4 py-2 rounded-xl border border-[#F0F7F0]">
+                <MapPin size={12} className="text-[#4A7C59]" />
+                <span className="max-w-[150px] truncate">{purchase.delivery_address}</span>
+             </div>
+          </div>
+        </div>
       </div>
 
-      {/* ─ Actions ─ */}
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-white" onClick={(e) => e.stopPropagation()}>
-        <button
-          onClick={() => onContactSeller(purchase.sellerName)}
-          className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#6B7C6E] bg-white border-2 border-[#D4E8D4] rounded-xl hover:bg-[#F0F7F0] hover:border-[#4A7C59]/40 hover:text-[#4A7C59] transition-all focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20"
-        >
-          <MessageCircle size={14} /> {t('orders.contactSeller')}
-        </button>
-        
-        {(purchase.status === 'PENDING' || purchase.status === 'PAID') && (
+      {/* Actions */}
+      <div className="px-8 py-5 bg-[#F8FAF8] border-t border-[#F0F7F0] flex items-center justify-between" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3">
           <button
-            onClick={() => onCancelOrder(purchase.id)}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-red-600 bg-red-50 border-2 border-red-100 rounded-xl hover:bg-red-100 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+            onClick={() => onContactSeller(purchase.sellerName)}
+            className="flex items-center gap-2 px-5 py-2.5 text-xs font-black text-[#6B7C6E] bg-white border-2 border-[#E8EDE8] rounded-xl hover:border-[#4A7C59] hover:text-[#4A7C59] transition-all"
           >
-            <XCircle size={14} /> {t('orders.cancelOrder')}
+            <MessageCircle size={14} /> Contact Seller
           </button>
-        )}
-        
-        {purchase.status === 'TO_SHIP' && (
-          <button
-            onClick={() => onMarkAsReceived(purchase.id)}
-            disabled={isLoading}
-            className="ml-auto flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-linear-to-r from-[#4A7C59] to-[#7FB069] rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
-          >
-            {isLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-            {t('orders.orderReceived')}
-          </button>
-        )}
-        
-        {purchase.status === 'COMPLETED' && (
-          isReviewed ? (
-            <span className="ml-auto flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#4A7C59] bg-[#F0F7F0] border border-[#D4E8D4] rounded-xl">
-              <CheckCircle size={14} /> {t('orders.reviewed')}
-            </span>
-          ) : (
+          
+          {(purchase.status === 'PENDING' || purchase.status === 'PAID') && (
             <button
-              onClick={(e) => { e.stopPropagation(); onLeaveReview(); }}
-              className="ml-auto flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-[#2C3E2E] bg-[#E8C547] rounded-xl hover:bg-[#F4D14E] hover:shadow-lg hover:shadow-[#E8C547]/30 hover:-translate-y-0.5 transition-all focus:outline-none focus:ring-2 focus:ring-[#E8C547]/50"
+              onClick={() => onCancelOrder(purchase.id)}
+              disabled={isLoading}
+              className="flex items-center gap-2 px-5 py-2.5 text-xs font-black text-red-500 bg-red-50 rounded-xl hover:bg-red-500 hover:text-white transition-all disabled:opacity-50"
             >
-              <Star size={14} className="fill-[#2C3E2E]" /> {t('orders.leaveReview')}
+              <XCircle size={14} /> Cancel
             </button>
-          )
-        )}
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+           {purchase.status === 'TO_SHIP' && (
+              <button
+                onClick={() => onMarkAsReceived(purchase.id)}
+                disabled={isLoading}
+                className="flex items-center gap-2 px-6 py-3 text-xs font-black text-white bg-[#4A7C59] rounded-2xl hover:bg-[#7FB069] shadow-lg shadow-[#4A7C59]/20 transition-all active:scale-95 disabled:opacity-50"
+              >
+                {isLoading ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
+                Order Received
+              </button>
+           )}
+           
+           {purchase.status === 'COMPLETED' && (
+              isReviewed ? (
+                <div className="flex items-center gap-2 px-6 py-3 text-xs font-black text-[#4A7C59] bg-[#F0F7F0] rounded-2xl border border-[#4A7C59]/20">
+                  <CheckCircle size={16} /> Reviewed
+                </div>
+              ) : (
+                <button
+                  onClick={onLeaveReview}
+                  className="flex items-center gap-2 px-6 py-3 text-xs font-black text-[#2C3E2E] bg-[#E8C547] rounded-2xl hover:bg-[#F4D14E] shadow-lg shadow-[#E8C547]/20 transition-all active:scale-95"
+                >
+                  <Star size={16} className="fill-[#2C3E2E]" /> Leave Review
+                </button>
+              )
+           )}
+
+           <div className="w-10 h-10 rounded-xl bg-white border-2 border-[#E8EDE8] flex items-center justify-center text-[#9BAD9B] hover:border-[#4A7C59] hover:text-[#4A7C59] transition-all group-hover:border-[#4A7C59]">
+              <ChevronRight size={20} />
+           </div>
+        </div>
       </div>
     </div>
   );

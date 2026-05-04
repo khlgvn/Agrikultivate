@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
-import { Home, ShoppingBag, Heart, Search, LogIn, LogOut, X, ChevronRight, Sprout, Leaf, Users, Info, Box, MessageCircle, Package, ShoppingCart, MapPin, Filter } from 'lucide-react';
+import {
+  Home, ShoppingBag, Heart, Search, LogIn, LogOut, X,
+  ChevronRight, Sprout, Leaf, Users, Info, Box, MessageCircle,
+  Package, ShoppingCart, MapPin, Filter, Settings, Bell
+} from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { supabase } from '../utils/supabase';
 import { useChatState } from '../context/ChatContext';
@@ -99,7 +103,6 @@ export function BuyerView({
     return matchesCat && matchesSearch;
   });
 
-  // Sorting logic
   const sortedProducts = [...filteredProducts].sort((a, b) => {
     if (sortBy === 'nearest' && buyerAddress) {
       const aInCity = a.city === buyerAddress.city;
@@ -112,7 +115,7 @@ export function BuyerView({
       if (aInProv && !bInProv) return -1;
       if (!aInProv && bInProv) return 1;
     }
-    return 0; // Maintain default order otherwise
+    return 0;
   });
 
   if (location.pathname === '/profile' && isLoggedIn && userEmail) {
@@ -128,8 +131,18 @@ export function BuyerView({
     );
   }
 
+  const navItems = [
+    { id: 'home', label: t('nav.home'), icon: Home, path: '/' },
+    { id: 'marketplace', label: t('nav.browseProducts'), icon: ShoppingBag, path: '/marketplace' },
+    ...(isLoggedIn ? [
+      { id: 'cart', label: t('nav.cart'), icon: ShoppingCart, onClick: () => setShowCart(true), badge: cart.length },
+      { id: 'messages', label: t('nav.messages'), icon: MessageCircle, path: '/messages' },
+      { id: 'orders', label: t('nav.myOrders'), icon: Package, path: '/orders' },
+    ] : []),
+  ];
+
   return (
-    <div className="flex h-screen bg-[#F8FAF8] overflow-hidden font-sans text-[#2C3E2E]">
+    <div className="flex h-screen bg-[#F5F7F5] overflow-hidden font-sans text-[#2C3E2E]">
       {showLogoutConfirm && (
         <LogoutConfirmModal
           onConfirm={() => { setShowLogoutConfirm(false); onLogout?.(); }}
@@ -138,189 +151,309 @@ export function BuyerView({
       )}
       {showCart && <CartDrawer onClose={() => setShowCart(false)} />}
 
-      <aside className="w-[240px] shrink-0 bg-white border-r border-[#E8EDE8] flex flex-col p-5 shadow-sm z-10">
-        <div className="flex items-center gap-3 px-2 mb-8 cursor-pointer" onClick={() => navigate('/')}>
-          <div className="w-9 h-9 rounded-xl shrink-0 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] flex items-center justify-center shadow-md shadow-[#4A7C59]/20">
-            <Sprout size={18} className="text-white" />
+      {/* ── Premium Sidebar ── */}
+      <aside className="w-[260px] shrink-0 bg-[#2C3E2E] flex flex-col shadow-2xl z-20">
+        {/* Logo */}
+        <div 
+          className="flex items-center gap-3 px-6 py-6 cursor-pointer border-b border-white/10" 
+          onClick={() => navigate('/')}
+        >
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4A7C59] to-[#7FB069] flex items-center justify-center shadow-lg shadow-black/20 border border-white/10">
+            <Sprout size={20} className="text-white" />
           </div>
-          <span className="text-[#2C3E2E] font-extrabold text-[15px] tracking-tight whitespace-nowrap">Agrikultivate</span>
+          <div>
+            <span className="text-white font-black text-[15px] tracking-tight">Agrikultivate</span>
+            <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest">Marketplace</p>
+          </div>
         </div>
 
-        <p className="text-[#9BAD9B] text-[10px] font-bold tracking-widest uppercase px-2 mb-2">Menu</p>
-        <nav className="flex-1 flex flex-col gap-1">
-          {[
-            { id: 'home', label: t('nav.home'), icon: Home, path: '/' },
-            { id: 'marketplace', label: t('nav.browseProducts'), icon: ShoppingBag, path: '/marketplace' },
-            ...(isLoggedIn ? [{ id: 'cart', label: t('nav.cart'), icon: ShoppingCart, onClick: () => setShowCart(true), badge: cart.length }] : []),
-            ...(isLoggedIn ? [{ id: 'messages', label: t('nav.messages'), icon: MessageCircle, path: '/messages' }] : []),
-            ...(isLoggedIn ? [{ id: 'orders', label: t('nav.myOrders'), icon: Package, path: '/orders' }] : []),
-          ].map(({ id, label, icon: Icon, path, onClick, badge }) => {
-            const active = path ? (location.pathname === path || (path === '/' && location.pathname === '')) : false;
+        {/* Nav */}
+        <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto custom-scrollbar">
+          <p className="text-white/30 text-[9px] font-black uppercase tracking-[0.2em] px-3 mb-4">Menu</p>
+          {navItems.map(({ id, label, icon: Icon, path, onClick, badge }) => {
+            const isActive = path ? (location.pathname === path || (path === '/' && location.pathname === '')) : false;
             return (
               <button
                 key={id}
                 onClick={onClick || (() => navigate(path!))}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border-none cursor-pointer w-full text-left text-[13px] transition-all duration-200 group ${
-                  active ? 'bg-[#4A7C59] text-white font-semibold shadow-md shadow-[#4A7C59]/20' : 'bg-transparent text-[#4A6250] font-medium hover:bg-[#F0F7F0] hover:text-[#4A7C59]'
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-left text-[13px] font-bold transition-all duration-200 group ${
+                  isActive
+                    ? 'bg-[#4A7C59] text-white shadow-lg shadow-[#4A7C59]/30'
+                    : 'text-white/60 hover:bg-white/8 hover:text-white'
                 }`}
               >
-                <Icon size={18} className={`shrink-0 transition-colors ${active ? 'text-white' : 'text-[#9BAD9B] group-hover:text-[#4A7C59]'}`} />
-                <span className="whitespace-nowrap overflow-hidden text-ellipsis flex-1">{label}</span>
-                {badge ? <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-white text-[#4A7C59]' : 'bg-[#4A7C59] text-white'}`}>{badge}</span> : null}
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all shrink-0 ${
+                  isActive ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10'
+                }`}>
+                  <Icon size={16} className={isActive ? 'text-white' : 'text-white/60 group-hover:text-white'} />
+                </div>
+                <span className="flex-1 truncate">{label}</span>
+                {badge ? (
+                  <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
+                    isActive ? 'bg-white text-[#4A7C59]' : 'bg-[#4A7C59] text-white'
+                  }`}>
+                    {badge}
+                  </span>
+                ) : (
+                  isActive && <div className="w-1.5 h-1.5 rounded-full bg-white/60" />
+                )}
               </button>
             );
           })}
-        </nav>
+        </div>
 
-        <div className="pt-4 mt-2 border-t border-[#E8EDE8]">
+        {/* ── Profile / Settings CTA ── */}
+        <div className="px-4 pb-4 border-t border-white/10 pt-4 space-y-2">
           {!isLoggedIn ? (
-            <button onClick={() => navigate('/login')} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-transparent text-[#4A7C59] text-[13px] font-semibold hover:bg-[#F0F7F0] transition-colors w-full">
-              <LogIn size={18} className="shrink-0" />
+            <button
+              onClick={() => navigate('/login')}
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white text-[13px] font-bold shadow-lg shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all"
+            >
+              <LogIn size={18} />
               <span>{t('nav.signIn')}</span>
             </button>
           ) : (
-            <div className="flex flex-col gap-1">
-              <button onClick={() => navigate('/profile')} className="flex items-center gap-3 px-2 py-2 rounded-xl bg-[#F0F7F0] hover:bg-[#E8F4E8] transition-colors w-full">
-                <Avatar className="w-8 h-8 shrink-0 border-2 border-[#7FB069] shadow-sm">
-                  <AvatarFallback className="bg-[#4A7C59] text-white text-[10px] font-bold">
+            <>
+              {/* Settings button — prominent */}
+              <button
+                onClick={() => navigate('/profile')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-200 group ${
+                  location.pathname === '/profile'
+                    ? 'bg-[#4A7C59] text-white'
+                    : 'text-white/60 hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                  location.pathname === '/profile' ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10'
+                }`}>
+                  <Settings size={16} className="text-inherit" />
+                </div>
+                <span className="text-[13px] font-bold flex-1 text-left">Settings</span>
+                <ChevronRight size={14} className="opacity-40 group-hover:opacity-80 transition-opacity" />
+              </button>
+
+              {/* Profile card */}
+              <button
+                onClick={() => navigate('/profile')}
+                className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-200 group"
+              >
+                <Avatar className="w-10 h-10 shrink-0 border-2 border-[#7FB069] shadow-lg">
+                  <AvatarFallback className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] text-white text-sm font-black">
                     {getInitials(fullName || userEmail?.split('@')[0] || '')}
                   </AvatarFallback>
                 </Avatar>
                 <div className="text-left flex-1 min-w-0">
-                  <p className="text-[#2C3E2E] text-xs font-bold whitespace-nowrap overflow-hidden text-ellipsis mb-0.5">{fullName || userEmail?.split('@')[0]}</p>
-                  <p className="text-[#4A7C59] text-[10px] font-medium">{t('nav.buyer')}</p>
+                  <p className="text-white font-bold text-xs truncate">{fullName || userEmail?.split('@')[0]}</p>
+                  <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest">Buyer Account</p>
                 </div>
+                <ChevronRight size={14} className="text-white/30 group-hover:text-white/60 transition-colors" />
               </button>
-              <button onClick={() => setShowLogoutConfirm(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-transparent text-[#9BAD9B] text-[13px] font-medium hover:bg-red-50 hover:text-red-600 transition-colors group w-full">
-                <LogOut size={16} className="shrink-0 group-hover:text-red-500 transition-colors" />
-                <span>{t('nav.signOut')}</span>
+
+              {/* Logout */}
+              <button
+                onClick={() => setShowLogoutConfirm(true)}
+                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 group"
+              >
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-red-500/5 group-hover:bg-red-500/10">
+                  <LogOut size={15} />
+                </div>
+                <span className="text-[12px] font-bold">Sign Out</span>
               </button>
-            </div>
+            </>
           )}
         </div>
       </aside>
 
-      <main className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden relative">
-        <header className="bg-white/80 backdrop-blur-md border-b border-[#E8EDE8] px-8 py-5 flex items-center justify-between gap-4 sticky top-0 z-10">
+      {/* ── Main Content ── */}
+      <main className="flex-1 flex flex-col overflow-hidden relative">
+        <header className="bg-white border-b border-[#E8EDE8] px-8 py-4 flex items-center justify-between gap-4 sticky top-0 z-10 shrink-0 shadow-sm">
           <div>
-            <h1 className="text-[#2C3E2E] text-xl font-bold m-0 leading-tight">
-              {isLoggedIn ? t('header.hello', { name: fullName || userEmail?.split('@')[0] }) : t('header.welcome')}
+            <h1 className="text-[#2C3E2E] text-lg font-black leading-tight tracking-tight">
+              {isLoggedIn ? t('header.hello', { name: fullName?.split(' ')[0] || userEmail?.split('@')[0] }) : t('header.welcome')}
             </h1>
-            <p className="text-[#6B7C6E] text-[13px] mt-1 font-normal">{t('header.subtitle')}</p>
+            <p className="text-[#9BAD9B] text-xs font-bold mt-0.5">{t('header.subtitle')}</p>
           </div>
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
             {!isLoggedIn ? (
-              <button onClick={() => navigate('/login')} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white text-[13px] font-bold shadow-md shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all">{t('header.signInToBuy')}</button>
-            ) : <NotificationDropdown />}
+              <button 
+                onClick={() => navigate('/login')} 
+                className="px-5 py-2.5 rounded-xl bg-[#4A7C59] text-white text-[13px] font-black shadow-lg shadow-[#4A7C59]/20 hover:bg-[#7FB069] transition-all"
+              >
+                {t('header.signInToBuy')}
+              </button>
+            ) : (
+              <>
+                <NotificationDropdown />
+                {/* Quick settings shortcut */}
+                <button
+                  onClick={() => navigate('/profile')}
+                  title="Account Settings"
+                  className="w-9 h-9 rounded-xl bg-[#F8FBF8] border-2 border-[#E8EDE8] flex items-center justify-center hover:bg-[#F0F7F0] hover:border-[#4A7C59] transition-all group"
+                >
+                  <Settings size={16} className="text-[#9BAD9B] group-hover:text-[#4A7C59] transition-colors" />
+                </button>
+              </>
+            )}
           </div>
         </header>
 
-        <div className="p-8 flex-1 max-w-[1200px] w-full mx-auto">
-          <Routes>
-            <Route path="/" element={
-              <div className="page-enter">
-                <div className="bg-gradient-to-br from-[#2C3E2E] via-[#4A7C59] to-[#7FB069] rounded-3xl p-10 mb-8 relative overflow-hidden shadow-xl shadow-[#4A7C59]/10">
-                  <div className="relative z-10">
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#E8C547]/20 text-[#E8C547] rounded-full text-xs font-bold mb-4 border border-[#E8C547]/30 backdrop-blur-sm">
-                      <Leaf size={14} /> {t('home.freshDaily')}
-                    </span>
-                    <h2 className="text-white text-4xl font-extrabold mb-3 leading-tight">{t('home.discoverFresh')}<br />{t('home.localAgriculture')}</h2>
-                    <p className="text-white/80 text-sm mb-8 max-w-md leading-relaxed">{t('home.heroDesc')}</p>
-                    <button onClick={() => navigate('/marketplace')} className="px-6 py-3 bg-[#E8C547] text-[#2C3E2E] rounded-xl text-sm font-extrabold inline-flex items-center gap-2 shadow-lg hover:bg-[#F4D14E] hover:-translate-y-0.5 transition-all">
-                      {t('home.shopNow')} <ChevronRight size={16} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 mb-10">
-                  {[{ Icon: Sprout, count: `${products.length}+`, label: t('home.freshProducts') }, { Icon: Users, count: '50+', label: t('home.localFarmers') }].map(({ Icon, count, label }) => (
-                    <div key={label} className="bg-white border border-[#D4E8D4] rounded-2xl p-6 text-center shadow-sm hover:shadow-md transition-shadow">
-                      <div className="flex justify-center mb-3 text-[#4A7C59]"><Icon size={36} /></div>
-                      <p className="text-[#2C3E2E] text-3xl font-extrabold mb-1">{count}</p>
-                      <p className="text-[#6B7C6E] text-[13px] font-medium">{label}</p>
+        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+          <div className="max-w-[1200px] w-full mx-auto">
+            <Routes>
+              <Route path="/" element={
+                <div className="animate-in fade-in slide-in-from-bottom-3 duration-500">
+                  {/* Hero Section */}
+                  <div className="bg-gradient-to-br from-[#2C3E2E] via-[#4A7C59] to-[#7FB069] rounded-[32px] p-12 mb-10 relative overflow-hidden shadow-2xl">
+                    <div className="absolute top-0 right-0 w-1/3 h-full bg-white/5 skew-x-[-20deg] translate-x-1/2" />
+                    <div className="relative z-10">
+                      <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 backdrop-blur-md text-[#E8C547] rounded-full text-[10px] font-black uppercase tracking-widest mb-6 border border-white/10">
+                        <Leaf size={14} className="fill-[#E8C547]/20" /> {t('home.freshDaily')}
+                      </span>
+                      <h2 className="text-white text-5xl font-black mb-4 leading-[1.1] tracking-tighter">
+                        {t('home.discoverFresh')}<br />
+                        <span className="text-[#E8C547]">{t('home.localAgriculture')}</span>
+                      </h2>
+                      <p className="text-white/70 text-base mb-10 max-w-md font-medium leading-relaxed">
+                        {t('home.heroDesc')}
+                      </p>
+                      <button 
+                        onClick={() => navigate('/marketplace')} 
+                        className="px-8 py-4 bg-[#E8C547] text-[#2C3E2E] rounded-2xl text-[15px] font-black inline-flex items-center gap-3 shadow-xl hover:bg-[#F4D14E] hover:-translate-y-1 transition-all active:scale-95"
+                      >
+                        {t('home.shopNow')} <ChevronRight size={18} />
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  </div>
 
-                <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-[#2C3E2E] text-lg font-bold">{t('home.featuredProducts')}</h3>
-                  <button onClick={() => navigate('/marketplace')} className="flex items-center gap-1 text-[#4A7C59] text-[13px] font-bold bg-transparent border-none cursor-pointer hover:text-[#2C3E2E] transition-colors">
-                    {t('home.viewAll')} <ChevronRight size={16} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  {featuredProducts.map(p => <ProductCard key={p.id} product={p} onFavorite={!isLoggedIn ? onLoginPrompt : () => {}} onClick={() => setSelectedProduct(p)} />)}
-                </div>
-              </div>
-            } />
+                  <div className="grid grid-cols-2 gap-6 mb-12">
+                    {[{ Icon: Sprout, count: `${products.length}+`, label: t('home.freshProducts'), color: '#4A7C59' }, { Icon: Users, count: '50+', label: t('home.localFarmers'), color: '#E8C547' }].map(({ Icon, count, label, color }) => (
+                      <div key={label} className="bg-white border-2 border-[#F0F7F0] rounded-[24px] p-8 text-center shadow-sm hover:shadow-md transition-all group">
+                        <div className="flex justify-center mb-4">
+                          <div className="w-16 h-16 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ backgroundColor: `${color}10`, color: color }}>
+                            <Icon size={32} />
+                          </div>
+                        </div>
+                        <p className="text-[#2C3E2E] text-4xl font-black mb-1 tracking-tighter">{count}</p>
+                        <p className="text-[#9BAD9B] text-xs font-black uppercase tracking-widest">{label}</p>
+                      </div>
+                    ))}
+                  </div>
 
-            <Route path="/marketplace" element={
-              <div className="page-enter">
-                {showBuyerTip && (
-                  <div className="flex items-start gap-4 bg-[#FFF9E6] border border-[#F4E094] rounded-2xl p-4 mb-6 relative shadow-sm">
-                    <div className="w-10 h-10 bg-[#E8C547] rounded-xl flex items-center justify-center shrink-0 shadow-inner"><Info size={20} className="text-white" /></div>
-                    <div className="flex-1 pr-6 pt-0.5">
-                      <p className="text-[#2C3E2E] font-bold text-[13px] mb-1">{t('marketplace.howToPurchase')}</p>
-                      <p className="text-[#6B7C6E] text-[13px] leading-relaxed">{t('marketplace.howToPurchaseDesc')}</p>
+                  <div className="flex items-center justify-between mb-8">
+                    <div>
+                      <h3 className="text-[#2C3E2E] text-2xl font-black tracking-tight">{t('home.featuredProducts')}</h3>
+                      <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">Handpicked fresh for you</p>
                     </div>
-                    <button onClick={() => setShowBuyerTip(false)} className="absolute top-4 right-4 w-7 h-7 bg-white border border-[#F4E094] rounded-lg flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors"><X size={14} className="text-[#6B7C6E]" /></button>
-                  </div>
-                )}
-
-                <div className="flex flex-col md:flex-row gap-4 mb-6">
-                  <div className="relative flex-1 group">
-                    <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                      placeholder={t('marketplace.searchPlaceholder')}
-                      className="w-full bg-white border-2 border-[#D4E8D4] rounded-2xl pl-11 pr-4 py-3.5 text-[14px] text-[#2C3E2E] outline-none transition-all focus:border-[#4A7C59] shadow-sm"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
                     <button 
-                      onClick={() => setSortBy(sortBy === 'nearest' ? 'newest' : 'nearest')}
-                      className={`flex items-center gap-2 px-4 py-3.5 rounded-2xl border-2 transition-all text-sm font-bold ${sortBy === 'nearest' ? 'bg-[#4A7C59] text-white border-[#4A7C59]' : 'bg-white text-[#6B7C6E] border-[#D4E8D4]'}`}
+                      onClick={() => navigate('/marketplace')} 
+                      className="group flex items-center gap-2 px-5 py-2.5 bg-white border-2 border-[#F0F7F0] text-[#4A7C59] text-[13px] font-black rounded-xl hover:border-[#4A7C59] hover:bg-[#F0F7F0] transition-all"
                     >
-                      <Filter size={16} />
-                      {sortBy === 'nearest' ? 'Near Me' : 'All Products'}
+                      {t('home.viewAll')} <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
                     </button>
                   </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {featuredProducts.map(p => <ProductCard key={p.id} product={p} onFavorite={!isLoggedIn ? onLoginPrompt : () => {}} onClick={() => setSelectedProduct(p)} />)}
+                  </div>
                 </div>
+              } />
 
-                <div className="flex gap-2.5 mb-6 overflow-x-auto pb-2 scrollbar-hide">
-                  {CATEGORIES.map(cat => (
-                    <button key={cat} onClick={() => setActiveTab(cat)} className={`px-5 py-2 rounded-full text-[13px] font-bold whitespace-nowrap shrink-0 transition-all ${activeTab === cat ? 'bg-[#4A7C59] text-white shadow-md' : 'bg-white text-[#6B7C6E] border-2 border-[#D4E8D4] hover:border-[#4A7C59]/50'}`}>{cat}</button>
-                  ))}
-                </div>
-
-                <p className="text-[#6B7C6E] text-[13px] mb-5 font-medium">
-                  {buyerAddress && sortBy === 'nearest' && (
-                    <span className="flex items-center gap-1 text-[#4A7C59] mb-2 font-bold uppercase tracking-wider text-[10px]">
-                      <MapPin size={10} /> Local products from {buyerAddress.city} shown first
-                    </span>
+              <Route path="/marketplace" element={
+                <div className="animate-in fade-in slide-in-from-bottom-3 duration-500">
+                  {showBuyerTip && (
+                    <div className="flex items-start gap-5 bg-white border-2 border-[#E8C547]/30 rounded-[24px] p-6 mb-8 relative shadow-sm overflow-hidden group">
+                      <div className="absolute top-0 left-0 w-1 h-full bg-[#E8C547]" />
+                      <div className="w-12 h-12 bg-[#FFF9E6] rounded-2xl flex items-center justify-center shrink-0 border border-[#F4E094]"><Info size={24} className="text-[#E8C547]" /></div>
+                      <div className="flex-1 pr-8">
+                        <p className="text-[#2C3E2E] font-black text-sm mb-1">{t('marketplace.howToPurchase')}</p>
+                        <p className="text-[#6B7C6E] text-sm leading-relaxed font-medium">{t('marketplace.howToPurchaseDesc')}</p>
+                      </div>
+                      <button 
+                        onClick={() => setShowBuyerTip(false)} 
+                        className="absolute top-4 right-4 w-8 h-8 bg-[#F8FBF8] border border-[#E8EDE8] rounded-xl flex items-center justify-center hover:bg-white hover:border-[#9BAD9B] transition-all"
+                      >
+                        <X size={14} className="text-[#9BAD9B]" />
+                      </button>
+                    </div>
                   )}
-                  <strong className="text-[#2C3E2E] font-bold text-[14px]">{sortedProducts.length}</strong> {t('marketplace.productsAvailable', { count: sortedProducts.length })}
-                </p>
 
-                {sortedProducts.length === 0 ? (
-                  <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-[#D4E8D4] shadow-sm">
-                    <div className="flex justify-center mb-4 text-[#9BAD9B]"><Box size={48} /></div>
-                    <p className="text-[#2C3E2E] font-bold text-lg mb-1">{t('marketplace.noProductsFound')}</p>
+                  <div className="flex flex-col md:flex-row gap-4 mb-8">
+                    <div className="relative flex-1 group">
+                      <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        placeholder={t('marketplace.searchPlaceholder')}
+                        className="w-full bg-white border-2 border-[#E8EDE8] rounded-2xl pl-12 pr-5 py-4 text-[14px] text-[#2C3E2E] font-bold outline-none transition-all focus:border-[#4A7C59] focus:bg-white focus:shadow-lg focus:shadow-[#4A7C59]/5 placeholder-[#C4D5C4]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button 
+                        onClick={() => setSortBy(sortBy === 'nearest' ? 'newest' : 'nearest')}
+                        className={`flex items-center gap-2.5 px-6 py-4 rounded-2xl border-2 transition-all text-[13px] font-black ${
+                          sortBy === 'nearest' 
+                            ? 'bg-[#4A7C59] text-white border-[#4A7C59] shadow-lg shadow-[#4A7C59]/20' 
+                            : 'bg-white text-[#6B7C6E] border-[#E8EDE8] hover:border-[#4A7C59]'
+                        }`}
+                      >
+                        <Filter size={16} />
+                        {sortBy === 'nearest' ? 'Near Me' : 'All Products'}
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    {sortedProducts.map(p => <ProductCard key={p.id} product={p} onFavorite={!isLoggedIn ? onLoginPrompt : () => {}} onClick={() => setSelectedProduct(p)} />)}
-                  </div>
-                )}
-              </div>
-            } />
 
-            {isLoggedIn && <Route path="/messages" element={<div className="page-enter"><MessagesView userType="buyer" /></div>} />}
-            {isLoggedIn && <Route path="/orders" element={<div className="page-enter"><MyPurchasesPage onClose={() => navigate('/')} /></div>} />}
-          </Routes>
+                  <div className="flex gap-3 mb-8 overflow-x-auto pb-4 custom-scrollbar-horizontal">
+                    {CATEGORIES.map(cat => (
+                      <button 
+                        key={cat} 
+                        onClick={() => setActiveTab(cat)} 
+                        className={`px-6 py-2.5 rounded-2xl text-[13px] font-black whitespace-nowrap shrink-0 transition-all border-2 ${
+                          activeTab === cat 
+                            ? 'bg-[#4A7C59] text-white border-[#4A7C59] shadow-lg shadow-[#4A7C59]/20' 
+                            : 'bg-white text-[#6B7C6E] border-[#E8EDE8] hover:border-[#4A7C59]'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between mb-6">
+                    <p className="text-[#9BAD9B] text-xs font-black uppercase tracking-widest">
+                      {buyerAddress && sortBy === 'nearest' ? (
+                        <span className="flex items-center gap-2 text-[#4A7C59]">
+                          <MapPin size={12} className="fill-[#4A7C59]/20" /> Showing products near {buyerAddress.city}
+                        </span>
+                      ) : (
+                        <span>Browsing all products</span>
+                      )}
+                    </p>
+                    <p className="text-[#2C3E2E] text-xs font-black uppercase tracking-widest">
+                      <span className="text-[#4A7C59]">{sortedProducts.length}</span> Results
+                    </p>
+                  </div>
+
+                  {sortedProducts.length === 0 ? (
+                    <div className="text-center py-24 bg-white rounded-[32px] border-2 border-dashed border-[#E8EDE8] shadow-sm">
+                      <div className="w-20 h-20 bg-[#F8FBF8] rounded-full flex items-center justify-center mx-auto mb-6 text-[#9BAD9B]">
+                        <Box size={40} />
+                      </div>
+                      <p className="text-[#2C3E2E] font-black text-xl mb-2">{t('marketplace.noProductsFound')}</p>
+                      <p className="text-[#9BAD9B] text-sm font-bold">{t('marketplace.tryDifferentSearch')}</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                      {sortedProducts.map(p => <ProductCard key={p.id} product={p} onFavorite={!isLoggedIn ? onLoginPrompt : () => {}} onClick={() => setSelectedProduct(p)} />)}
+                    </div>
+                  )}
+                </div>
+              } />
+
+              {isLoggedIn && <Route path="/messages" element={<div className="animate-in fade-in duration-400"><MessagesView userType="buyer" /></div>} />}
+              {isLoggedIn && <Route path="/orders" element={<div className="animate-in fade-in duration-400"><MyPurchasesPage onClose={() => navigate('/')} /></div>} />}
+            </Routes>
+          </div>
         </div>
       </main>
 
@@ -332,18 +465,36 @@ export function BuyerView({
 
 function ProductCard({ product, onFavorite, onClick }: any) {
   return (
-    <div onClick={onClick} className="group bg-white border-2 border-[#F0F7F0] rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-2xl hover:shadow-[#4A7C59]/10 hover:-translate-y-2 hover:border-[#4A7C59] flex flex-col h-full">
-      <div className="relative h-48 bg-[#F8FBF8] overflow-hidden shrink-0">
+    <div 
+      onClick={onClick} 
+      className="group bg-white border-2 border-[#F0F7F0] rounded-[24px] overflow-hidden cursor-pointer transition-all duration-500 hover:shadow-2xl hover:shadow-[#4A7C59]/10 hover:-translate-y-2 hover:border-[#4A7C59] flex flex-col h-full relative"
+    >
+      <div className="relative h-52 bg-[#F8FBF8] overflow-hidden shrink-0">
         <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-        <button onClick={e => { e.stopPropagation(); onFavorite(); }} className="absolute top-4 right-4 w-10 h-10 bg-white/90 backdrop-blur-md rounded-xl flex items-center justify-center border-2 border-[#F0F7F0] shadow-sm hover:text-red-500 transition-all z-10"><Heart size={16} /></button>
-        <div className="absolute bottom-4 left-4"><span className="px-3 py-1 bg-[#4A7C59] text-white rounded-lg text-[10px] font-black uppercase tracking-wider shadow-md">{product.category}</span></div>
+        <button 
+          onClick={e => { e.stopPropagation(); onFavorite(); }} 
+          className="absolute top-4 right-4 w-10 h-10 bg-white/90 backdrop-blur-md rounded-xl flex items-center justify-center border-2 border-white/50 shadow-lg text-[#9BAD9B] hover:text-red-500 transition-all z-10"
+        >
+          <Heart size={16} />
+        </button>
+        <div className="absolute bottom-4 left-4">
+          <span className="px-3 py-1.5 bg-[#4A7C59] text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-lg shadow-[#4A7C59]/20">
+            {product.category}
+          </span>
+        </div>
       </div>
-      <div className="p-5 flex flex-col flex-1">
-        <h3 className="text-[#2C3E2E] text-base font-black mb-1 line-clamp-1 tracking-tight group-hover:text-[#4A7C59] transition-colors">{product.name}</h3>
-        <p className="text-[#6B7C6E] text-xs mb-4 flex items-center gap-1 font-bold"><MapPin size={10} className="text-[#4A7C59]" /> {product.location || 'Local'}</p>
-        <div className="mt-auto flex items-center justify-between">
+      <div className="p-6 flex flex-col flex-1">
+        <h3 className="text-[#2C3E2E] text-base font-black mb-1 line-clamp-1 tracking-tight group-hover:text-[#4A7C59] transition-colors">
+          {product.name}
+        </h3>
+        <p className="text-[#9BAD9B] text-[10px] mb-5 flex items-center gap-1.5 font-black uppercase tracking-wider">
+          <MapPin size={12} className="text-[#4A7C59]" /> {product.location || 'Local'}
+        </p>
+        <div className="mt-auto flex items-center justify-between border-t border-[#F0F7F0] pt-4">
           <span className="text-[#4A7C59] text-xl font-black tracking-tighter">₱{product.price.toLocaleString()}</span>
-          <span className="px-4 py-2 bg-[#F0F7F0] text-[#4A7C59] rounded-xl text-xs font-black group-hover:bg-[#4A7C59] group-hover:text-white transition-all">Details</span>
+          <div className="w-9 h-9 rounded-xl bg-[#F0F7F0] text-[#4A7C59] flex items-center justify-center group-hover:bg-[#4A7C59] group-hover:text-white transition-all">
+            <ChevronRight size={18} />
+          </div>
         </div>
       </div>
     </div>
