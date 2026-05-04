@@ -16,10 +16,9 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
     stock: '',
     category: 'Vegetables',
     description: '',
-    location: 'Main Campus Building',
     image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9kdWN0JTIwcGhvdG98ZW58MXx8fHwxNzYzMDYwMDAwfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
     isPromoted: false,
-    paymentMethod: 'both' as 'gcash' | 'meetup' | 'both'
+    paymentMethod: 'both' as 'gcash' | 'cod' | 'both'
   });
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -96,12 +95,11 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
       stock: stock,
       category: formData.category,
       description: formData.description,
-      location: formData.location,
       image: imagePreview || formData.image,
       status: stock === 0 ? 'Out of Stock' : stock < 5 ? 'Low Stock' : 'Active',
       paymentMethods: {
         gcash: formData.paymentMethod === 'gcash' || formData.paymentMethod === 'both',
-        meetup: formData.paymentMethod === 'meetup' || formData.paymentMethod === 'both'
+        cod: formData.paymentMethod === 'cod' || formData.paymentMethod === 'both'
       },
       isPromoted: formData.isPromoted
     };
@@ -118,7 +116,7 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#2ECC71] to-[#27ae60] px-8 py-6 text-white">
+        <div className="bg-linear-to-r from-[#2ECC71] to-[#27ae60] px-8 py-6 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
@@ -259,21 +257,6 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
               />
             </div>
 
-            {/* Location */}
-            <div>
-              <label className="block text-gray-700 mb-2">Location</label>
-              <select
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2ECC71]"
-              >
-                <option value="Main Campus Building">Main Campus Building</option>
-                <option value="Library">Library</option>
-                <option value="Student Union">Student Union</option>
-                <option value="Sports Complex">Sports Complex</option>
-              </select>
-            </div>
-
             {/* Payment Methods */}
             <div>
               <label className="block text-gray-700 mb-2">Payment Methods</label>
@@ -282,7 +265,7 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
                   <input
                     type="checkbox"
                     checked={formData.paymentMethod === 'gcash' || formData.paymentMethod === 'both'}
-                    onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.checked ? 'both' : 'meetup' })}
+                    onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.checked ? 'both' : 'cod' })}
                     className="mr-2"
                   />
                   <span>GCash</span>
@@ -290,11 +273,11 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
                 <div className="flex items-center">
                   <input
                     type="checkbox"
-                    checked={formData.paymentMethod === 'meetup' || formData.paymentMethod === 'both'}
+                    checked={formData.paymentMethod === 'cod' || formData.paymentMethod === 'both'}
                     onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.checked ? 'both' : 'gcash' })}
                     className="mr-2"
                   />
-                  <span>Meetup</span>
+                  <span>Cash on Delivery</span>
                 </div>
               </div>
             </div>

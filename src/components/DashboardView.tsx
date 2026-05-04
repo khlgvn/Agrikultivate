@@ -27,19 +27,41 @@ interface Product {
   stock?: number;
 }
 
+interface Review {
+  id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  buyer?: { name: string };
+  products?: { name: string };
+}
+
 interface DashboardViewProps {
   products: Product[];
   purchases?: any[];
   userEmail?: string;
+  reviews?: Review[];
 }
 
-export function DashboardView({ products, purchases = [], userEmail }: DashboardViewProps) {
+export function DashboardView({ products, purchases = [], userEmail, reviews = [] }: DashboardViewProps) {
   // Derive metrics
   const totalSales = purchases.reduce((sum, p) => sum + (p.total_amount || 0), 0);
   const activeProducts = products.length;
   const pendingOrders = purchases.filter(p => p.status === 'PENDING' || p.status === 'PAID' || p.status === 'To Pay' || p.status === 'To Ship').length;
   const pendingPayout = purchases.filter(p => p.status === 'PENDING' || p.status === 'PAID' || p.status === 'To Pay' || p.status === 'To Ship').reduce((sum, p) => sum + (p.total_amount || 0), 0);
   const availableBalance = totalSales - pendingPayout;
+
+  // Live rating stats
+  const ratingCount = reviews.length;
+  const ratingSum = reviews.reduce((sum, r) => sum + r.rating, 0);
+  const averageRating = ratingCount > 0 ? (ratingSum / ratingCount).toFixed(1) : '—';
+  const ratingDistribution = [5, 4, 3, 2, 1].map(star => ({
+    star,
+    count: reviews.filter(r => r.rating === star).length,
+  }));
+  const recentReviews = [...reviews].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  ).slice(0, 3);
   return (
     <div className="space-y-6">
       {/* Key Metrics Overview */}
@@ -95,13 +117,10 @@ export function DashboardView({ products, purchases = [], userEmail }: Dashboard
             <div className="w-12 h-12 bg-[#E8C547]/10 rounded-xl flex items-center justify-center">
               <Star className="text-[#E8C547]" size={24} />
             </div>
-            <span className="flex items-center gap-1 text-green-600 text-sm">
-              <ArrowUpRight size={16} />
-              5%
-            </span>
+            <span className="text-[#6B7C6E] text-xs">{ratingCount} review{ratingCount !== 1 ? 's' : ''}</span>
           </div>
           <p className="text-[#6B7C6E] text-sm mb-1">Average Rating</p>
-          <p className="text-[#2C3E2E] text-2xl">4.8</p>
+          <p className="text-[#2C3E2E] text-2xl">{averageRating}</p>
         </div>
       </div>
 
@@ -223,53 +242,55 @@ export function DashboardView({ products, purchases = [], userEmail }: Dashboard
         <div className="col-span-3 bg-white rounded-2xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-[#2C3E2E] text-lg flex items-center gap-2">Customer Ratings & Feedback <Star className="text-[#E8C547]" size={20} /></h3>
-            <button className="text-[#4A7C59] hover:underline text-sm flex items-center gap-1">
-              View All Reviews
-              <ArrowUpRight size={16} />
-            </button>
           </div>
 
-          {/* Rating Summary */}
-          <div className="grid grid-cols-5 gap-4 mb-6 pb-6 border-b border-gray-100">
-            <div className="text-center">
-              <div className="text-3xl text-[#4A7C59] mb-2">4.8</div>
-              <div className="flex justify-center mb-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star key={star} size={16} className="text-[#E8C547] fill-[#E8C547]" />
-                ))}
+          {ratingCount === 0 ? (
+            <div className="text-center py-12 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+              <Star size={36} className="text-gray-300 mx-auto mb-3" />
+              <p className="text-gray-500 text-sm">No reviews yet. Complete your first sale to start collecting feedback.</p>
+            </div>
+          ) : (
+            <>
+              {/* Rating Summary */}
+              <div className="grid grid-cols-5 gap-4 mb-6 pb-6 border-b border-gray-100">
+                <div className="text-center">
+                  <div className="text-3xl text-[#4A7C59] mb-2">{averageRating}</div>
+                  <div className="flex justify-center mb-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star key={star} size={16} className={star <= Math.round(ratingSum / ratingCount) ? 'text-[#E8C547] fill-[#E8C547]' : 'text-gray-300'} />
+                    ))}
+                  </div>
+                  <p className="text-[#6B7C6E] text-xs">{ratingCount} review{ratingCount !== 1 ? 's' : ''}</p>
+                </div>
+                <div className="col-span-4 space-y-2">
+                  {ratingDistribution.map(({ star, count }) => (
+                    <RatingBar key={star} stars={star} count={count} total={ratingCount} />
+                  ))}
+                </div>
               </div>
-              <p className="text-[#6B7C6E] text-xs">256 reviews</p>
-            </div>
-            <div className="col-span-4 space-y-2">
-              <RatingBar stars={5} count={186} total={256} />
-              <RatingBar stars={4} count={48} total={256} />
-              <RatingBar stars={3} count={15} total={256} />
-              <RatingBar stars={2} count={5} total={256} />
-              <RatingBar stars={1} count={2} total={256} />
-            </div>
-          </div>
 
-          {/* Recent Reviews */}
-          <div className="grid grid-cols-3 gap-4">
-            <ReviewCard 
-              customer="Maria Santos"
-              rating={5}
-              comment="Fresh and high quality tomatoes! Will definitely order again."
-              date="2 days ago"
-            />
-            <ReviewCard 
-              customer="Juan dela Cruz"
-              rating={4}
-              comment="Good products, fast delivery. Very satisfied with my purchase."
-              date="3 days ago"
-            />
-            <ReviewCard 
-              customer="Ana Reyes"
-              rating={5}
-              comment="Excellent seller! Products are always fresh and organic."
-              date="5 days ago"
-            />
-          </div>
+              {/* Recent Reviews */}
+              {recentReviews.length > 0 && (
+                <div className="grid grid-cols-3 gap-4">
+                  {recentReviews.map(review => {
+                    const buyerName = review.buyer?.name ?? 'Anonymous';
+                    const productName = review.products?.name ?? '—';
+                    const dateStr = new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    return (
+                      <ReviewCard
+                        key={review.id}
+                        customer={buyerName}
+                        rating={review.rating}
+                        comment={review.comment || ''}
+                        date={dateStr}
+                        productName={productName}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -397,15 +418,17 @@ function ReviewCard({
   customer, 
   rating, 
   comment, 
-  date 
+  date,
+  productName,
 }: { 
   customer: string; 
   rating: number; 
   comment: string; 
   date: string;
+  productName?: string;
 }) {
   return (
-    <div className="p-4 border border-gray-100 rounded-lg">
+    <div className="p-4 border border-gray-100 rounded-lg hover:shadow-sm transition-shadow">
       <div className="flex items-center justify-between mb-3">
         <p className="text-[#2C3E2E] font-medium text-sm">{customer}</p>
         <div className="flex">
@@ -418,8 +441,11 @@ function ReviewCard({
           ))}
         </div>
       </div>
-      <p className="text-[#6B7C6E] text-sm mb-2">{comment}</p>
-      <p className="text-gray-400 text-xs">{date}</p>
+      {comment && <p className="text-[#6B7C6E] text-sm mb-2 leading-relaxed">{comment}</p>}
+      <div className="flex items-center justify-between">
+        <p className="text-gray-400 text-xs">{date}</p>
+        {productName && <p className="text-gray-400 text-xs truncate max-w-[120px]">{productName}</p>}
+      </div>
     </div>
   );
-}
+}

@@ -206,6 +206,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
   const unitPrice    = firstItem?.unit_price ?? 0;
   const itemQty      = firstItem?.quantity ?? 1;
   const buyerName    = (order as any).users?.name ?? (order as any).users?.email ?? 'Unknown Buyer';
+  const displayAddress = order.address?.full_address || order.delivery_address || '—';
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
     year: 'numeric', month: 'short', day: 'numeric',
@@ -216,7 +217,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
       {/* Card Header */}
       <div className="flex items-center justify-between px-5 py-3.5 bg-[#F8FAF8] border-b border-[#E8EDE8]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center shadow-sm">
+          <div className="w-8 h-8 bg-linear-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center shadow-sm">
             <span className="text-white text-xs font-extrabold">{buyerName.charAt(0).toUpperCase()}</span>
           </div>
           <div>
@@ -241,7 +242,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
 
       {/* Product Summary */}
       <div className="flex items-center gap-4 px-5 py-4">
-        <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#F0F5F0] flex-shrink-0 border border-[#E8EDE8]">
+        <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#F0F5F0] shrink-0 border border-[#E8EDE8]">
           <ImageWithFallback src={productImage} alt={productName} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
         </div>
         <div className="flex-1 min-w-0">
@@ -256,9 +257,9 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
         </div>
         <div className="text-right text-xs text-[#6B7C6E] font-medium">
           <p className="text-[#2C3E2E] font-bold bg-[#F5F1E8] px-2 py-1 rounded-lg inline-block mb-1">
-            {order.payment_method === 'gcash' ? 'GCash' : 'Meet Up'}
+            {order.payment_method === 'gcash' ? 'GCash' : 'Cash on Delivery (COD)'}
           </p>
-          <p className="truncate max-w-[130px]">{order.delivery_address}</p>
+          <p className="truncate max-w-32.5">{displayAddress}</p>
         </div>
       </div>
 
@@ -268,7 +269,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
           <p className="text-[10px] font-extrabold text-[#9BAD9B] uppercase tracking-widest">All Items in Order</p>
           {order.order_items.map(item => (
             <div key={item.id} className="flex items-center justify-between text-sm text-[#6B7C6E]">
-              <span className="truncate max-w-[280px] font-medium">{item.products?.name ?? item.product_id}</span>
+              <span className="truncate max-w-70 font-medium">{item.products?.name ?? item.product_id}</span>
               <span className="ml-4 shrink-0 font-bold text-[#2C3E2E]">
                 {item.quantity} × ₱{item.unit_price.toFixed(2)}
               </span>
@@ -285,7 +286,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
               <button
                 onClick={onConfirm}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
+                className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
               >
                 {isLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
                 Confirm Payment Received
@@ -305,7 +306,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
               <button
                 onClick={onShip}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
+                className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
               >
                 {isLoading ? <Loader2 size={14} className="animate-spin" /> : <Truck size={14} />}
                 Mark as Shipped

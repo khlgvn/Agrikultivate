@@ -6,13 +6,15 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface Product {
   id: string;
+  seller_id?: string;
   name: string;
   seller: string;
-  location: string;
+  location?: string;
   price: number;
   category: string;
   image: string;
   stock?: number;
+  available_stock?: number;
 }
 
 interface MyProductListingsViewProps {
@@ -21,6 +23,7 @@ interface MyProductListingsViewProps {
   onEditProduct?: (product: any) => void;
   onDeleteProduct?: (productId: string) => void;
   userEmail: string;
+  userId?: string;
 }
 
 export function MyProductListingsView({ 
@@ -28,7 +31,8 @@ export function MyProductListingsView({
   onAddProduct, 
   onEditProduct, 
   onDeleteProduct,
-  userEmail 
+  userEmail,
+  userId,
 }: MyProductListingsViewProps) {
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [showEditProductModal, setShowEditProductModal] = useState(false);
@@ -36,9 +40,9 @@ export function MyProductListingsView({
   const [activeView, setActiveView] = useState<'details' | 'stock'>('details');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Filter products by current seller
-  const sellerProducts = products.filter(p => 
-    p.seller.toLowerCase().includes(userEmail.split('@')[0].toLowerCase())
+  // Filter products by current seller — prefer seller_id match, fall back to email prefix
+  const sellerProducts = products.filter(p =>
+    userId ? p.seller_id === userId : p.seller?.toLowerCase().includes(userEmail.split('@')[0].toLowerCase())
   );
 
   const myProducts = sellerProducts.filter(p =>
@@ -105,7 +109,7 @@ export function MyProductListingsView({
       )}
 
       {/* Header Section */}
-      <div className="bg-gradient-to-r from-[#4A7C59] to-[#7FB069] rounded-3xl p-8 text-white shadow-md">
+      <div className="bg-linear-to-r from-[#4A7C59] to-[#7FB069] rounded-3xl p-8 text-white shadow-md">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h2 className="text-3xl mb-2 flex items-center gap-3 font-bold">
@@ -135,7 +139,7 @@ export function MyProductListingsView({
       </div>
 
       {/* Navigation and Controls */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-[80px] z-20">
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-20 z-20">
         
         {/* View Tabs */}
         <div className="flex items-center bg-[#F8FAF8] rounded-xl p-1 border border-[#E8EDE8]">
@@ -172,7 +176,7 @@ export function MyProductListingsView({
               placeholder="Search products..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 py-2.5 bg-[#F8FAF8] border border-[#E8EDE8] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20 focus:border-[#4A7C59] w-[240px] transition-all"
+              className="pl-10 pr-4 py-2.5 bg-[#F8FAF8] border border-[#E8EDE8] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20 focus:border-[#4A7C59] w-60 transition-all"
             />
           </div>
           <button

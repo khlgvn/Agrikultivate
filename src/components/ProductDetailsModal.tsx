@@ -3,24 +3,9 @@ import { X, Heart, MapPin, User, ShoppingCart, Zap, Minus, Plus, Star, Package, 
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { BuyNowConfirmModal } from './BuyNowConfirmModal';
-import { useProducts } from '../context/ProductContext';
+import { useProducts, Product } from '../context/ProductContext';
 import { supabase } from '../utils/supabase';
-
-interface Product {
-  id: string;
-  seller_id?: string;
-  name: string;
-  seller: string;
-  location: string;
-  price: number;
-  category: string;
-  image: string;
-  description?: string;
-  stock?: number;
-  available_stock?: number;
-  rating?: number;
-  soldCount?: number;
-}
+import { useAuth } from '../context/AuthContext';
 
 interface ProductDetailsModalProps {
   product: Product;
@@ -28,7 +13,6 @@ interface ProductDetailsModalProps {
   onPurchase: (purchaseDetails: any) => void;
   isLoggedIn: boolean;
   onLoginPrompt: () => void;
-  savedAddresses?: Array<{ id: string; fullAddress: string; isDefault: boolean }>;
   isPro?: boolean;
   onChatSeller?: (sellerId?: string) => void;
 }
@@ -39,15 +23,13 @@ export function ProductDetailsModal({
   onPurchase,
   isLoggedIn,
   onLoginPrompt,
-  savedAddresses = [],
-  isPro = false,
   onChatSeller
 }: ProductDetailsModalProps) {
+  const { userId } = useAuth();
   const [quantity, setQuantity] = useState(1);
-  const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'meetup'>('gcash');
-  const [selectedAddress, setSelectedAddress] = useState(
-    savedAddresses.find(addr => addr.isDefault)?.id || savedAddresses[0]?.id || ''
-  );
+  const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
   const [isFavorited, setIsFavorited] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [showBuyConfirm, setShowBuyConfirm] = useState(false);
@@ -59,68 +41,56 @@ export function ProductDetailsModal({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { purchase, addToCart } = useProducts();
 
-  const maxStock = product.available_stock ?? product.stock ?? 50;
-  const rating = product.rating || 4.8;
-  const soldCount = product.soldCount || 234;
+  const maxStock = product.available_stock ?? 50;
+  const rating = 4.8;
+  const soldCount = 234;
   const totalPrice = product.price * quantity;
   const productImages = [product.image, product.image, product.image];
-  const sellerDisplayName = sellerProfile?.name || product.seller;
+  const sellerDisplayName = sellerProfile?.name || product.seller_name || 'Seller';
 
-  // Trap focus inside modal on mount
   useEffect(() => {
     closeButtonRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
+    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
   useEffect(() => {
-    if (!product.seller_id) return;
-    let isMounted = true;
-
-    const loadSeller = async () => {
-      const { data, error } = await supabase
-        .from('users')
-        .select('name, profile_picture')
-        .eq('id', product.seller_id)
-        .single();
-
-      if (!isMounted || error || !data) return;
-      setSellerProfile({
-        name: data.name,
-        avatar: data.profile_picture || undefined
+    if (isLoggedIn && userId) {
+      supabase.from('addresses').select('*').eq('user_id', userId).then(({ data }) => {
+        if (data) {
+          setSavedAddresses(data);
+          const def = data.find(a => a.is_default) || data[0];
+          if (def) setSelectedAddressId(def.id);
+        }
       });
-    };
+    }
+  }, [isLoggedIn, userId]);
 
-    loadSeller();
-    return () => { isMounted = false; };
+  useEffect(() => {
+    if (!product.seller_id) return;
+    supabase.from('users').select('name, profile_picture').eq('id', product.seller_id).single().then(({ data }) => {
+      if (data) setSellerProfile({ name: data.name, avatar: data.profile_picture || undefined });
+    });
   }, [product.seller_id]);
 
   const handleQuantityChange = (change: number) => {
     const newQuantity = quantity + change;
-    if (newQuantity >= 1 && newQuantity <= maxStock) {
-      setQuantity(newQuantity);
-    }
+    if (newQuantity >= 1 && newQuantity <= maxStock) setQuantity(newQuantity);
   };
 
   const handleAddToCart = () => {
     if (!isLoggedIn) { onLoginPrompt(); return; }
-
     addToCart(product, quantity);
     setCartAdded(true);
-
-    // Reset animation after it completes
     setTimeout(() => setCartAdded(false), 1400);
     setTimeout(() => onClose(), 900);
   };
 
   const handleBuyNow = () => {
     if (!isLoggedIn) { onLoginPrompt(); return; }
-    if (paymentMethod === 'gcash' && !selectedAddress) {
-      toast.error('Please select a delivery address');
+    if (!selectedAddressId) {
+      toast.error('Please select a delivery address in your profile settings');
       return;
     }
     setShowBuyConfirm(true);
@@ -130,13 +100,11 @@ export function ProductDetailsModal({
     setIsSubmitting(true);
     setShowBuyConfirm(false);
 
-    const deliveryAddress =
-      paymentMethod === 'gcash'
-        ? savedAddresses.find(addr => addr.id === selectedAddress)?.fullAddress || selectedAddress
-        : 'Meet Up at Campus';
+    const addr = savedAddresses.find(a => a.id === selectedAddressId);
+    const deliveryAddress = addr?.full_address || 'Default Address';
 
     try {
-      const result = await purchase({ product, quantity, paymentMethod, deliveryAddress });
+      const result = await purchase({ product, quantity, paymentMethod, deliveryAddress, addressId: selectedAddressId });
       if (result) {
         onPurchase({
           product,
@@ -148,347 +116,204 @@ export function ProductDetailsModal({
         });
       }
     } catch {
-      // error already toasted inside purchase()
+      // error handled in purchase()
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleFavoriteToggle = () => {
-    if (!isLoggedIn) { onLoginPrompt(); return; }
-    setIsFavorited(!isFavorited);
-    toast.success(isFavorited ? 'Removed from favorites' : 'Added to favorites');
-  };
-
   return (
-    <div
-      className="fixed inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-      aria-modal="true"
-      role="dialog"
-      aria-labelledby="pdm-title"
-    >
-      <div className="bg-white rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col modal-enter">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+      <div className="bg-white rounded-4xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col scale-in">
 
-        {/* ── Header ── */}
-        <div className="bg-gradient-to-r from-[#2C3E2E] to-[#4A7C59] px-6 py-4 text-white flex items-center justify-between shrink-0">
+        <div className="bg-[#4A7C59] px-8 py-5 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-white/15 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/20">
-              <Package size={16} className="text-white" />
+            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md border border-white/30">
+              <Package size={20} />
             </div>
             <div>
-              <h2 id="pdm-title" className="text-white font-semibold text-[15px] leading-tight">
-                Product Details
-              </h2>
-              <p className="text-white/60 text-xs">Review before purchasing</p>
+              <h2 className="text-white font-bold text-lg leading-tight">Product Details</h2>
+              <p className="text-white/70 text-xs font-medium">Verified Local Produce</p>
             </div>
           </div>
-          <button
-            ref={closeButtonRef}
-            onClick={onClose}
-            aria-label="Close product details"
-            className="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
-          >
-            <X size={17} className="text-white" />
+          <button ref={closeButtonRef} onClick={onClose} className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-all group">
+            <X size={20} className="group-hover:rotate-90 transition-transform duration-300" />
           </button>
         </div>
 
-        {/* ── Content ── */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 p-5 md:p-8">
-
-            {/* ─ Left Column: Images + Seller ─ */}
-            <div className="flex flex-col">
-              {/* Main Image with skeleton */}
-              <div className="relative rounded-2xl overflow-hidden bg-[#F0F5F0] mb-4 h-[300px] md:h-[400px] shrink-0">
+        <div className="flex-1 overflow-y-auto custom-scrollbar">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 p-8">
+            <div className="flex flex-col gap-6">
+              <div className="relative aspect-square rounded-3xl overflow-hidden bg-[#F8FBF8] border-2 border-[#F0F7F0] shadow-inner group">
                 {!imgLoaded && <div className="absolute inset-0 skeleton" />}
                 <ImageWithFallback
                   src={productImages[activeImageIndex]}
                   alt={product.name}
-                  className={`w-full h-full object-cover transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+                  className={`w-full h-full object-cover transition-all duration-700 group-hover:scale-110 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
                   onLoad={() => setImgLoaded(true)}
                 />
-                {/* Favorite button */}
                 <button
-                  onClick={handleFavoriteToggle}
-                  aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
-                  aria-pressed={isFavorited}
-                  className={`absolute top-4 right-4 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4A7C59] ${
-                    isFavorited
-                      ? 'bg-[#4A7C59] text-white scale-105'
-                      : 'bg-white text-[#9BAD9B] hover:scale-110 hover:text-[#4A7C59]'
+                  onClick={() => setIsFavorited(!isFavorited)}
+                  className={`absolute top-5 right-5 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl transition-all duration-300 backdrop-blur-md ${
+                    isFavorited ? 'bg-[#4A7C59] text-white' : 'bg-white/90 text-[#9BAD9B] hover:text-[#4A7C59]'
                   }`}
                 >
-                  <Heart size={18} fill={isFavorited ? 'currentColor' : 'none'} />
+                  <Heart size={20} fill={isFavorited ? 'currentColor' : 'none'} />
                 </button>
-                {/* Category badge */}
-                <div className="absolute bottom-4 left-4">
-                  <span className="px-3.5 py-1.5 bg-white/95 backdrop-blur-sm rounded-full text-[10px] font-bold text-[#4A7C59] shadow-sm uppercase tracking-wider">
+                <div className="absolute bottom-5 left-5">
+                  <span className="px-4 py-2 bg-[#4A7C59] text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg">
                     {product.category}
                   </span>
                 </div>
               </div>
 
-              {/* Thumbnail strip */}
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-4">
                 {productImages.map((img, idx) => (
                   <button
                     key={idx}
                     onClick={() => { setActiveImageIndex(idx); setImgLoaded(false); }}
-                    aria-label={`View image ${idx + 1}`}
-                    className={`rounded-xl overflow-hidden h-20 md:h-24 border-2 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/50 ${
-                      activeImageIndex === idx
-                        ? 'border-[#4A7C59] ring-2 ring-[#4A7C59]/20 scale-[1.02]'
-                        : 'border-[#D4E8D4] hover:border-[#7FB069]'
+                    className={`rounded-2xl overflow-hidden aspect-square border-4 transition-all duration-300 ${
+                      activeImageIndex === idx ? 'border-[#4A7C59] shadow-md scale-95' : 'border-[#F0F7F0] opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <ImageWithFallback src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                    <ImageWithFallback src={img} alt="Thumbnail" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
 
-              {/* Seller Info card */}
-              <div className="mt-5 p-5 bg-[#F5F1E8] rounded-2xl border border-[#4A7C59]/10">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-full flex items-center justify-center text-white shadow-sm">
-                      <User size={20} />
+              <div className="p-6 bg-[#F8FAF8] rounded-3xl border-2 border-[#F0F7F0]">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-linear-to-br from-[#4A7C59] to-[#7FB069] rounded-2xl flex items-center justify-center text-white shadow-lg border-2 border-white">
+                      <User size={24} />
                     </div>
                     <div>
-                      <p className="text-[#2C3E2E] font-semibold text-sm">{sellerDisplayName}</p>
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <Star size={12} className="text-[#E8C547] fill-[#E8C547]" />
-                        <span className="text-[#6B7C6E] text-xs">{rating} rating</span>
+                      <p className="text-[#2C3E2E] font-black text-base">{sellerDisplayName}</p>
+                      <div className="flex items-center gap-1.5">
+                        <Star size={14} className="text-[#E8C547] fill-[#E8C547]" />
+                        <span className="text-[#6B7C6E] text-xs font-bold">{rating} • 128 Reviews</span>
                       </div>
                     </div>
                   </div>
-                  <button className="px-3.5 py-1.5 border-2 border-[#4A7C59] text-[#4A7C59] rounded-lg text-xs font-semibold hover:bg-[#4A7C59] hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40">
-                    View Shop
-                  </button>
                 </div>
-
-                <div className="flex items-center gap-2 text-[#6B7C6E] text-sm mb-4">
-                  <MapPin size={14} className="text-[#9BAD9B]" />
-                  <span>{product.location}</span>
+                <div className="flex items-center gap-2.5 text-[#6B7C6E] font-bold text-sm mb-6 bg-white p-4 rounded-2xl border border-[#E8EDE8]">
+                  <MapPin size={18} className="text-[#4A7C59]" />
+                  <span>{product.location || 'Iligan City, Lanao del Norte'}</span>
                 </div>
-
-                {/* Chat with Seller */}
-                <button
-                  onClick={() => {
-                    if (!isLoggedIn) { onLoginPrompt(); return; }
-                    onChatSeller?.(product.seller_id);
-                  }}
-                  className="w-full px-4 py-3 bg-white border-2 border-[#4A7C59] text-[#4A7C59] rounded-xl hover:bg-[#4A7C59] hover:text-white transition-all duration-200 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40 group"
-                >
-                  <MessageCircle size={16} className="transition-transform group-hover:scale-110" />
-                  Chat with Seller
+                <button onClick={() => onChatSeller?.(product.seller_id)} className="w-full py-4 bg-[#4A7C59] text-white rounded-2xl hover:bg-[#7FB069] transition-all font-black text-sm shadow-lg shadow-[#4A7C59]/20 flex items-center justify-center gap-2 group">
+                  <MessageCircle size={20} className="group-hover:translate-x-1 transition-transform" />
+                  Message Seller
                 </button>
               </div>
             </div>
 
-            {/* ─ Right Column: Details + Purchase ─ */}
-            <div className="flex flex-col">
-              <div className="flex-1">
-                {/* Title + stats */}
-                <h1 className="text-[#2C3E2E] text-2xl font-extrabold leading-tight mb-3">
-                  {product.name}
-                </h1>
-                <div className="flex items-center gap-4 mb-5">
-                  <div className="flex items-center gap-1">
-                    <Star size={15} className="text-[#E8C547] fill-[#E8C547]" />
-                    <span className="text-[#2C3E2E] font-semibold text-sm">{rating}</span>
-                    <span className="text-[#9BAD9B] text-xs ml-0.5">(128 reviews)</span>
+            <div className="flex flex-col gap-8">
+              <div>
+                <h1 className="text-[#2C3E2E] text-4xl font-black leading-tight mb-4 tracking-tight">{product.name}</h1>
+                <div className="flex items-center gap-6 mb-8">
+                  <div className="flex items-center gap-2.5 bg-[#FDF8E6] px-4 py-2 rounded-xl border border-[#F4E094]">
+                    <Star size={18} className="text-[#E8C547] fill-[#E8C547]" />
+                    <span className="text-[#2C3E2E] font-black text-sm">{rating}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[#6B7C6E] text-sm">
-                    <TrendingUp size={14} />
-                    <span>{soldCount} sold</span>
+                  <div className="flex items-center gap-2.5 bg-[#F0F7F0] px-4 py-2 rounded-xl border border-[#D4E8D4]">
+                    <TrendingUp size={18} className="text-[#4A7C59]" />
+                    <span className="text-[#4A7C59] font-black text-sm">{soldCount} Sold</span>
                   </div>
                 </div>
 
-                {/* Price block */}
-                <div className="mb-6 p-4 bg-[#F0F7F0] rounded-2xl border border-[#4A7C59]/15">
-                  <p className="text-[#6B7C6E] text-xs font-semibold uppercase tracking-wider mb-1">Unit Price</p>
-                  <p className="text-[#4A7C59] text-3xl font-black tracking-tight">
-                    ₱{product.price.toFixed(2)}
-                  </p>
+                <div className="p-8 bg-[#F0F7F0] rounded-4xl border-2 border-[#D4E8D4] mb-8 relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-[#4A7C59]/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-150" />
+                  <p className="text-[#4A7C59] text-xs font-black uppercase tracking-[0.2em] mb-2">Price per unit</p>
+                  <p className="text-[#4A7C59] text-5xl font-black tracking-tighter">₱{product.price.toLocaleString()}</p>
                 </div>
 
-                {/* Description */}
-                <div className="mb-6">
-                  <p className="text-[#2C3E2E] font-semibold text-sm mb-2">Description</p>
-                  <p className="text-[#6B7C6E] text-sm leading-relaxed">
-                    {product.description || 'Fresh, high-quality product sourced directly from trusted local farmers in the community. Grown with care for your health and the environment.'}
-                  </p>
-                </div>
-
-                {/* Feature chips */}
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                  <div className="flex items-center gap-3 p-3 bg-[#F0F7F0] rounded-xl border border-[#4A7C59]/10">
-                    <div className="w-9 h-9 bg-[#4A7C59]/10 rounded-lg flex items-center justify-center shrink-0">
-                      <Package size={16} className="text-[#4A7C59]" />
-                    </div>
-                    <div>
-                      <p className="text-[#2C3E2E] text-xs font-semibold">
-                        {maxStock > 0 ? 'In Stock' : 'Out of Stock'}
-                      </p>
-                      <p className="text-[#9BAD9B] text-[11px]">{maxStock} available</p>
-                    </div>
+                <div className="space-y-6 mb-8">
+                  <div className="bg-white p-6 rounded-2xl border-2 border-[#F0F7F0]">
+                    <p className="text-[#2C3E2E] font-black text-sm mb-3">Product Description</p>
+                    <p className="text-[#6B7C6E] text-sm leading-relaxed font-medium">
+                      {product.description || 'Grown with organic practices in the fertile lands of Lanao del Norte. Freshly harvested and delivered to ensure maximum nutrient density and flavor.'}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-3 p-3 bg-[#F0F7F0] rounded-xl border border-[#4A7C59]/10">
-                    <div className="w-9 h-9 bg-[#4A7C59]/10 rounded-lg flex items-center justify-center shrink-0">
-                      <Shield size={16} className="text-[#4A7C59]" />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-white rounded-2xl border-2 border-[#F0F7F0] flex items-center gap-3">
+                      <Package className="text-[#4A7C59]" size={20} />
+                      <div>
+                        <p className="text-[#2C3E2E] text-xs font-black uppercase tracking-wider">Availability</p>
+                        <p className="text-[#6B7C6E] text-sm font-bold">{maxStock} in stock</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[#2C3E2E] text-xs font-semibold">Verified</p>
-                      <p className="text-[#9BAD9B] text-[11px]">Trusted seller</p>
+                    <div className="p-4 bg-white rounded-2xl border-2 border-[#F0F7F0] flex items-center gap-3">
+                      <Shield className="text-[#4A7C59]" size={20} />
+                      <div>
+                        <p className="text-[#2C3E2E] text-xs font-black uppercase tracking-wider">Quality</p>
+                        <p className="text-[#6B7C6E] text-sm font-bold">A+ Grade</p>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Quantity Selector */}
-                <div className="mb-6">
-                  <p className="text-[#2C3E2E] text-sm font-semibold mb-3">Quantity</p>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => handleQuantityChange(-1)}
-                      disabled={quantity <= 1}
-                      aria-label="Decrease quantity"
-                      className="w-10 h-10 border-2 border-[#D4E8D4] rounded-xl flex items-center justify-center hover:border-[#4A7C59] hover:bg-[#F0F7F0] disabled:opacity-40 disabled:cursor-not-allowed transition-all focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30"
-                    >
-                      <Minus size={16} className="text-[#4A7C59]" />
-                    </button>
-                    <input
-                      type="number"
-                      value={quantity}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value);
-                        if (!isNaN(val) && val >= 1 && val <= maxStock) setQuantity(val);
-                      }}
-                      aria-label="Quantity"
-                      className="w-20 px-3 py-2 border-2 border-[#D4E8D4] rounded-xl text-center text-[#2C3E2E] font-bold focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30 focus:border-[#4A7C59] transition-all"
-                    />
-                    <button
-                      onClick={() => handleQuantityChange(1)}
-                      disabled={quantity >= maxStock}
-                      aria-label="Increase quantity"
-                      className="w-10 h-10 border-2 border-[#D4E8D4] rounded-xl flex items-center justify-center hover:border-[#4A7C59] hover:bg-[#F0F7F0] disabled:opacity-40 disabled:cursor-not-allowed transition-all focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30"
-                    >
-                      <Plus size={16} className="text-[#4A7C59]" />
-                    </button>
-                    <span className="text-[#9BAD9B] text-xs ml-1">{maxStock} max</span>
-                  </div>
-                </div>
-
-                {/* Payment Method */}
-                <div className="mb-6">
-                  <p className="text-[#2C3E2E] text-sm font-semibold mb-3">Payment Method</p>
-                  <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Payment method">
-                    {(['gcash', 'meetup'] as const).map(method => (
-                      <button
-                        key={method}
-                        role="radio"
-                        aria-checked={paymentMethod === method}
-                        onClick={() => setPaymentMethod(method)}
-                        className={`p-4 border-2 rounded-xl text-left transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30 ${
-                          paymentMethod === method
-                            ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-sm'
-                            : 'border-[#D4E8D4] hover:border-[#7FB069]/60'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-[#2C3E2E] text-sm font-semibold">
-                            {method === 'gcash' ? 'GCash' : 'Meet Up'}
-                          </span>
-                          <div className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center transition-all ${
-                            paymentMethod === method ? 'border-[#4A7C59] bg-[#4A7C59]' : 'border-[#D4E8D4]'
-                          }`}>
-                            {paymentMethod === method && <div className="w-2 h-2 bg-white rounded-full" />}
-                          </div>
-                        </div>
-                        <p className="text-[#9BAD9B] text-xs">
-                          {method === 'gcash' ? 'Online payment with delivery' : 'Cash on pickup at campus'}
-                        </p>
+                <div className="space-y-6">
+                  <div>
+                    <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider mb-4">Select Quantity</p>
+                    <div className="flex items-center gap-6 bg-white p-2 rounded-2xl border-2 border-[#F0F7F0] w-fit">
+                      <button onClick={() => handleQuantityChange(-1)} disabled={quantity <= 1} className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 font-black text-xl">
+                        <Minus size={18} />
                       </button>
-                    ))}
+                      <span className="text-[#2C3E2E] text-2xl font-black w-12 text-center">{quantity}</span>
+                      <button onClick={() => handleQuantityChange(1)} disabled={quantity >= maxStock} className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 font-black text-xl">
+                        <Plus size={18} />
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Delivery Address — only for GCash */}
-                {paymentMethod === 'gcash' && (
-                  <div className="mb-6">
-                    <p className="text-[#2C3E2E] text-sm font-semibold mb-3">Delivery Address</p>
+                  <div>
+                    <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider mb-4">Payment Method</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      {(['gcash', 'cod'] as const).map(method => (
+                        <button key={method} onClick={() => setPaymentMethod(method)} className={`p-5 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${paymentMethod === method ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' : 'border-[#F0F7F0] hover:border-[#4A7C59]/30 bg-white'}`}>
+                          <div className={`absolute top-0 right-0 w-8 h-8 flex items-center justify-center transition-all ${paymentMethod === method ? 'bg-[#4A7C59] text-white translate-x-0 translate-y-0' : 'translate-x-full -translate-y-full'}`}>
+                            <CheckCircle size={14} />
+                          </div>
+                          <p className="text-[#2C3E2E] font-black text-sm mb-1">{method === 'gcash' ? 'GCash' : 'Cash on Delivery'}</p>
+                          <p className="text-[#6B7C6E] text-[10px] font-bold uppercase tracking-widest">{method === 'gcash' ? 'Fast & Secure' : 'Pay at Door'}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider mb-4">Delivery Address</p>
                     {savedAddresses.length > 0 ? (
-                      <select
-                        value={selectedAddress}
-                        onChange={(e) => setSelectedAddress(e.target.value)}
-                        aria-label="Select delivery address"
-                        className="w-full px-4 py-3 border-2 border-[#D4E8D4] rounded-xl text-[#2C3E2E] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30 focus:border-[#4A7C59] transition-all"
-                      >
+                      <select value={selectedAddressId} onChange={(e) => setSelectedAddressId(e.target.value)} className="w-full p-4 bg-white border-2 border-[#F0F7F0] rounded-2xl text-[#2C3E2E] font-bold focus:border-[#4A7C59] outline-none transition-all shadow-sm">
                         {savedAddresses.map(addr => (
-                          <option key={addr.id} value={addr.id}>
-                            {addr.fullAddress}{addr.isDefault ? ' (Default)' : ''}
-                          </option>
+                          <option key={addr.id} value={addr.id}>{addr.full_address}</option>
                         ))}
                       </select>
                     ) : (
-                      <div className="p-4 bg-[#FFF9E6] border border-[#F4E094] rounded-xl">
-                        <p className="text-[#6B7C6E] text-sm">
-                          No saved addresses. Please add one in your profile settings.
-                        </p>
+                      <div className="p-5 bg-red-50 border-2 border-red-100 rounded-2xl flex items-center gap-3">
+                        <MapPin className="text-red-500" size={20} />
+                        <p className="text-red-700 text-sm font-bold">Please add a shipping address in your profile to checkout.</p>
                       </div>
                     )}
                   </div>
-                )}
-
-                {paymentMethod === 'meetup' && (
-                  <div className="mb-6 p-4 bg-[#F0F7F0] border border-[#4A7C59]/15 rounded-xl">
-                    <p className="text-[#4A7C59] text-sm font-semibold mb-1 flex items-center gap-1.5">
-                      <MapPin size={13} /> Meet Up Location
-                    </p>
-                    <p className="text-[#2C3E2E] text-sm">{product.location}</p>
-                    <p className="text-[#9BAD9B] text-xs mt-2">
-                      Seller will coordinate meet-up details after order confirmation.
-                    </p>
-                  </div>
-                )}
+                </div>
               </div>
 
-              {/* ─ Action Strip ─ */}
-              <div className="border-t border-[#E8EDE8] pt-5 mt-4">
-                {/* Total */}
-                <div className="flex items-center justify-between mb-4 px-4 py-3 bg-[#F5F1E8] rounded-xl border border-[#4A7C59]/10">
-                  <span className="text-[#6B7C6E] text-sm font-medium">Total Amount</span>
-                  <span className="text-[#4A7C59] text-xl font-black tracking-tight">
-                    ₱{totalPrice.toFixed(2)}
-                  </span>
+              <div className="mt-8 pt-8 border-t-2 border-[#F0F7F0]">
+                <div className="flex items-center justify-between mb-8">
+                  <p className="text-[#6B7C6E] font-black uppercase tracking-widest text-xs">Final Amount</p>
+                  <p className="text-[#4A7C59] text-4xl font-black tracking-tighter">₱{totalPrice.toLocaleString()}</p>
                 </div>
 
-                <div className="flex gap-3">
-                  {/* Add to Cart */}
-                  <button
-                    onClick={handleAddToCart}
-                    disabled={isSubmitting || maxStock === 0}
-                    aria-label="Add to cart"
-                    className="flex-1 px-5 py-3.5 bg-white border-2 border-[#4A7C59] text-[#4A7C59] rounded-xl hover:bg-[#F0F7F0] transition-all duration-200 flex items-center justify-center gap-2 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30"
-                  >
-                    {cartAdded
-                      ? <CheckCircle size={18} className="cart-success text-[#4A7C59]" />
-                      : <ShoppingCart size={18} />
-                    }
+                <div className="flex gap-4">
+                  <button onClick={handleAddToCart} disabled={isSubmitting || maxStock === 0} className="flex-1 py-5 bg-white border-4 border-[#4A7C59] text-[#4A7C59] rounded-2xl hover:bg-[#F0F7F0] transition-all font-black text-sm flex items-center justify-center gap-3">
+                    {cartAdded ? <CheckCircle size={24} className="animate-bounce" /> : <ShoppingCart size={24} />}
                     {cartAdded ? 'Added!' : 'Add to Cart'}
                   </button>
-
-                  {/* Buy Now */}
-                  <button
-                    onClick={handleBuyNow}
-                    disabled={isSubmitting || maxStock === 0}
-                    aria-label="Buy now"
-                    className="flex-1 px-5 py-3.5 bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed disabled:-translate-y-0 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
-                  >
-                    {isSubmitting
-                      ? <Loader2 size={18} className="animate-spin" />
-                      : <Zap size={18} />
-                    }
-                    {isSubmitting ? 'Placing Order…' : maxStock === 0 ? 'Out of Stock' : 'Buy Now'}
+                  <button onClick={handleBuyNow} disabled={isSubmitting || maxStock === 0 || !selectedAddressId} className="flex-2 py-5 bg-[#4A7C59] text-white rounded-2xl hover:bg-[#7FB069] hover:shadow-2xl hover:shadow-[#4A7C59]/30 transition-all font-black text-sm flex items-center justify-center gap-3 disabled:opacity-50">
+                    {isSubmitting ? <Loader2 size={24} className="animate-spin" /> : <Zap size={24} />}
+                    {isSubmitting ? 'Processing...' : 'Buy Now'}
                   </button>
                 </div>
               </div>
@@ -497,7 +322,6 @@ export function ProductDetailsModal({
         </div>
       </div>
 
-      {/* Nested confirmation modal */}
       {showBuyConfirm && (
         <BuyNowConfirmModal
           onClose={() => setShowBuyConfirm(false)}
@@ -505,7 +329,7 @@ export function ProductDetailsModal({
           product={product}
           quantity={quantity}
           paymentMethod={paymentMethod}
-          deliveryAddress={paymentMethod === 'gcash' ? selectedAddress : 'Meet Up at Campus'}
+          deliveryAddress={savedAddresses.find(a => a.id === selectedAddressId)?.full_address || ''}
           totalAmount={totalPrice}
         />
       )}

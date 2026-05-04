@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
 import { Home, Package, MessageCircle, CreditCard, Settings, LogOut, Search as SearchIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
+import { supabase } from '../utils/supabase';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
+import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { DashboardView } from './DashboardView';
 import { MyProductListingsView } from './MyProductListingsView';
 import { MessagesView } from './MessagesView';
@@ -18,10 +21,31 @@ import { NotificationDropdown } from './NotificationDropdown';
 
 export function SellerDashboard() {
   const navigate = useNavigate();
-  const { userEmail, logout, buyerFirstName, buyerFullName } = useAuth();
+  const { userId, userEmail, logout, buyerFirstName, buyerFullName } = useAuth();
   const { products, purchases, addProduct, editProduct, deleteProduct, updatePurchaseStatus } = useProducts();
-  
+  const { t } = useTranslation();
+  const [reviews, setReviews] = useState<any[]>([]);
+
+  // Only show this seller's own products
+  const sellerProducts = products.filter(p => p.seller_id === userId);
+
   const location = useLocation();
+
+  useEffect(() => {
+    if (!userId) return;
+    supabase
+      .from('reviews')
+      .select(`
+        id, rating, comment, created_at,
+        buyer:users!reviews_buyer_id_fkey ( name ),
+        products ( name )
+      `)
+      .eq('seller_id', userId)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data) setReviews(data);
+      });
+  }, [userId]);
 
   const [showMyListings, setShowMyListings] = useState(false);
   const [showProPayment, setShowProPayment] = useState(false);
@@ -59,11 +83,11 @@ export function SellerDashboard() {
   }
 
   const navItems = [
-    { id: 'dashboard',   label: 'Dashboard',           icon: Home, path: '/seller' },
-    { id: 'my-products', label: 'My Product Listings',  icon: Package, path: '/seller/products' },
-    { id: 'messages',    label: 'Messages',             icon: MessageCircle, path: '/seller/messages' },
-    { id: 'transactions',label: 'Transactions',         icon: CreditCard, path: '/seller/transactions' },
-    { id: 'settings',    label: 'Settings',             icon: Settings, path: '/seller/settings' },
+    { id: 'dashboard',   label: t('nav.dashboard'),          icon: Home, path: '/seller' },
+    { id: 'my-products', label: t('nav.myProductListings'),  icon: Package, path: '/seller/products' },
+    { id: 'messages',    label: t('nav.messages'),           icon: MessageCircle, path: '/seller/messages' },
+    { id: 'transactions',label: t('nav.transactions'),       icon: CreditCard, path: '/seller/transactions' },
+    { id: 'settings',    label: t('nav.settings'),           icon: Settings, path: '/seller/settings' },
   ];
 
   return (
@@ -127,7 +151,7 @@ export function SellerDashboard() {
               <p className="text-[#2C3E2E] text-xs font-bold whitespace-nowrap overflow-hidden text-ellipsis mb-0.5">
                 {buyerFirstName || buyerFullName || userEmail.split('@')[0]}
               </p>
-              <p className="text-[#4A7C59] text-[10px] font-medium">Seller</p>
+              <p className="text-[#4A7C59] text-[10px] font-medium">{t('nav.seller')}</p>
             </div>
           </button>
           
@@ -136,7 +160,7 @@ export function SellerDashboard() {
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl border-none cursor-pointer w-full bg-transparent text-[#9BAD9B] text-[13px] font-medium hover:bg-red-50 hover:text-red-600 transition-colors group"
           >
             <LogOut size={16} className="shrink-0 group-hover:text-red-500 transition-colors" />
-            <span>Sign Out</span>
+            <span>{t('nav.signOut')}</span>
           </button>
         </div>
       </aside>
@@ -147,13 +171,14 @@ export function SellerDashboard() {
         <header className="bg-white/80 backdrop-blur-md border-b border-[#E8EDE8] px-8 py-5 flex items-center justify-between gap-4 sticky top-0 z-10">
           <div>
             <h1 className="text-[#2C3E2E] text-xl font-bold m-0 leading-tight">
-              Hello, {buyerFirstName || buyerFullName || userEmail.split('@')[0]}
+              {t('header.hello', { name: buyerFirstName || buyerFullName || userEmail.split('@')[0] })}
             </h1>
             <p className="text-[#6B7C6E] text-[13px] mt-1 font-normal">
-              Welcome to Agrikultivate — manage your products!
+              {t('header.sellerSubtitle')}
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <div className="relative group">
               <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors pointer-events-none" />
               <input
@@ -169,11 +194,12 @@ export function SellerDashboard() {
         {/* Content Area */}
         <div className="p-8 flex-1 w-full mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
           <Routes>
-            <Route path="" element={<DashboardView products={products} purchases={purchases} userEmail={userEmail} />} />
+            <Route path="" element={<DashboardView products={sellerProducts} purchases={purchases} userEmail={userEmail} reviews={reviews} />} />
             <Route path="products" element={
               <MyProductListingsView
-                products={products}
+                products={sellerProducts}
                 userEmail={userEmail}
+                userId={userId}
                 onAddProduct={addProduct}
                 onEditProduct={editProduct}
                 onDeleteProduct={deleteProduct}

@@ -5,7 +5,6 @@ interface Product {
   id: string;
   name: string;
   seller: string;
-  location: string;
   price: number;
   category: string;
   image: string;
@@ -21,7 +20,6 @@ interface EditProductModalProps {
     category: string;
     price: number;
     stock: number;
-    location: string;
     description?: string;
     image: string;
   }) => void;
@@ -33,7 +31,6 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
     category: product.category,
     price: product.price.toString(),
     stock: (product.stock ?? 0).toString(),
-    location: product.location,
     description: '',
     image: product.image
   });
@@ -79,9 +76,6 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
     if (!formData.stock || parseInt(formData.stock) < 0) {
       newErrors.stock = 'Please enter a valid stock quantity';
     }
-    if (!formData.location) {
-      newErrors.location = 'Please select a pickup location';
-    }
     if (!formData.image) {
       newErrors.image = 'Please upload a product image';
     }
@@ -100,7 +94,6 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
         category: formData.category,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock),
-        location: formData.location,
         description: formData.description,
         image: formData.image
       });
@@ -199,8 +192,8 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
             )}
           </div>
 
-          {/* Category and Location Row */}
-          <div className="grid grid-cols-2 gap-6">
+          {/* Category */}
+          <div>
             {/* Category */}
             <div>
               <label className="block text-[#2C3E2E] font-medium mb-2">
@@ -218,23 +211,6 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
               </select>
               {errors.category && (
                 <p className="text-red-500 text-sm mt-1">{errors.category}</p>
-              )}
-            </div>
-
-            {/* Pickup Location */}
-            <div>
-              <label className="block text-[#2C3E2E] font-medium mb-2">
-                Pickup Location <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                placeholder="e.g., Main Building, MSU-IIT"
-                className={`w-full px-4 py-3 border ${errors.location ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4A7C59] focus:border-transparent`}
-              />
-              {errors.location && (
-                <p className="text-red-500 text-sm mt-1">{errors.location}</p>
               )}
             </div>
           </div>

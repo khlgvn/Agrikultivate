@@ -4,18 +4,28 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { useProducts, PurchaseStatus, Purchase } from '../context/ProductContext';
 import { OrderDetailsDrawer } from './OrderDetailsDrawer';
+import { RateSellerModal } from './RateSellerModal';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 interface MyPurchasesPageProps {
   onClose: () => void;
 }
 
 export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
-  const { purchases, completeOrder, cancelOrder, updatePurchaseStatus } = useProducts();
+  const { purchases, completeOrder, cancelOrder, updatePurchaseStatus, reviewedKeys } = useProducts();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'ALL' | PurchaseStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<{
+    orderId: string;
+    productId: string;
+    productName: string;
+    productImage: string;
+    sellerName: string;
+  } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const orderIdParam = searchParams.get('orderId');
 
@@ -45,22 +55,23 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
   };
 
   const tabs: Array<{ id: 'ALL' | PurchaseStatus; label: string; icon: React.ElementType }> = [
-    { id: 'ALL',       label: 'All Orders',       icon: Package },
-    { id: 'PENDING',   label: 'Pending',          icon: CreditCard },
-    { id: 'PAID',      label: 'Paid',             icon: CreditCard },
-    { id: 'TO_SHIP',   label: 'To Ship',          icon: Package },
-    { id: 'COMPLETED', label: 'Completed',        icon: CheckCircle },
-    { id: 'CANCELLED', label: 'Cancelled',        icon: XCircle },
+    { id: 'ALL',       label: t('orders.allOrders'),  icon: Package },
+    { id: 'PENDING',   label: t('orders.pending'),    icon: CreditCard },
+    { id: 'PAID',      label: t('orders.paid'),       icon: CreditCard },
+    { id: 'TO_SHIP',   label: t('orders.toShip'),     icon: Package },
+    { id: 'COMPLETED', label: t('orders.completed'),  icon: CheckCircle },
+    { id: 'CANCELLED', label: t('orders.cancelled'),  icon: XCircle },
   ];
 
   const adaptedPurchases = purchases.map(p => {
     const firstItem = p.order_items?.[0];
+    const displayAddress = p.address?.full_address || p.delivery_address || '—';
     return {
       id:              p.id,
       status:          p.status,
       total_amount:    p.total_amount,
       payment_method:  p.payment_method,
-      delivery_address:p.delivery_address,
+      delivery_address: displayAddress,
       created_at:      p.created_at,
       tracking_number: p.tracking_number,
       productName:     firstItem?.products?.name  ?? 'Unknown Product',
@@ -113,16 +124,16 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
       <div className="flex items-center justify-between mb-6 page-enter">
         <div>
           <h2 className="text-[#2C3E2E] text-xl font-extrabold mb-1 flex items-center gap-2 tracking-tight">
-            My Orders <Package className="text-[#4A7C59]" size={22} />
+            {t('orders.myOrders')} <Package className="text-[#4A7C59]" size={22} />
           </h2>
-          <p className="text-[#6B7C6E] text-sm">Track and manage your purchases</p>
+          <p className="text-[#6B7C6E] text-sm">{t('orders.trackPurchases')}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative group w-64">
             <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
             <input 
               type="text" 
-              placeholder="Search orders..." 
+              placeholder={t('orders.searchOrders')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-11 pr-4 py-2.5 bg-white border border-[#D4E8D4] rounded-xl text-sm text-[#2C3E2E] placeholder-[#9BAD9B] focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20 focus:border-[#4A7C59] transition-all shadow-sm" 
@@ -133,7 +144,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
               onClick={onClose} 
               className="px-4 py-2.5 bg-white border border-[#D4E8D4] text-[#6B7C6E] hover:bg-[#F0F7F0] hover:border-[#4A7C59]/40 hover:text-[#4A7C59] rounded-xl flex items-center gap-2 transition-colors font-medium text-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20"
             >
-              <X size={16} /> Close
+              <X size={16} /> {t('orders.close')}
             </button>
           )}
         </div>
@@ -142,10 +153,10 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
       {/* ── Stats ── */}
       <div className="grid grid-cols-4 gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
         {[
-          { label: 'Total Spent', value: `₱${stats.totalSpent.toFixed(2)}`, icon: CreditCard, color: 'text-[#4A7C59]' },
-          { label: 'Active Orders', value: stats.active, icon: Clock, color: 'text-[#E8C547]' },
-          { label: 'Completed', value: stats.completed, icon: CheckCircle, color: 'text-[#4A7C59]' },
-          { label: 'Cancelled', value: stats.cancelled, icon: XCircle, color: 'text-red-500' },
+          { label: t('orders.totalSpent'),   value: `₱${stats.totalSpent.toFixed(2)}`, icon: CreditCard, color: 'text-[#4A7C59]' },
+          { label: t('orders.activeOrders'), value: stats.active, icon: Clock, color: 'text-[#E8C547]' },
+          { label: t('orders.completed'),    value: stats.completed, icon: CheckCircle, color: 'text-[#4A7C59]' },
+          { label: t('orders.cancelled'),    value: stats.cancelled, icon: XCircle, color: 'text-red-500' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-white rounded-2xl p-5 border border-[#E8EDE8] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
             <div className="flex items-center justify-between mb-2">
@@ -191,15 +202,19 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
         {filteredPurchases.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-[#D4E8D4]">
             <Package size={40} className="text-[#9BAD9B] mx-auto mb-3" />
-            <h3 className="text-[#2C3E2E] font-bold mb-1">No orders found</h3>
+            <h3 className="text-[#2C3E2E] font-bold mb-1">{t('orders.noOrdersFound')}</h3>
             <p className="text-[#6B7C6E] text-sm">
-              {searchQuery ? 'Try adjusting your search terms' : 'Start shopping to see your orders here'}
+              {searchQuery ? t('orders.adjustSearch') : t('orders.startShopping')}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
               {filteredPurchases.map(purchase => {
                 const rawPurchase = rawPurchasesMap.get(purchase.id);
+                const firstItem = rawPurchase?.order_items?.[0];
+                const isReviewed = firstItem
+                  ? reviewedKeys.has(`${purchase.id}:${firstItem.product_id}`)
+                  : false;
                 return (
                   <div key={purchase.id} onClick={() => {
                     if (rawPurchase) {
@@ -211,10 +226,20 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
                       purchase={purchase}
                       statusLabel={STATUS_LABEL[purchase.status]}
                       isLoading={actionLoading === purchase.id}
+                      isReviewed={isReviewed}
                       onMarkAsReceived={(id: string) => handleAction(() => completeOrder(id), id)}
                       onCancelOrder={(id: string) => handleAction(() => cancelOrder(id), id)}
                       onContactSeller={(seller: string) => toast.info(`Opening chat with ${seller}`, { description: 'Coming soon' })}
-                      onLeaveReview={(name: string) => toast.info(`Leave a review for ${name}`, { description: 'Coming soon' })}
+                      onLeaveReview={() => {
+                        if (!firstItem) return;
+                        setReviewTarget({
+                          orderId: purchase.id,
+                          productId: firstItem.product_id,
+                          productName: purchase.productName,
+                          productImage: purchase.productImage,
+                          sellerName: purchase.sellerName,
+                        });
+                      }}
                       getStatusConfig={getStatusConfig}
                     />
                   </div>
@@ -246,11 +271,27 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
           isLoading={actionLoading === selectedOrder.id}
         />
       )}
+
+      {/* Review Modal */}
+      {reviewTarget && (
+        <RateSellerModal
+          sellerName={reviewTarget.sellerName}
+          orderDetails={{
+            id: reviewTarget.orderId,
+            productId: reviewTarget.productId,
+            productName: reviewTarget.productName,
+            productImage: reviewTarget.productImage,
+          }}
+          onClose={() => setReviewTarget(null)}
+          onSuccess={() => setReviewTarget(null)}
+        />
+      )}
     </>
   );
 }
 
-function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCancelOrder, onContactSeller, onLeaveReview, getStatusConfig }: any) {
+function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsReceived, onCancelOrder, onContactSeller, onLeaveReview, getStatusConfig }: any) {
+  const { t } = useTranslation();
   const cfg = getStatusConfig(purchase.status);
   const dateStr = new Date(purchase.created_at).toLocaleDateString('en-PH', {
     year: 'numeric', month: 'short', day: 'numeric',
@@ -261,7 +302,7 @@ function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCa
       {/* ─ Card Header ─ */}
       <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E8EDE8] bg-[#F8FAF8]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center shadow-sm">
+          <div className="w-8 h-8 bg-linear-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center shadow-sm">
             <span className="text-white text-xs font-bold">{purchase.sellerName.charAt(0)}</span>
           </div>
           <div>
@@ -280,7 +321,7 @@ function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCa
 
       {/* ─ Product Detail ─ */}
       <div className="flex gap-4 px-5 py-4">
-        <div className="w-20 h-20 bg-[#F0F5F0] rounded-xl overflow-hidden flex-shrink-0 border border-[#E8EDE8] group-hover:shadow-sm transition-shadow">
+        <div className="w-20 h-20 bg-[#F0F5F0] rounded-xl overflow-hidden shrink-0 border border-[#E8EDE8] group-hover:shadow-sm transition-shadow">
           <ImageWithFallback src={purchase.productImage} alt={purchase.productName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         </div>
         <div className="flex-1 min-w-0 flex flex-col justify-center">
@@ -294,10 +335,10 @@ function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCa
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 border-t border-b border-[#E8EDE8] bg-[#F8FBF8]">
         <div className="flex items-center gap-1.5 text-xs text-[#6B7C6E] font-medium">
           <CreditCard size={14} className="text-[#9BAD9B]" />
-          {purchase.payment_method === 'gcash' ? 'GCash' : 'Meet Up (COD)'}
+          {purchase.payment_method === 'gcash' ? 'GCash' : 'Cash on Delivery (COD)'}
         </div>
         <div className="flex items-center gap-1.5 text-xs text-[#6B7C6E] font-medium max-w-xs">
-          <MapPin size={14} className="text-[#9BAD9B] flex-shrink-0" />
+          <MapPin size={14} className="text-[#9BAD9B] shrink-0" />
           <span className="truncate">{purchase.delivery_address}</span>
         </div>
         {purchase.tracking_number && (
@@ -314,7 +355,7 @@ function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCa
           onClick={() => onContactSeller(purchase.sellerName)}
           className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#6B7C6E] bg-white border-2 border-[#D4E8D4] rounded-xl hover:bg-[#F0F7F0] hover:border-[#4A7C59]/40 hover:text-[#4A7C59] transition-all focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20"
         >
-          <MessageCircle size={14} /> Contact Seller
+          <MessageCircle size={14} /> {t('orders.contactSeller')}
         </button>
         
         {(purchase.status === 'PENDING' || purchase.status === 'PAID') && (
@@ -323,7 +364,7 @@ function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCa
             disabled={isLoading}
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-red-600 bg-red-50 border-2 border-red-100 rounded-xl hover:bg-red-100 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500/20"
           >
-            <XCircle size={14} /> Cancel Order
+            <XCircle size={14} /> {t('orders.cancelOrder')}
           </button>
         )}
         
@@ -331,20 +372,26 @@ function PurchaseCard({ purchase, statusLabel, isLoading, onMarkAsReceived, onCa
           <button
             onClick={() => onMarkAsReceived(purchase.id)}
             disabled={isLoading}
-            className="ml-auto flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-[#4A7C59] to-[#7FB069] rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
+            className="ml-auto flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-linear-to-r from-[#4A7C59] to-[#7FB069] rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
           >
             {isLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-            Order Received
+            {t('orders.orderReceived')}
           </button>
         )}
         
         {purchase.status === 'COMPLETED' && (
-          <button
-            onClick={() => onLeaveReview(purchase.productName)}
-            className="ml-auto flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-[#2C3E2E] bg-[#E8C547] rounded-xl hover:bg-[#F4D14E] hover:shadow-lg hover:shadow-[#E8C547]/30 hover:-translate-y-0.5 transition-all focus:outline-none focus:ring-2 focus:ring-[#E8C547]/50"
-          >
-            <Star size={14} className="fill-[#2C3E2E]" /> Leave Review
-          </button>
+          isReviewed ? (
+            <span className="ml-auto flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#4A7C59] bg-[#F0F7F0] border border-[#D4E8D4] rounded-xl">
+              <CheckCircle size={14} /> {t('orders.reviewed')}
+            </span>
+          ) : (
+            <button
+              onClick={(e) => { e.stopPropagation(); onLeaveReview(); }}
+              className="ml-auto flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-[#2C3E2E] bg-[#E8C547] rounded-xl hover:bg-[#F4D14E] hover:shadow-lg hover:shadow-[#E8C547]/30 hover:-translate-y-0.5 transition-all focus:outline-none focus:ring-2 focus:ring-[#E8C547]/50"
+            >
+              <Star size={14} className="fill-[#2C3E2E]" /> {t('orders.leaveReview')}
+            </button>
+          )
         )}
       </div>
     </div>

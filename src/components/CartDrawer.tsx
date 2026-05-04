@@ -1,119 +1,112 @@
-import { useState } from 'react';
-import { X, Trash2, ShoppingCart, Plus, Minus, CreditCard, MapPin, CheckCircle, Package } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Trash2, ShoppingCart, Plus, Minus, CreditCard, MapPin, CheckCircle, Package, Loader2 } from 'lucide-react';
 import { useProducts, CartItem } from '../context/ProductContext';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { useAuth } from '../context/AuthContext';
+import { supabase } from '../utils/supabase';
+import { toast } from 'sonner';
 
 interface CartDrawerProps {
   onClose: () => void;
-  savedAddresses?: Array<{ id: string; fullAddress: string; isDefault: boolean }>;
 }
 
-export function CartDrawer({ onClose, savedAddresses = [] }: CartDrawerProps) {
-  const { cart, removeFromCart, updateCartQuantity, clearCart, checkoutCart, isLoading } = useProducts();
+export function CartDrawer({ onClose }: CartDrawerProps) {
+  const { userId } = useAuth();
+  const { cart, removeFromCart, updateCartQuantity, clearCart, checkoutCart, isLoading: productsLoading } = useProducts();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'meetup'>('gcash');
-  const [selectedAddress, setSelectedAddress] = useState(
-    savedAddresses.find(addr => addr.isDefault)?.id || savedAddresses[0]?.id || ''
-  );
+  const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
 
   const totalAmount = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
+  useEffect(() => {
+    if (userId) {
+      supabase.from('addresses').select('*').eq('user_id', userId).then(({ data }) => {
+        if (data) {
+          setSavedAddresses(data);
+          const def = data.find(a => a.is_default) || data[0];
+          if (def) setSelectedAddressId(def.id);
+        }
+      });
+    }
+  }, [userId]);
+
   const handleCheckout = async () => {
-    if (paymentMethod === 'gcash' && !selectedAddress) {
-      alert('Please select an address for GCash delivery');
+    if (!selectedAddressId) {
+      toast.error('Please add a delivery address in your profile');
       return;
     }
-    const deliveryAddress = paymentMethod === 'gcash'
-      ? savedAddresses.find(addr => addr.id === selectedAddress)?.fullAddress || selectedAddress
-      : 'Meet Up at Campus';
-
+    
     setIsCheckingOut(true);
-    await checkoutCart(paymentMethod, deliveryAddress);
+    await checkoutCart(paymentMethod, selectedAddressId);
     setIsCheckingOut(false);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex justify-end">
-      {/* Background click to close */}
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex justify-end">
       <div className="absolute inset-0" onClick={onClose} />
       
-      <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl relative animate-in slide-in-from-right duration-300">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center text-white">
-              <ShoppingCart size={18} />
+      <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl relative animate-in slide-in-from-right duration-500 rounded-l-4xl">
+        <div className="flex items-center justify-between p-8 border-b border-[#F0F7F0]">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-[#4A7C59] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-[#4A7C59]/20">
+              <ShoppingCart size={24} />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-[#2C3E2E]">Your Cart</h2>
-              <p className="text-sm text-[#6B7C6E]">{cart.length} item{cart.length !== 1 ? 's' : ''}</p>
+              <h2 className="text-2xl font-black text-[#2C3E2E]">My Cart</h2>
+              <p className="text-sm text-[#6B7C6E] font-bold uppercase tracking-wider">{cart.length} item{cart.length !== 1 ? 's' : ''}</p>
             </div>
           </div>
-          <button 
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 text-gray-500 transition-colors"
-          >
-            <X size={18} />
+          <button onClick={onClose} className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[#F8FBF8] text-[#9BAD9B] transition-colors">
+            <X size={24} />
           </button>
         </div>
 
-        {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-8 space-y-6 custom-scrollbar">
           {cart.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-              <div className="w-24 h-24 bg-[#F0F7F0] rounded-full flex items-center justify-center">
-                <ShoppingCart size={40} className="text-[#4A7C59]/50" />
+            <div className="flex flex-col items-center justify-center h-full text-center space-y-6">
+              <div className="w-32 h-32 bg-[#F8FBF8] rounded-[40px] flex items-center justify-center shadow-inner">
+                <ShoppingCart size={56} className="text-[#4A7C59]/20" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#2C3E2E]">Your cart is empty</h3>
-                <p className="text-sm text-[#6B7C6E] mt-1">Looks like you haven't added any products yet.</p>
+                <h3 className="text-2xl font-black text-[#2C3E2E]">Empty Cart</h3>
+                <p className="text-[#6B7C6E] font-medium mt-2 max-w-50 mx-auto">Fill your basket with fresh local harvests!</p>
               </div>
-              <button 
-                onClick={onClose}
-                className="mt-4 px-6 py-3 bg-[#4A7C59] text-white rounded-xl font-bold hover:bg-[#3d664a] transition-colors"
-              >
-                Start Shopping
+              <button onClick={onClose} className="px-8 py-4 bg-[#4A7C59] text-white rounded-2xl font-black text-sm hover:bg-[#7FB069] transition-all shadow-lg shadow-[#4A7C59]/20">
+                Browse Market
               </button>
             </div>
           ) : (
             <div className="space-y-4">
               {cart.map(item => (
-                <div key={item.id} className="flex gap-4 bg-white border border-gray-100 p-4 rounded-2xl shadow-sm">
-                  <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden shrink-0">
-                    <ImageWithFallback src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
+                <div key={item.id} className="flex gap-4 bg-white border-2 border-[#F0F7F0] p-4 rounded-3xl hover:border-[#4A7C59]/30 transition-all group">
+                  <div className="w-24 h-24 bg-[#F8FBF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0]">
+                    <ImageWithFallback src={item.product.image} alt={item.product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                   </div>
-                  <div className="flex-1 flex flex-col justify-between">
+                  <div className="flex-1 flex flex-col justify-between py-1">
                     <div>
-                      <div className="flex justify-between items-start mb-1">
-                        <h4 className="font-bold text-[#2C3E2E] line-clamp-1 flex-1 pr-2">{item.product.name}</h4>
-                        <button 
-                          onClick={() => removeFromCart(item.id)}
-                          className="text-gray-400 hover:text-red-500 transition-colors"
-                        >
+                      <div className="flex justify-between items-start">
+                        <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 flex-1 pr-2 tracking-tight">{item.product.name}</h4>
+                        <button onClick={() => removeFromCart(item.id)} className="text-[#9BAD9B] hover:text-red-500 transition-colors p-1">
                           <Trash2 size={16} />
                         </button>
                       </div>
-                      <p className="text-xs text-[#6B7C6E] mb-2">{item.product.seller}</p>
+                      <p className="text-xs font-bold text-[#4A7C59] uppercase tracking-widest mt-1">₱{item.product.price.toLocaleString()}</p>
                     </div>
                     
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))}
-                          className="w-7 h-7 rounded border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-gray-600"
-                        >
+                      <div className="flex items-center gap-3 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
+                        <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B] font-bold">
                           <Minus size={14} />
                         </button>
-                        <span className="text-sm font-bold w-4 text-center">{item.quantity}</span>
-                        <button 
-                          onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
-                          className="w-7 h-7 rounded border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-gray-600"
-                        >
+                        <span className="text-sm font-black text-[#2C3E2E] min-w-5 text-center">{item.quantity}</span>
+                        <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B] font-bold">
                           <Plus size={14} />
                         </button>
                       </div>
-                      <span className="font-black text-[#4A7C59]">₱{(item.product.price * item.quantity).toFixed(2)}</span>
+                      <span className="font-black text-[#2C3E2E] text-base">₱{(item.product.price * item.quantity).toLocaleString()}</span>
                     </div>
                   </div>
                 </div>
@@ -122,73 +115,50 @@ export function CartDrawer({ onClose, savedAddresses = [] }: CartDrawerProps) {
           )}
         </div>
 
-        {/* Checkout Section */}
         {cart.length > 0 && (
-          <div className="border-t border-gray-100 p-6 bg-gray-50">
-            {/* Payment Method */}
-            <div className="mb-4">
-              <p className="text-sm font-bold text-[#2C3E2E] mb-2">Payment Method</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => setPaymentMethod('gcash')}
-                  className={`flex items-center gap-2 p-3 rounded-xl border-2 text-left text-sm transition-all ${
-                    paymentMethod === 'gcash' ? 'border-[#4A7C59] bg-[#F0F7F0] text-[#4A7C59]' : 'border-gray-200 text-gray-600 bg-white hover:border-[#4A7C59]/40'
-                  }`}
-                >
-                  <CreditCard size={16} />
-                  <span className="font-semibold">GCash</span>
-                </button>
-                <button
-                  onClick={() => setPaymentMethod('meetup')}
-                  className={`flex items-center gap-2 p-3 rounded-xl border-2 text-left text-sm transition-all ${
-                    paymentMethod === 'meetup' ? 'border-[#4A7C59] bg-[#F0F7F0] text-[#4A7C59]' : 'border-gray-200 text-gray-600 bg-white hover:border-[#4A7C59]/40'
-                  }`}
-                >
-                  <MapPin size={16} />
-                  <span className="font-semibold">Meet Up</span>
-                </button>
+          <div className="p-8 bg-[#F8FAF8] border-t border-[#F0F7F0] rounded-tl-[40px]">
+            <div className="mb-8 space-y-6">
+              <div>
+                <p className="text-xs font-black text-[#2C3E2E] uppercase tracking-widest mb-4">Payment Method</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {(['gcash', 'cod'] as const).map(method => (
+                    <button key={method} onClick={() => setPaymentMethod(method)} className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden ${paymentMethod === method ? 'border-[#4A7C59] bg-white shadow-md' : 'border-[#F0F7F0] bg-white opacity-60 hover:opacity-100'}`}>
+                      <p className="text-[#2C3E2E] font-black text-sm">{method === 'gcash' ? 'GCash' : 'Cash on Delivery'}</p>
+                      <div className={`w-2 h-2 rounded-full mt-2 ${paymentMethod === method ? 'bg-[#4A7C59]' : 'bg-[#D4E8D4]'}`} />
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Address Selection for GCash */}
-            {paymentMethod === 'gcash' && (
-              <div className="mb-6">
-                <p className="text-sm font-bold text-[#2C3E2E] mb-2">Delivery Address</p>
+              <div>
+                <p className="text-xs font-black text-[#2C3E2E] uppercase tracking-widest mb-4">Delivery Address</p>
                 {savedAddresses.length > 0 ? (
-                  <select
-                    value={selectedAddress}
-                    onChange={(e) => setSelectedAddress(e.target.value)}
-                    className="w-full p-3 rounded-xl border-2 border-gray-200 text-sm bg-white focus:outline-none focus:border-[#4A7C59] focus:ring-1 focus:ring-[#4A7C59]"
-                  >
+                  <select value={selectedAddressId} onChange={(e) => setSelectedAddressId(e.target.value)} className="w-full p-4 bg-white border-2 border-[#F0F7F0] rounded-2xl text-sm font-bold text-[#2C3E2E] outline-none focus:border-[#4A7C59] transition-all shadow-sm">
                     {savedAddresses.map(addr => (
-                      <option key={addr.id} value={addr.id}>{addr.fullAddress}</option>
+                      <option key={addr.id} value={addr.id}>{addr.full_address}</option>
                     ))}
                   </select>
                 ) : (
-                  <p className="text-xs text-orange-600 bg-orange-50 p-2 rounded-lg border border-orange-100">No saved addresses. Add one in Profile.</p>
+                  <div className="p-4 bg-red-50 border-2 border-red-100 rounded-2xl">
+                    <p className="text-red-600 text-[10px] font-black uppercase tracking-wider">No address found</p>
+                    <p className="text-red-800 text-xs font-bold mt-1">Please add one in settings.</p>
+                  </div>
                 )}
               </div>
-            )}
+            </div>
 
-            {/* Total & Action */}
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-gray-500 font-medium">Total Amount</span>
-              <span className="text-2xl font-black text-[#2C3E2E]">₱{totalAmount.toFixed(2)}</span>
+            <div className="flex items-center justify-between mb-8">
+              <span className="text-[#6B7C6E] font-black uppercase tracking-widest text-xs">Total Amount</span>
+              <span className="text-3xl font-black text-[#4A7C59] tracking-tighter">₱{totalAmount.toLocaleString()}</span>
             </div>
 
             <button 
               onClick={handleCheckout}
-              disabled={isCheckingOut || isLoading}
-              className="w-full py-4 bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white rounded-xl font-bold text-lg hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              disabled={isCheckingOut || productsLoading || !selectedAddressId}
+              className="w-full py-5 bg-[#4A7C59] text-white rounded-3xl font-black text-lg hover:bg-[#7FB069] hover:shadow-2xl hover:shadow-[#4A7C59]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-3 group"
             >
-              {isCheckingOut ? (
-                <>Processing...</>
-              ) : (
-                <>
-                  <CheckCircle size={20} />
-                  Checkout
-                </>
-              )}
+              {isCheckingOut ? <Loader2 size={24} className="animate-spin" /> : <CheckCircle size={24} className="group-hover:scale-110 transition-transform" />}
+              {isCheckingOut ? 'Processing...' : 'Place Order'}
             </button>
           </div>
         )}

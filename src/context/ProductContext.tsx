@@ -10,7 +10,6 @@ export interface Product {
   seller_id: string;
   name: string;
   description?: string;
-  location: string;
   price: number;
   category: string;
   image: string;
@@ -18,7 +17,11 @@ export interface Product {
   reserved_stock: number;
   is_active: boolean;
   seller_name?: string;
-  seller?: string; // UI alias for seller_name
+  seller?: string;
+  // Location info from seller's default address
+  city?: string;
+  province?: string;
+  location?: string; // Derived or fallback
 }
 
 export interface OrderItem {
@@ -26,7 +29,7 @@ export interface OrderItem {
   order_id: string;
   product_id: string;
   quantity: number;
-  unit_price: number; // immutable snapshot
+  unit_price: number;
   product?: Product;
 }
 
@@ -35,7 +38,16 @@ export interface Purchase {
   buyer_id: string;
   total_amount: number;
   payment_method: string;
-  delivery_address: string;
+  address_id?: string | null;
+  delivery_address?: string | null;
+  address?: {
+    full_address: string;
+    city?: string | null;
+    province?: string | null;
+    barangay?: string | null;
+    street?: string | null;
+    zip_code?: string | null;
+  } | null;
   status: PurchaseStatus;
   tracking_number: string | null;
   created_at: string;
@@ -54,14 +66,15 @@ interface ProductContextType {
   purchases: Purchase[];
   cart: CartItem[];
   isLoading: boolean;
+  reviewedKeys: Set<string>;
   addToCart: (product: Product, quantity: number) => Promise<void>;
   removeFromCart: (cartItemId: string) => Promise<void>;
   updateCartQuantity: (cartItemId: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
-  checkoutCart: (paymentMethod: string, deliveryAddress: string) => Promise<void>;
+  checkoutCart: (paymentMethod: string, addressId?: string) => Promise<void>;
   addProduct: (product: any) => Promise<void>;
   editProduct: (editedProduct: any) => Promise<void>;
-  deleteProduct: (productId: string) => Promise<void>; // soft delete
+  deleteProduct: (productId: string) => Promise<void>;
   purchase: (purchaseDetails: any) => Promise<{ order_id: string; total: number; unit_price: number } | null>;
   confirmOrder: (orderId: string) => Promise<void>;
   shipOrder: (orderId: string) => Promise<void>;
@@ -69,6 +82,7 @@ interface ProductContextType {
   cancelOrder: (orderId: string) => Promise<void>;
   updatePurchaseStatus: (purchaseId: string, newStatus: PurchaseStatus) => Promise<void>;
   refreshProducts: () => Promise<void>;
+  submitReview: (orderId: string, productId: string, rating: number, comment: string) => Promise<void>;
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
@@ -79,22 +93,48 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [reviewedKeys, setReviewedKeys] = useState<Set<string>>(new Set());
 
   const refreshProducts = async () => {
     setIsLoading(true);
+    // Fetch products and join with seller's default address
     const { data, error } = await supabase
       .from('products')
-      .select('*, users!products_seller_id_fkey(name)')
+      .select(`
+        *,
+        users!products_seller_id_fkey(name)
+      `)
       .eq('is_active', true);
 
     if (error) {
       console.error('Error fetching products', error);
     } else {
-      const formatted = (data || []).map((p: any) => ({
-        ...p,
-        seller_name: p.users?.name || 'Unknown Seller',
-        seller: p.users?.name || 'Unknown Seller',
-      }));
+      const sellerIds = Array.from(new Set((data || []).map((p: any) => p.seller_id).filter(Boolean)));
+      let addressMap = new Map<string, { city?: string; province?: string }>();
+
+      if (sellerIds.length > 0) {
+        const { data: addrData } = await supabase
+          .from('addresses')
+          .select('user_id, city, province')
+          .in('user_id', sellerIds)
+          .eq('is_default', true);
+
+        (addrData || []).forEach((addr: any) => {
+          addressMap.set(addr.user_id, { city: addr.city, province: addr.province });
+        });
+      }
+
+      const formatted = (data || []).map((p: any) => {
+        const addr = addressMap.get(p.seller_id);
+        return {
+          ...p,
+          seller_name: p.users?.name || 'Unknown Seller',
+          seller: p.users?.name || 'Unknown Seller',
+          city: addr?.city || '',
+          province: addr?.province || '',
+          location: addr ? `${addr.city}, ${addr.province}` : 'No location'
+        };
+      });
       setProducts(formatted);
     }
     setIsLoading(false);
@@ -103,37 +143,44 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const fetchPurchases = async () => {
     if (!userId) return;
 
-    // Fetch orders with nested order_items + product data + buyer info
     const { data, error } = await supabase
       .from('orders')
       .select(`
         *,
+        address:addresses(full_address, city, province, barangay, street, zip_code),
         order_items (
           *,
-          products ( id, name, image, price, seller_id, location, category )
+          products ( id, name, image, price, seller_id, category )
         ),
         users!orders_buyer_id_fkey ( name, email )
       `)
+      .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
       .order('created_at', { ascending: false });
 
     if (!error && data) {
       setPurchases(data as Purchase[]);
-    } else if (error) {
-      console.error('Error fetching purchases', error);
+    }
+  };
+
+  const fetchReviewedKeys = async () => {
+    if (!userId) { setReviewedKeys(new Set()); return; }
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('order_id, product_id')
+      .eq('buyer_id', userId);
+    if (!error && data) {
+      setReviewedKeys(new Set(data.map((r: any) => `${r.order_id}:${r.product_id}`)));
     }
   };
 
   const fetchCart = async () => {
-    if (!userId) {
-      setCart([]);
-      return;
-    }
+    if (!userId) { setCart([]); return; }
     const { data, error } = await supabase
       .from('cart_items')
       .select(`
         id,
         quantity,
-        products ( id, name, image, price, seller_id, location, category )
+        products ( id, name, image, price, seller_id, category )
       `)
       .eq('buyer_id', userId);
 
@@ -143,8 +190,6 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         product: item.products,
         quantity: item.quantity
       })));
-    } else if (error) {
-      console.error('Error fetching cart', error);
     }
   };
 
@@ -153,57 +198,13 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     if (userId) {
       fetchPurchases();
       fetchCart();
+      fetchReviewedKeys();
     } else {
       setPurchases([]);
       setCart([]);
+      setReviewedKeys(new Set());
     }
   }, [userId, userType]);
-
-  // Real-time Order Data Sync
-  useEffect(() => {
-    if (!userId) return;
-
-    const channel = supabase.channel('realtime_orders')
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'orders' },
-        (payload: any) => {
-          const oldRecord = payload.old;
-          const newRecord = payload.new;
-          
-          if (newRecord.buyer_id === userId || newRecord.seller_id === userId) {
-            if (oldRecord.status !== newRecord.status) {
-              fetchPurchases();
-            }
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'order_items' },
-        () => {
-          fetchPurchases();
-        }
-      )
-      .subscribe();
-
-    const cartChannel = supabase.channel('realtime_cart')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'cart_items', filter: `buyer_id=eq.${userId}` },
-        () => {
-          fetchCart();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-      supabase.removeChannel(cartChannel);
-    };
-  }, [userId]);
-
-  // ─── Product CRUD ───────────────────────────────────────────
 
   const addProduct = async (product: any) => {
     if (!userId) return;
@@ -211,7 +212,6 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       seller_id:       userId,
       name:            product.name,
       description:     product.description || null,
-      location:        product.location,
       price:           product.price,
       category:        product.category,
       image:           product.image,
@@ -228,7 +228,6 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       .update({
         name:            editedProduct.name,
         description:     editedProduct.description || null,
-        location:        editedProduct.location,
         price:           editedProduct.price,
         category:        editedProduct.category,
         image:           editedProduct.image,
@@ -241,7 +240,6 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     refreshProducts();
   };
 
-  /** Soft delete — hides from storefront without breaking order history */
   const deleteProduct = async (productId: string) => {
     const { error } = await supabase
       .from('products')
@@ -253,20 +251,33 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     refreshProducts();
   };
 
-  // ─── Order Flow ─────────────────────────────────────────────
-
-  /** Step 1 — place order. Returns server-calculated totals. */
   const purchase = async (purchaseDetails: any) => {
     if (!userId) {
       toast.error('You must be logged in to purchase.');
       return null;
     }
 
+    let finalAddressId = purchaseDetails.addressId;
+    if (!finalAddressId) {
+      const { data: addr } = await supabase
+        .from('addresses')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('is_default', true)
+        .single();
+
+      if (addr?.id) finalAddressId = addr.id;
+      else {
+        toast.error('Please select or add a delivery address');
+        return null;
+      }
+    }
+
     const { data, error } = await supabase.rpc('create_order', {
       p_product_id:       purchaseDetails.product.id,
       p_quantity:         purchaseDetails.quantity,
-      p_payment_method:   purchaseDetails.paymentMethod,
-      p_delivery_address: purchaseDetails.deliveryAddress,
+      p_payment_method:   purchaseDetails.paymentMethod === 'cod' ? 'Cash on Delivery' : 'GCash',
+      p_address_id:       finalAddressId,
     });
 
     if (error) {
@@ -280,15 +291,13 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     return data as { order_id: string; total: number; unit_price: number };
   };
 
-  /** Step 2 — seller manually confirms payment received → PAID */
   const confirmOrder = async (orderId: string) => {
     const { error } = await supabase.rpc('confirm_order', { p_order_id: orderId });
     if (error) { toast.error(error.message || 'Failed to confirm order'); throw error; }
-    toast.success('Payment confirmed! Order marked as Paid.');
+    toast.success('Order confirmed!');
     fetchPurchases();
   };
 
-  /** Step 3 — seller marks as shipped → TO_SHIP */
   const shipOrder = async (orderId: string) => {
     const { error } = await supabase.rpc('ship_order', { p_order_id: orderId });
     if (error) { toast.error(error.message || 'Failed to mark as shipped'); throw error; }
@@ -296,7 +305,6 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     fetchPurchases();
   };
 
-  /** Step 4 — buyer confirms receipt → COMPLETED */
   const completeOrder = async (orderId: string) => {
     const { error } = await supabase.rpc('complete_order', { p_order_id: orderId });
     if (error) { toast.error(error.message || 'Failed to complete order'); throw error; }
@@ -304,34 +312,37 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     fetchPurchases();
   };
 
-  /** Cancel — works for PENDING or PAID; releases reserved inventory */
   const cancelOrder = async (orderId: string) => {
     const { error } = await supabase.rpc('cancel_order', { p_order_id: orderId });
     if (error) { toast.error(error.message || 'Failed to cancel order'); throw error; }
-    toast.success('Order cancelled. Stock released.');
+    toast.success('Order cancelled.');
     await refreshProducts();
     fetchPurchases();
   };
 
-  /** Generic status update (kept for compatibility) */
+  const submitReview = async (orderId: string, productId: string, rating: number, comment: string) => {
+    const { error } = await supabase.rpc('create_review', {
+      p_order_id:   orderId,
+      p_product_id: productId,
+      p_rating:     rating,
+      p_comment:    comment || null,
+    });
+    if (error) { toast.error(error.message || 'Failed to submit review'); throw error; }
+    toast.success('Review submitted!');
+    setReviewedKeys(prev => new Set([...prev, `${orderId}:${productId}`]));
+  };
+
   const updatePurchaseStatus = async (purchaseId: string, newStatus: PurchaseStatus) => {
-    // Route to the correct typed RPC where possible
     if (newStatus === 'PAID')      return confirmOrder(purchaseId);
     if (newStatus === 'TO_SHIP')   return shipOrder(purchaseId);
     if (newStatus === 'COMPLETED') return completeOrder(purchaseId);
     if (newStatus === 'CANCELLED') return cancelOrder(purchaseId);
 
-    // Fallback for any future statuses
-    const { error } = await supabase
-      .from('orders')
-      .update({ status: newStatus })
-      .eq('id', purchaseId);
+    const { error } = await supabase.from('orders').update({ status: newStatus }).eq('id', purchaseId);
     if (error) { toast.error('Failed to update order status'); throw error; }
     toast.success('Order status updated!');
     fetchPurchases();
   };
-
-  // ─── Cart Logic ─────────────────────────────────────────────
 
   const addToCart = async (product: Product, quantity: number) => {
     if (!userId) {
@@ -340,67 +351,52 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     }
     const existing = cart.find(item => item.product.id === product.id);
     if (existing) {
-      setCart(prev => prev.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + quantity } : item));
-      const { error } = await supabase.from('cart_items')
-        .update({ quantity: existing.quantity + quantity })
-        .eq('id', existing.id);
-      if (error) {
-        toast.error('Failed to update cart');
-        fetchCart();
-      } else {
-        toast.success('Added to cart', { description: `${quantity}× ${product.name}` });
-      }
+      await supabase.from('cart_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id);
     } else {
-      const tempId = Math.random().toString(36).substring(7);
-      setCart(prev => [...prev, { id: tempId, product, quantity }]);
-      const { error } = await supabase.from('cart_items').insert({
-        buyer_id: userId,
-        product_id: product.id,
-        quantity
-      });
-      if (error) {
-        toast.error('Failed to add to cart');
-        fetchCart();
-      } else {
-        toast.success('Added to cart', { description: `${quantity}× ${product.name}` });
-      }
+      await supabase.from('cart_items').insert({ buyer_id: userId, product_id: product.id, quantity });
     }
+    fetchCart();
+    toast.success('Added to cart');
   };
 
   const removeFromCart = async (cartItemId: string) => {
-    setCart(prev => prev.filter(item => item.id !== cartItemId));
-    const { error } = await supabase.from('cart_items').delete().eq('id', cartItemId);
-    if (error) {
-      toast.error('Failed to remove from cart');
-      fetchCart();
-    }
+    await supabase.from('cart_items').delete().eq('id', cartItemId);
+    fetchCart();
   };
 
   const updateCartQuantity = async (cartItemId: string, quantity: number) => {
-    setCart(prev => prev.map(item => item.id === cartItemId ? { ...item, quantity } : item));
-    const { error } = await supabase.from('cart_items').update({ quantity }).eq('id', cartItemId);
-    if (error) {
-      toast.error('Failed to update quantity');
-      fetchCart();
-    }
+    await supabase.from('cart_items').update({ quantity }).eq('id', cartItemId);
+    fetchCart();
   };
 
   const clearCart = async () => {
     if (!userId) return;
+    await supabase.from('cart_items').delete().eq('buyer_id', userId);
     setCart([]);
-    const { error } = await supabase.from('cart_items').delete().eq('buyer_id', userId);
-    if (error) {
-      toast.error('Failed to clear cart');
-      fetchCart();
-    }
   };
 
-  const checkoutCart = async (paymentMethod: string, deliveryAddress: string) => {
+  const checkoutCart = async (paymentMethod: string, addressId?: string) => {
     if (!userId || cart.length === 0) return;
     setIsLoading(true);
+
+    let finalAddressId = addressId;
+    if (!finalAddressId) {
+      const { data: addr } = await supabase
+        .from('addresses')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('is_default', true)
+        .single();
+
+      if (addr?.id) finalAddressId = addr.id;
+      else {
+        toast.error('Please select or add a delivery address');
+        setIsLoading(false);
+        return;
+      }
+    }
     
     try {
-      // Group by seller_id (In MVP we assume single seller checkout or we make multiple orders)
       const sellerGroups = cart.reduce((acc, item) => {
         const sellerId = item.product.seller_id;
         if (!acc[sellerId]) acc[sellerId] = [];
@@ -410,34 +406,43 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
       for (const sellerId of Object.keys(sellerGroups)) {
         const items = sellerGroups[sellerId];
-        // We'd ideally call a batch RPC, but for now we can do multiple `create_order` or modify the backend.
-        // Wait, the current create_order only supports 1 item. We need to create an order and multiple order_items.
-        // Let's do it directly here for the cart checkout if RPC is limited.
         let total = 0;
         for (const i of items) total += i.product.price * i.quantity;
 
         const { data: orderData, error: orderError } = await supabase.from('orders').insert({
           buyer_id: userId,
+          seller_id: sellerId,
           total_amount: total,
-          payment_method: paymentMethod,
-          delivery_address: deliveryAddress,
+          payment_method: paymentMethod === 'cod' ? 'Cash on Delivery' : 'GCash',
+          address_id: finalAddressId,
           status: 'PENDING'
         }).select().single();
 
         if (orderError) throw orderError;
 
-        const orderItems = items.map(item => ({
-          order_id: orderData.id,
-          product_id: item.product.id,
-          quantity: item.quantity,
-          unit_price: item.product.price
-        }));
-
-        const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
+        const { error: itemsError } = await supabase.from('order_items').insert(
+          items.map(item => ({
+            order_id: orderData.id,
+            product_id: item.product.id,
+            quantity: item.quantity,
+            unit_price: item.product.price
+          }))
+        );
         if (itemsError) throw itemsError;
+
+        // Stock reservation logic
+        for (const item of items) {
+          const { data: prod } = await supabase.from('products').select('available_stock, reserved_stock').eq('id', item.product.id).single();
+          if (prod && prod.available_stock >= item.quantity) {
+            await supabase.from('products').update({
+              available_stock: prod.available_stock - item.quantity,
+              reserved_stock: (prod.reserved_stock || 0) + item.quantity,
+            }).eq('id', item.product.id);
+          }
+        }
       }
       
-      toast.success('Checkout successful! Orders placed.');
+      toast.success('Checkout successful!');
       await clearCart();
       await refreshProducts();
       await fetchPurchases();
@@ -455,6 +460,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         purchases,
         cart,
         isLoading,
+        reviewedKeys,
         addToCart,
         removeFromCart,
         updateCartQuantity,
@@ -470,6 +476,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         cancelOrder,
         updatePurchaseStatus,
         refreshProducts,
+        submitReview,
       }}
     >
       {children}
@@ -479,8 +486,6 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
 export function useProducts() {
   const context = useContext(ProductContext);
-  if (context === undefined) {
-    throw new Error('useProducts must be used within a ProductProvider');
-  }
+  if (context === undefined) throw new Error('useProducts must be used within a ProductProvider');
   return context;
 }

@@ -36,6 +36,7 @@ export function OrderDetailsDrawer({
   const productName = firstItem?.products?.name || 'Unknown Product';
   const otherPartyId = userType === 'buyer' ? (firstItem?.products?.seller_id || '') : order.buyer_id;
   const otherPartyName = userType === 'buyer' ? (order as any).sellerName || 'Seller' : order.buyer?.name || 'Buyer';
+  const displayAddress = order.address?.full_address || order.delivery_address || '—';
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -48,7 +49,7 @@ export function OrderDetailsDrawer({
     return (
       <div className="flex gap-4 relative">
         {idx !== STATUS_STEPS.length - 1 && (
-          <div className={`absolute top-8 left-[19px] w-[2px] h-full -ml-px ${isCompleted && currentStep > idx ? 'bg-[#4A7C59]' : 'bg-gray-200'}`} />
+          <div className={`absolute top-8 left-4.75 w-0.5 h-full -ml-px ${isCompleted && currentStep > idx ? 'bg-[#4A7C59]' : 'bg-gray-200'}`} />
         )}
         <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 z-10 transition-colors ${
           isCompleted ? 'bg-[#4A7C59] text-white' : 'bg-gray-100 text-gray-400'
@@ -64,7 +65,7 @@ export function OrderDetailsDrawer({
   };
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex justify-end">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-9999 flex justify-end">
       <div className="absolute inset-0" onClick={onClose} />
       
       <div className="bg-white w-full max-w-lg h-full flex flex-col shadow-2xl relative animate-in slide-in-from-right duration-300">
@@ -154,7 +155,7 @@ export function OrderDetailsDrawer({
                 <CreditCard size={16} />
                 <span className="text-xs font-bold uppercase">Payment</span>
               </div>
-              <p className="font-semibold text-[#2C3E2E] text-sm">{order.payment_method === 'gcash' ? 'GCash' : 'Meet Up / COD'}</p>
+              <p className="font-semibold text-[#2C3E2E] text-sm">{order.payment_method === 'gcash' ? 'GCash' : 'Cash on Delivery (COD)'}</p>
             </div>
             
             <div className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
@@ -162,7 +163,7 @@ export function OrderDetailsDrawer({
                 <MapPin size={16} />
                 <span className="text-xs font-bold uppercase">Delivery</span>
               </div>
-              <p className="font-semibold text-[#2C3E2E] text-sm line-clamp-2">{order.delivery_address}</p>
+              <p className="font-semibold text-[#2C3E2E] text-sm line-clamp-2">{displayAddress}</p>
             </div>
           </div>
 
@@ -182,7 +183,7 @@ export function OrderDetailsDrawer({
 
           <div className="flex gap-3">
             {userType === 'buyer' && order.status === 'TO_SHIP' && onReceive && (
-              <button onClick={onReceive} disabled={isLoading} className="flex-1 py-3 bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white font-bold text-sm rounded-xl hover:shadow-lg transition-all flex justify-center items-center gap-2">
+              <button onClick={onReceive} disabled={isLoading} className="flex-1 py-3 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white font-bold text-sm rounded-xl hover:shadow-lg transition-all flex justify-center items-center gap-2">
                 <CheckCircle size={16} /> Order Received
               </button>
             )}

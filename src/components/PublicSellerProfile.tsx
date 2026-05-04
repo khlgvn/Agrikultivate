@@ -1,25 +1,16 @@
 import { useEffect, useState } from 'react';
-import { X, Star, MapPin, Calendar, Package, TrendingUp, MessageCircle } from 'lucide-react';
+import { X, Star, MapPin, Calendar, Package, TrendingUp, MessageCircle, Loader2 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { supabase } from '../utils/supabase';
-// import defaultAvatar from 'figma:asset/57d22bae65f00843a07dd49ecc9666ad3683ad27.png';
-
-
-interface Rating {
-  id: string;
-  buyerName: string;
-  rating: number;
-  comment: string;
-  date: string;
-  productName: string;
-}
+import { Review } from '../context/ProductContext';
 
 interface PublicSellerProfileProps {
   sellerId: string;
   sellerName: string;
   onClose: () => void;
+  onChatSeller?: (sellerId: string) => void;
 }
 
 interface SellerProduct {
@@ -30,40 +21,38 @@ interface SellerProduct {
   promoted?: boolean;
 }
 
-export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSellerProfileProps) {
+export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSeller }: PublicSellerProfileProps) {
   const [activeTab, setActiveTab] = useState<'products' | 'ratings'>('products');
   const [sellerData, setSellerData] = useState({
     name: sellerName,
     avatar: undefined as string | undefined,
-    location: 'MSU-IIT Campus',
+    location: '—',
     memberSince: '—',
-    totalSales: 0,
     activeListings: 0,
-    averageRating: 0,
-    totalRatings: 0,
-    responseRate: '—',
+    ratingSum: 0,
+    ratingCount: 0,
     description: 'Local seller on Agrikultivate.',
-    badge: ''
   });
   const [products, setProducts] = useState<SellerProduct[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
-
     const loadSeller = async () => {
       setIsLoading(true);
       const [userResult, productsResult] = await Promise.all([
         supabase
           .from('users')
-          .select('name, profile_picture, created_at')
+          .select('name, profile_picture, created_at, rating_sum, rating_count')
           .eq('id', sellerId)
           .single(),
         supabase
           .from('products')
           .select('id, name, price, image, is_active')
           .eq('seller_id', sellerId)
-          .eq('is_active', true)
+          .eq('is_active', true),
       ]);
 
       if (!isMounted) return;
@@ -73,7 +62,7 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
         id: item.id,
         name: item.name,
         price: item.price,
-        image: item.image
+        image: item.image,
       }));
 
       const memberSince = user?.created_at
@@ -85,7 +74,9 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
         name: user?.name || prev.name,
         avatar: user?.profile_picture || prev.avatar,
         memberSince,
-        activeListings: sellerProducts.length
+        activeListings: sellerProducts.length,
+        ratingSum: user?.rating_sum ?? 0,
+        ratingCount: user?.rating_count ?? 0,
       }));
       setProducts(sellerProducts);
       setIsLoading(false);
@@ -95,213 +86,178 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
     return () => { isMounted = false; };
   }, [sellerId, sellerName]);
 
-  const ratings: Rating[] = [
-    {
-      id: 1,
-      buyerName: 'Juan Cruz',
-      rating: 5,
-      comment: 'Great seller! Very responsive and the item was exactly as described. Highly recommended!',
-      date: 'Nov 14, 2025',
-      productName: 'Campus Hoodie'
-    },
-    {
-      id: 2,
-      buyerName: 'Maria Santos',
-      rating: 5,
-      comment: 'Fast transaction and friendly seller. Will definitely buy again!',
-      date: 'Nov 12, 2025',
-      productName: 'Study Planner'
-    },
-    {
-      id: 3,
-      buyerName: 'Pedro Reyes',
-      rating: 4,
-      comment: 'Good quality product. Seller was easy to deal with.',
-      date: 'Nov 10, 2025',
-      productName: 'Vintage Tote Bag'
-    },
-    {
-      id: 4,
-      buyerName: 'Anna Garcia',
-      rating: 5,
-      comment: 'Excellent! Very professional and accommodating. Love the item!',
-      date: 'Nov 8, 2025',
-      productName: 'Handmade Earrings'
-    },
-    {
-      id: 5,
-      buyerName: 'Carlo Reyes',
-      rating: 4,
-      comment: 'Good transaction overall. Seller was polite and on time.',
-      date: 'Nov 5, 2025',
-      productName: 'Denim Jacket'
-    }
-  ];
+  // Load reviews when the ratings tab is activated
+  useEffect(() => {
+    if (activeTab !== 'ratings') return;
+    let isMounted = true;
 
-  const products = [
-    {
-      id: 1,
-      name: 'Campus Hoodie - Navy',
-      price: 550,
-      image: 'https://images.unsplash.com/photo-1760126130338-4e6c9043ee2d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxob29kaWUlMjBjbG90aGluZyUyMGZhc2hpb258ZW58MXx8fHwxNzYyOTM5ODY4fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
-      promoted: true
-    },
-    {
-      id: 2,
-      name: 'Study Planner',
-      price: 200,
-      image: 'https://images.unsplash.com/photo-1607702545809-41caf57f82c8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwbGFubmVyJTIwbm90ZWJvb2slMjBzdHVkeXxlbnwxfHx8fDE3NjMwNDAwNDB8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'
-    },
-    {
-      id: 3,
-      name: 'Vintage Tote Bag',
-      price: 450,
-      image: 'https://images.unsplash.com/photo-1727691038583-bd59f477bb4f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwdG90ZSUyMGJhZ3xlbnwxfHx8fDE3NjMwNDAwMzh8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'
-    },
-    {
-      id: 4,
-      name: 'Handmade Earrings',
-      price: 150,
-      image: 'https://images.unsplash.com/photo-1573227895118-8f8fa1172a09?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYW5kbWFkZSUyMGVhcnJpbmdzJTIwamV3ZWxyeXxlbnwxfHx8fDE3NjMwMzcxNjJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral'
-    }
-  ];
+    const loadReviews = async () => {
+      setReviewsLoading(true);
+      const { data, error } = await supabase
+        .from('reviews')
+        .select(`
+          id, rating, comment, created_at, product_id, order_id, buyer_id, seller_id,
+          buyer:users!reviews_buyer_id_fkey ( name, profile_picture ),
+          products ( name )
+        `)
+        .eq('seller_id', sellerId)
+        .order('created_at', { ascending: false });
 
-  const renderStars = (rating: number) => {
-    return (
-      <div className="flex items-center gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            className={star <= rating ? "fill-[#F39C12] text-[#F39C12]" : "text-gray-300"}
-          />
-        ))}
-      </div>
-    );
-  };
+      if (!isMounted) return;
+      if (!error && data) setReviews(data as unknown as Review[]);
+      setReviewsLoading(false);
+    };
+
+    loadReviews();
+    return () => { isMounted = false; };
+  }, [activeTab, sellerId]);
+
+  const averageRating = sellerData.ratingCount > 0
+    ? (sellerData.ratingSum / sellerData.ratingCount).toFixed(1)
+    : '—';
+
+  const ratingDistribution = [5, 4, 3, 2, 1].map(star => ({
+    star,
+    count: reviews.filter(r => r.rating === star).length,
+  }));
+
+  const renderStars = (rating: number, size = 16) => (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          size={size}
+          className={star <= rating ? 'fill-[#F39C12] text-[#F39C12]' : 'text-gray-300'}
+        />
+      ))}
+    </div>
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white w-full max-w-4xl rounded-3xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl" onClick={e => e.stopPropagation()}>
-        {/* Header */}
-        <div className="relative h-64 bg-gradient-to-r from-[#2ECC71] to-[#27AE60] p-8 flex items-end">
-          <button 
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white w-full max-w-4xl rounded-3xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* ── Header Banner ── */}
+        <div className="relative bg-gradient-to-r from-[#2ECC71] to-[#27AE60] p-8 shrink-0">
+          <button
             onClick={onClose}
             className="absolute top-6 right-6 p-2 bg-black/20 hover:bg-black/30 text-white rounded-full transition-colors backdrop-blur-md"
           >
             <X size={20} />
           </button>
-          
-          <div className="flex items-end gap-6 w-full">
-            <Avatar className="w-32 h-32 border-4 border-white shadow-lg bg-white shrink-0">
+
+          <div className="flex items-end gap-6 mb-6">
+            <Avatar className="w-28 h-28 border-4 border-white shadow-lg bg-white shrink-0">
               <AvatarImage src={sellerData.avatar} alt={sellerData.name} className="object-cover" />
-              <AvatarFallback className="text-4xl bg-gray-100 text-gray-600 font-bold">
+              <AvatarFallback className="text-3xl bg-gray-100 text-gray-600 font-bold">
                 {getInitials(sellerData.name)}
               </AvatarFallback>
             </Avatar>
-            
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <h2 className="text-white">{sellerData.name}</h2>
-                {sellerData.badge && (
-                  <span className="bg-white bg-opacity-20 px-3 py-1 rounded-full text-xs">
-                    ⭐ {sellerData.badge}
-                  </span>
-                )}
-              </div>
-              <p className="text-white text-opacity-90 text-sm mb-3">{sellerData.description}</p>
-              <div className="flex items-center gap-4 text-sm text-white text-opacity-90">
-                <span className="flex items-center gap-1">
-                  <MapPin size={14} />
-                  {sellerData.location}
+
+            <div className="flex-1 min-w-0">
+              <h2 className="text-white text-2xl font-extrabold mb-1">{sellerData.name}</h2>
+              <p className="text-white/80 text-sm mb-3">{sellerData.description}</p>
+              <div className="flex items-center gap-5 text-sm text-white/80 flex-wrap">
+                <span className="flex items-center gap-1.5">
+                  <MapPin size={13} /> {sellerData.location}
                 </span>
-                <span className="flex items-center gap-1">
-                  <Calendar size={14} />
-                  Member since {sellerData.memberSince}
+                <span className="flex items-center gap-1.5">
+                  <Calendar size={13} /> Member since {sellerData.memberSince}
                 </span>
               </div>
             </div>
-            <button className="px-6 py-3 bg-white text-[#2ECC71] rounded-xl hover:bg-opacity-90 transition-colors flex items-center gap-2">
-              <MessageCircle size={18} />
-              Contact Seller
-            </button>
+
+            {onChatSeller && (
+              <button
+                onClick={() => onChatSeller(sellerId)}
+                className="px-5 py-2.5 bg-white text-[#27AE60] rounded-xl hover:bg-white/90 transition-colors flex items-center gap-2 font-semibold text-sm shrink-0"
+              >
+                <MessageCircle size={16} /> Contact Seller
+              </button>
+            )}
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-4 gap-4">
-            <div className="bg-white bg-opacity-10 rounded-xl p-4 text-center">
-              <p className="text-xs opacity-80 mb-1">Total Sales</p>
-              <p className="text-2xl">{sellerData.totalSales}</p>
+          {/* Stats row */}
+          <div className="grid grid-cols-3 gap-4">
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 text-center text-white">
+              <p className="text-xs opacity-75 mb-1 uppercase tracking-wide">Active Listings</p>
+              <p className="text-2xl font-black">{sellerData.activeListings}</p>
             </div>
-            <div className="bg-white bg-opacity-10 rounded-xl p-4 text-center">
-              <p className="text-xs opacity-80 mb-1">Active Listings</p>
-              <p className="text-2xl">{sellerData.activeListings}</p>
-            </div>
-            <div className="bg-white bg-opacity-10 rounded-xl p-4 text-center">
-              <p className="text-xs opacity-80 mb-1">Average Rating</p>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 text-center text-white">
+              <p className="text-xs opacity-75 mb-1 uppercase tracking-wide">Average Rating</p>
               <div className="flex items-center justify-center gap-2">
-                <p className="text-2xl">{sellerData.averageRating}</p>
-                <Star size={20} className="fill-white text-white" />
+                <p className="text-2xl font-black">{averageRating}</p>
+                {sellerData.ratingCount > 0 && <Star size={18} className="fill-white text-white" />}
               </div>
             </div>
-            <div className="bg-white bg-opacity-10 rounded-xl p-4 text-center">
-              <p className="text-xs opacity-80 mb-1">Response Rate</p>
-              <p className="text-2xl">{sellerData.responseRate}</p>
+            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 text-center text-white">
+              <p className="text-xs opacity-75 mb-1 uppercase tracking-wide">Total Reviews</p>
+              <p className="text-2xl font-black">{sellerData.ratingCount}</p>
             </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="border-b border-gray-200 px-8">
+        {/* ── Tabs ── */}
+        <div className="border-b border-gray-100 px-8 shrink-0">
           <div className="flex gap-6">
-            <button
-              onClick={() => setActiveTab('products')}
-              className={`py-4 px-2 border-b-2 transition-colors ${
-                activeTab === 'products'
-                  ? 'border-[#2ECC71] text-[#2ECC71]'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Package size={18} />
-                Products ({products.length})
-              </div>
-            </button>
-            <button
-              onClick={() => setActiveTab('ratings')}
-              className={`py-4 px-2 border-b-2 transition-colors ${
-                activeTab === 'ratings'
-                  ? 'border-[#2ECC71] text-[#2ECC71]'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Star size={18} />
-                Ratings ({sellerData.totalRatings})
-              </div>
-            </button>
+            {([
+              { id: 'products', label: 'Products', icon: Package, count: products.length },
+              { id: 'ratings', label: 'Reviews', icon: Star, count: sellerData.ratingCount },
+            ] as const).map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`py-4 px-2 border-b-2 transition-colors flex items-center gap-2 text-sm font-semibold ${
+                  activeTab === tab.id
+                    ? 'border-[#2ECC71] text-[#2ECC71]'
+                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                <tab.icon size={16} />
+                {tab.label}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  activeTab === tab.id ? 'bg-[#2ECC71]/15 text-[#27AE60]' : 'bg-gray-100 text-gray-500'
+                }`}>
+                  {tab.count}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Content */}
+        {/* ── Content ── */}
         <div className="flex-1 overflow-y-auto p-8">
+
           {/* Products Tab */}
           {activeTab === 'products' && (
-            <div className="grid grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
               {isLoading && (
-                <div className="col-span-4 text-center text-sm text-gray-500">Loading products…</div>
+                <div className="col-span-4 flex items-center justify-center py-16 text-gray-400">
+                  <Loader2 className="animate-spin mr-2" size={20} /> Loading products…
+                </div>
               )}
               {!isLoading && products.length === 0 && (
-                <div className="col-span-4 text-center text-sm text-gray-500">No active products yet.</div>
+                <div className="col-span-4 text-center py-16">
+                  <Package size={40} className="text-gray-300 mx-auto mb-3" />
+                  <p className="text-gray-500 text-sm">No active products yet.</p>
+                </div>
               )}
               {!isLoading && products.map((product) => (
-                <div key={product.id} className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group relative">
+                <div
+                  key={product.id}
+                  className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group"
+                >
                   {product.promoted && (
-                    <div className="absolute top-3 left-3 z-10 bg-[#F39C12] text-white px-3 py-1 rounded-full text-xs flex items-center gap-1">
-                      <TrendingUp size={12} />
-                      Promoted
+                    <div className="absolute top-3 left-3 z-10 bg-[#F39C12] text-white px-2.5 py-1 rounded-full text-[10px] flex items-center gap-1 font-semibold">
+                      <TrendingUp size={10} /> Promoted
                     </div>
                   )}
-                  <div className="h-40 bg-gradient-to-br from-[#7dd3c0] to-[#86bc42] overflow-hidden">
+                  <div className="h-36 bg-gradient-to-br from-[#7dd3c0]/30 to-[#86bc42]/30 overflow-hidden relative">
                     <ImageWithFallback
                       src={product.image}
                       alt={product.name}
@@ -309,8 +265,8 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
                     />
                   </div>
                   <div className="p-4">
-                    <p className="text-gray-900 mb-2 truncate">{product.name}</p>
-                    <p className="text-[#2ECC71] text-xl">₱{product.price}</p>
+                    <p className="text-gray-900 font-semibold text-sm mb-1 truncate">{product.name}</p>
+                    <p className="text-[#2ECC71] font-black">₱{product.price.toLocaleString()}</p>
                   </div>
                 </div>
               ))}
@@ -320,58 +276,93 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose }: PublicSel
           {/* Ratings Tab */}
           {activeTab === 'ratings' && (
             <div>
-              {/* Rating Summary */}
-              <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-2xl p-8 text-white mb-8">
-                <div className="grid grid-cols-2 gap-8">
-                  <div className="text-center">
-                    <p className="text-6xl mb-2">{sellerData.averageRating}</p>
-                    <div className="flex items-center justify-center mb-2">
-                      {renderStars(Math.round(sellerData.averageRating))}
+              {/* Rating Summary Card */}
+              {!reviewsLoading && reviews.length > 0 && (
+                <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-2xl p-8 text-white mb-8">
+                  <div className="grid grid-cols-2 gap-8">
+                    <div className="text-center">
+                      <p className="text-6xl font-black mb-2">{averageRating}</p>
+                      <div className="flex items-center justify-center mb-2">
+                        {renderStars(Math.round(sellerData.ratingSum / sellerData.ratingCount), 20)}
+                      </div>
+                      <p className="text-sm opacity-80">Based on {sellerData.ratingCount} review{sellerData.ratingCount !== 1 ? 's' : ''}</p>
                     </div>
-                    <p className="text-sm opacity-90">Based on {sellerData.totalRatings} reviews</p>
-                  </div>
-                  <div className="space-y-2">
-                    {[5, 4, 3, 2, 1].map((star) => {
-                      const count = ratings.filter(r => r.rating === star).length;
-                      const percentage = (count / ratings.length) * 100;
-                      return (
-                        <div key={star} className="flex items-center gap-3">
-                          <span className="text-sm w-8">{star} ⭐</span>
-                          <div className="flex-1 h-2 bg-white bg-opacity-20 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-white rounded-full transition-all"
-                              style={{ width: `${percentage}%` }}
-                            />
+                    <div className="space-y-2 self-center">
+                      {ratingDistribution.map(({ star, count }) => {
+                        const pct = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
+                        return (
+                          <div key={star} className="flex items-center gap-3">
+                            <span className="text-sm w-8 text-right">{star} ⭐</span>
+                            <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-white rounded-full transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="text-sm w-5 text-right opacity-80">{count}</span>
                           </div>
-                          <span className="text-sm w-8">{count}</span>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* Loading state */}
+              {reviewsLoading && (
+                <div className="flex items-center justify-center py-16 text-gray-400">
+                  <Loader2 className="animate-spin mr-2" size={20} /> Loading reviews…
+                </div>
+              )}
+
+              {/* Empty state */}
+              {!reviewsLoading && reviews.length === 0 && (
+                <div className="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+                  <Star size={40} className="text-gray-300 mx-auto mb-3" />
+                  <p className="text-gray-600 font-semibold mb-1">No reviews yet</p>
+                  <p className="text-gray-400 text-sm">This seller hasn't received any reviews yet.</p>
+                </div>
+              )}
 
               {/* Reviews List */}
-              <div className="space-y-4">
-                {ratings.map((review) => (
-                  <div key={review.id} className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-md transition-all">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-[#2ECC71] bg-opacity-10 rounded-full flex items-center justify-center">
-                          <span className="text-lg">👤</span>
+              {!reviewsLoading && reviews.length > 0 && (
+                <div className="space-y-4">
+                  {reviews.map((review) => {
+                    const buyerName = (review.buyer as any)?.name ?? 'Anonymous';
+                    const productName = (review.products as any)?.name ?? '—';
+                    const dateStr = new Date(review.created_at).toLocaleDateString('en-US', {
+                      year: 'numeric', month: 'short', day: 'numeric',
+                    });
+                    const initials = buyerName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
+
+                    return (
+                      <div
+                        key={review.id}
+                        className="bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-md transition-all"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 bg-gradient-to-br from-[#2ECC71] to-[#27AE60] rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0">
+                              {initials}
+                            </div>
+                            <div>
+                              <p className="text-gray-900 font-semibold text-sm">{buyerName}</p>
+                              <p className="text-gray-400 text-xs">{dateStr}</p>
+                            </div>
+                          </div>
+                          {renderStars(review.rating)}
                         </div>
-                        <div>
-                          <p className="text-gray-900">{review.buyerName}</p>
-                          <p className="text-gray-600 text-sm">{review.date}</p>
-                        </div>
+                        {review.comment && (
+                          <p className="text-gray-700 text-sm leading-relaxed mb-2">{review.comment}</p>
+                        )}
+                        <p className="text-gray-400 text-xs flex items-center gap-1">
+                          <Package size={11} /> Product: {productName}
+                        </p>
                       </div>
-                      {renderStars(review.rating)}
-                    </div>
-                    <p className="text-gray-700 mb-2">{review.comment}</p>
-                    <p className="text-gray-500 text-sm">Product: {review.productName}</p>
-                  </div>
-                ))}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

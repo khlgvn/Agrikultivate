@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { X, Upload, Plus, Minus, Package, Tag, MapPin, DollarSign, AlignLeft, ImagePlus, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Upload, Plus, Minus, Package, Tag, DollarSign, AlignLeft, ImagePlus, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface AddProductModalProps {
   onClose: () => void;
-  onAddProduct: (product: { name: string; category: string; price: number; stock: number; location: string; description: string; image: string }) => void;
+  onAddProduct: (product: { name: string; category: string; price: number; stock: number; description: string; image: string }) => void;
 }
 
 export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps) {
-  const [formData, setFormData] = useState({ name: '', category: '', price: '', stock: '', location: '', description: '', image: '' });
+  const [formData, setFormData] = useState({ name: '', category: '', price: '', stock: '', description: '', image: '' });
   const [imagePreview, setImagePreview] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -32,7 +32,6 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
     if (!formData.category)                            e.category    = 'Please select a category';
     if (!formData.price || parseFloat(formData.price) <= 0) e.price  = 'Enter a valid price';
     if (!formData.stock || parseInt(formData.stock) < 0)    e.stock  = 'Enter a valid stock quantity';
-    if (!formData.location)                            e.location    = 'Please enter a pickup location';
     if (!formData.description.trim())                  e.description = 'Product description is required';
     if (!formData.image)                               e.image       = 'Please upload a product image';
     setErrors(e);
@@ -42,7 +41,7 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validateForm()) {
-      onAddProduct({ name: formData.name, category: formData.category, price: parseFloat(formData.price), stock: parseInt(formData.stock), location: formData.location, description: formData.description, image: formData.image || 'https://images.unsplash.com/photo-1542838132-92c53300491e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080' });
+      onAddProduct({ name: formData.name, category: formData.category, price: parseFloat(formData.price), stock: parseInt(formData.stock), description: formData.description, image: formData.image || 'https://images.unsplash.com/photo-1542838132-92c53300491e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080' });
       onClose();
     }
   };
@@ -57,9 +56,9 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
       <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
 
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between flex-shrink-0 z-10">
+        <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between shrink-0 z-10">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-gradient-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center">
+            <div className="w-9 h-9 bg-linear-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center">
               <Package size={16} className="text-white" />
             </div>
             <div>
@@ -116,8 +115,8 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
               {errors.name && <p className="text-red-500 text-xs mt-1.5 flex items-center"><AlertCircle size={14} className="mr-1" /> {errors.name}</p>}
             </div>
 
-            {/* Category & Location */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Category */}
+            <div>
               <div>
                 <label className={labelCls}><Package size={13} className="text-[#4A7C59]" />Category <span className="text-red-400 font-bold">*</span></label>
                 <select value={formData.category} onChange={(e) => setFormData(f => ({ ...f, category: e.target.value }))} className={errors.category ? inputErr : inputOk}>
@@ -125,12 +124,6 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
                   {categories.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 {errors.category && <p className="text-red-500 text-xs mt-1.5 flex items-center"><AlertCircle size={14} className="mr-1" /> {errors.category}</p>}
-              </div>
-              <div>
-                <label className={labelCls}><MapPin size={13} className="text-[#4A7C59]" />Pickup Location <span className="text-red-400 font-bold">*</span></label>
-                <input type="text" value={formData.location} onChange={(e) => setFormData(f => ({ ...f, location: e.target.value }))}
-                  placeholder="e.g., MSU-IIT Main Building" className={errors.location ? inputErr : inputOk} />
-                {errors.location && <p className="text-red-500 text-xs mt-1.5 flex items-center"><AlertCircle size={14} className="mr-1" /> {errors.location}</p>}
               </div>
             </div>
 
@@ -149,13 +142,13 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
                 <label className={labelCls}><Package size={13} className="text-[#4A7C59]" />Stock Qty <span className="text-red-400 font-bold">*</span></label>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setFormData(f => ({ ...f, stock: Math.max(0, (parseInt(f.stock) || 0) - 1).toString() }))}
-                    className="w-10 h-10 border border-gray-200 rounded-xl flex items-center justify-center hover:bg-[#F5F1E8] hover:border-[#4A7C59] transition-all text-[#6B7C6E] flex-shrink-0">
+                    className="w-10 h-10 border border-gray-200 rounded-xl flex items-center justify-center hover:bg-[#F5F1E8] hover:border-[#4A7C59] transition-all text-[#6B7C6E] shrink-0">
                     <Minus size={14} />
                   </button>
                   <input type="number" value={formData.stock} onChange={(e) => setFormData(f => ({ ...f, stock: e.target.value }))}
                     placeholder="0" className={`${errors.stock ? inputErr : inputOk} text-center`} />
                   <button type="button" onClick={() => setFormData(f => ({ ...f, stock: ((parseInt(f.stock) || 0) + 1).toString() }))}
-                    className="w-10 h-10 border border-gray-200 rounded-xl flex items-center justify-center hover:bg-[#F5F1E8] hover:border-[#4A7C59] transition-all text-[#6B7C6E] flex-shrink-0">
+                    className="w-10 h-10 border border-gray-200 rounded-xl flex items-center justify-center hover:bg-[#F5F1E8] hover:border-[#4A7C59] transition-all text-[#6B7C6E] shrink-0">
                     <Plus size={14} />
                   </button>
                 </div>
@@ -179,7 +172,7 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
                 Cancel
               </button>
               <button type="submit"
-                className="flex-1 py-3 bg-gradient-to-r from-[#4A7C59] to-[#7FB069] text-white rounded-xl hover:opacity-90 transition-all text-sm font-semibold shadow-md shadow-[#4A7C59]/20">
+                className="flex-1 py-3 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white rounded-xl hover:opacity-90 transition-all text-sm font-semibold shadow-md shadow-[#4A7C59]/20">
                 Publish Product
               </button>
             </div>
