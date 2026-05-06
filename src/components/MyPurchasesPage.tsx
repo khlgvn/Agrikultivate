@@ -13,11 +13,12 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 interface MyPurchasesPageProps {
-  onClose: () => void;
+  onClose?: () => void;
+  hideHeader?: boolean;
 }
 
 export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
-  const { purchases, completeOrder, cancelOrder, updatePurchaseStatus, reviewedKeys } = useProducts();
+  const { purchases, completeOrder, cancelOrder, updatePurchaseStatus, reviewedKeys, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'ALL' | PurchaseStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,6 +33,10 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
   } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const orderIdParam = searchParams.get('orderId');
+
+  useEffect(() => {
+    fetchPurchases();
+  }, []);
 
   useEffect(() => {
     if (orderIdParam && purchases.length > 0) {
@@ -125,37 +130,39 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* ── Header ── */}
-      <div className="flex items-center justify-between border-b border-[#F0F7F0] pb-6">
-        <div>
-          <h2 className="text-[#2C3E2E] text-2xl font-black tracking-tight flex items-center gap-3">
-            {t('orders.myOrders')}
-            <div className="w-8 h-8 rounded-xl bg-[#F0F7F0] flex items-center justify-center">
-               <Package className="text-[#4A7C59]" size={18} />
-            </div>
-          </h2>
-          <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">{t('orders.trackPurchases')}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative group w-72">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
-            <input 
-              type="text" 
-              placeholder={t('orders.searchOrders')} 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-white border-2 border-[#F0F7F0] rounded-2xl text-sm font-bold text-[#2C3E2E] placeholder-[#C4D5C4] focus:outline-none focus:border-[#4A7C59] transition-all shadow-sm" 
-            />
+      {!hideHeader && (
+        <div className="flex items-center justify-between border-b border-[#F0F7F0] pb-6">
+          <div>
+            <h2 className="text-[#2C3E2E] text-2xl font-black tracking-tight flex items-center gap-3">
+              {t('orders.myOrders')}
+              <div className="w-8 h-8 rounded-xl bg-[#F0F7F0] flex items-center justify-center">
+                 <Package className="text-[#4A7C59]" size={18} />
+              </div>
+            </h2>
+            <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">{t('orders.trackPurchases')}</p>
           </div>
-          {onClose && (
-            <button 
-              onClick={onClose} 
-              className="w-10 h-10 bg-white border-2 border-[#F0F7F0] rounded-2xl flex items-center justify-center text-[#9BAD9B] hover:text-[#2C3E2E] hover:border-[#4A7C59] transition-all"
-            >
-              <X size={20} />
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            <div className="relative group w-72">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
+              <input 
+                type="text" 
+                placeholder={t('orders.searchOrders')} 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-11 pr-4 py-3 bg-white border-2 border-[#F0F7F0] rounded-2xl text-sm font-bold text-[#2C3E2E] placeholder-[#C4D5C4] focus:outline-none focus:border-[#4A7C59] transition-all shadow-sm" 
+              />
+            </div>
+            {onClose && (
+              <button 
+                onClick={onClose} 
+                className="w-10 h-10 bg-white border-2 border-[#F0F7F0] rounded-2xl flex items-center justify-center text-[#9BAD9B] hover:text-[#2C3E2E] hover:border-[#4A7C59] transition-all"
+              >
+                <X size={20} />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Stats Grid ── */}
       <div className="grid grid-cols-4 gap-6">

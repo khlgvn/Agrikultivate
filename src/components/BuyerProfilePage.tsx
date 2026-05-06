@@ -10,6 +10,7 @@ import { AddressManager } from './AddressManager';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
+import { MyPurchasesPage } from './MyPurchasesPage';
 
 interface BuyerProfilePageProps {
   userEmail: string;
@@ -272,6 +273,18 @@ export function BuyerProfilePage({
                 </div>
                 <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm">
                   <AddressManager />
+                </div>
+              </div>
+            )}
+            
+            {activeSection === 'orders' && (
+              <div className="animate-in fade-in slide-in-from-bottom-5 duration-500">
+                <div className="mb-10">
+                  <h2 className="text-[#2C3E2E] font-black text-3xl tracking-tight">My Orders</h2>
+                  <p className="text-[#9BAD9B] text-sm font-bold mt-1">View and manage your purchase history</p>
+                </div>
+                <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm overflow-hidden">
+                  <MyPurchasesPage hideHeader />
                 </div>
               </div>
             )}
