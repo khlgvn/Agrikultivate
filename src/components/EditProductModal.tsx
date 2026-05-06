@@ -189,7 +189,7 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
             <div className="grid grid-cols-2 gap-5">
               {/* Price — text first, formatted on blur */}
               <div>
-                <FieldLabel icon={<span className="text-[10px] font-black text-[#4A7C59]">₱</span>} label="Price per Unit" required />
+                <FieldLabel icon={<span className="text-[10px] font-black text-[#4A7C59]">₱</span>} label="Price per Unit/Pc" required />
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9BAD9B] text-sm font-black pointer-events-none">₱</span>
                   <input

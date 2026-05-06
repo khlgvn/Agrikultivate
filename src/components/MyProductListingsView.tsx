@@ -141,7 +141,7 @@ export function MyProductListingsView({
       </div>
 
       {/* Navigation and Controls */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-20 z-20">
+      <div className="bg-white/95 backdrop-blur rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-30">
         
         {/* View Tabs */}
         <div className="flex items-center bg-[#F8FAF8] rounded-xl p-1 border border-[#E8EDE8]">
@@ -192,183 +192,185 @@ export function MyProductListingsView({
       </div>
 
       {/* Main Content Area */}
-      {myProducts.length > 0 ? (
-        activeView === 'details' ? (
-          /* Grid View - Details Management */
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
-            {myProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onEdit={handleEditClick}
-                onDelete={onDeleteProduct}
-              />
-            ))}
-          </div>
-        ) : (
-          /* List View - Stock & Price Quick Management */
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F8FAF8] border-b border-gray-100">
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider">{t('seller.profile.product')}</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-40">{t('product.unitPrice')}</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-48">{t('product.quantity')}</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-32">{t('orders.status.PENDING').replace('Payment', '')}</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-24 text-right">{t('common.edit')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {myProducts.map(product => {
-                  const stock = product.stock ?? 50;
-                  const isLow = stock > 0 && stock < 10;
-                  const isOut = stock === 0;
+      <div className="pt-4">
+        {myProducts.length > 0 ? (
+          activeView === 'details' ? (
+            /* Grid View - Details Management */
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
+              {myProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onEdit={handleEditClick}
+                  onDelete={onDeleteProduct}
+                />
+              ))}
+            </div>
+          ) : (
+            /* List View - Stock & Price Quick Management */
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAF8] border-b border-gray-100">
+                    <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider">{t('seller.profile.product')}</th>
+                    <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-40">{t('product.unitPrice')}</th>
+                    <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-48">{t('product.quantity')}</th>
+                    <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-32">{t('orders.status.PENDING').replace('Payment', '')}</th>
+                    <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-24 text-right">{t('common.edit')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {myProducts.map(product => {
+                    const stock = product.stock ?? 50;
+                    const isLow = stock > 0 && stock < 10;
+                    const isOut = stock === 0;
 
-                  return (
-                    <tr key={product.id} className="hover:bg-[#FAFCFA] transition-colors group">
-                      <td className="py-3 px-6">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-gray-100 shadow-sm">
-                            <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                    return (
+                      <tr key={product.id} className="hover:bg-[#FAFCFA] transition-colors group">
+                        <td className="py-3 px-6">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-gray-100 shadow-sm">
+                              <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                            </div>
+                            <div>
+                              <p className="font-bold text-[#2C3E2E] text-sm group-hover:text-[#4A7C59] transition-colors line-clamp-1">{product.name}</p>
+                              <p className="text-xs text-[#6B7C6E]">{product.category}</p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-bold text-[#2C3E2E] text-sm group-hover:text-[#4A7C59] transition-colors line-clamp-1">{product.name}</p>
-                            <p className="text-xs text-[#6B7C6E]">{product.category}</p>
+                        </td>
+                        <td className="py-3 px-6">
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] text-sm font-bold">₱</span>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              defaultValue={product.price.toFixed(2)}
+                              onBlur={(e) => {
+                                const raw = e.target.value.replace(/[^0-9.]/g, '');
+                                const n = parseFloat(raw);
+                                if (!isNaN(n) && n > 0) {
+                                  e.target.value = n.toFixed(2);
+                                  updatePrice(product, n.toFixed(2));
+                                } else {
+                                  e.target.value = product.price.toFixed(2);
+                                }
+                              }}
+                              className="w-full pl-8 pr-3 py-2 border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] focus:bg-white bg-[#FAFCFA] outline-none transition-all"
+                            />
                           </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-6">
-                        <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] text-sm font-bold">₱</span>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            defaultValue={product.price.toFixed(2)}
-                            onBlur={(e) => {
-                              const raw = e.target.value.replace(/[^0-9.]/g, '');
-                              const n = parseFloat(raw);
-                              if (!isNaN(n) && n > 0) {
-                                e.target.value = n.toFixed(2);
-                                updatePrice(product, n.toFixed(2));
-                              } else {
-                                e.target.value = product.price.toFixed(2);
-                              }
-                            }}
-                            className="w-full pl-8 pr-3 py-2 border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] focus:bg-white bg-[#FAFCFA] outline-none transition-all"
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 px-6">
-                        <div className="flex items-center gap-1">
-                          <button 
-                            onClick={() => updateStock(product, -1)}
-                            className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 text-[#6B7C6E] active:bg-gray-200 transition-colors"
-                          >
-                            <ArrowDown size={14} />
-                          </button>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={stock}
-                            onChange={(e) => {
-                              const raw = e.target.value.replace(/[^0-9]/g, '');
-                              const v = parseInt(raw, 10);
-                              if (!isNaN(v) && v >= 0 && onEditProduct) {
-                                onEditProduct({ ...product, stock: v });
-                              } else if (raw === '' && onEditProduct) {
-                                onEditProduct({ ...product, stock: 0 });
-                              }
-                            }}
-                            onBlur={(e) => {
-                              const v = parseInt(e.target.value, 10);
-                              if (isNaN(v) && onEditProduct) onEditProduct({ ...product, stock: 0 });
-                            }}
-                            className="w-16 py-1.5 text-center border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] bg-[#FAFCFA] focus:bg-white outline-none transition-all"
-                          />
-                          <button 
-                            onClick={() => updateStock(product, 1)}
-                            className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 text-[#6B7C6E] active:bg-gray-200 transition-colors"
-                          >
-                            <ArrowUp size={14} />
-                          </button>
-                          <button 
-                            onClick={() => updateStock(product, 10)}
-                            className="w-8 h-8 rounded-lg border border-green-200 bg-green-50 flex items-center justify-center hover:bg-green-100 text-green-700 active:bg-green-200 transition-colors ml-1 font-bold text-xs"
-                            title="Add 10"
-                          >
-                            +10
-                          </button>
-                        </div>
-                      </td>
-                      <td className="py-3 px-6">
-                        {isOut ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold w-max">
-                            <AlertCircle size={12} /> {t('dashboard.stockStatus.outOfStock')}
-                          </span>
-                        ) : isLow ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold w-max">
-                            <AlertCircle size={12} /> {t('dashboard.stockStatus.lowStock')}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-100 text-green-700 text-xs font-bold w-max">
-                            {t('dashboard.stockStatus.inStock')}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-6 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button 
-                            onClick={() => handleEditClick(product.id)}
-                            className="p-2 text-[#4A7C59] hover:bg-[#F0F7F0] rounded-lg transition-colors"
-                            title="Edit Full Details"
-                          >
-                            <Edit size={16} />
-                          </button>
-                          <button 
-                            onClick={() => {
-                              if (window.confirm(`Are you sure you want to delete "${product.name}"?`)) {
-                                onDeleteProduct && onDeleteProduct(product.id);
-                              }
-                            }}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td className="py-3 px-6">
+                          <div className="flex items-center gap-1">
+                            <button 
+                              onClick={() => updateStock(product, -1)}
+                              className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 text-[#6B7C6E] active:bg-gray-200 transition-colors"
+                            >
+                              <ArrowDown size={14} />
+                            </button>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={stock}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/[^0-9]/g, '');
+                                const v = parseInt(raw, 10);
+                                if (!isNaN(v) && v >= 0 && onEditProduct) {
+                                  onEditProduct({ ...product, stock: v });
+                                } else if (raw === '' && onEditProduct) {
+                                  onEditProduct({ ...product, stock: 0 });
+                                }
+                              }}
+                              onBlur={(e) => {
+                                const v = parseInt(e.target.value, 10);
+                                if (isNaN(v) && onEditProduct) onEditProduct({ ...product, stock: 0 });
+                              }}
+                              className="w-16 py-1.5 text-center border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] bg-[#FAFCFA] focus:bg-white outline-none transition-all"
+                            />
+                            <button 
+                              onClick={() => updateStock(product, 1)}
+                              className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-100 text-[#6B7C6E] active:bg-gray-200 transition-colors"
+                            >
+                              <ArrowUp size={14} />
+                            </button>
+                            <button 
+                              onClick={() => updateStock(product, 10)}
+                              className="w-8 h-8 rounded-lg border border-green-200 bg-green-50 flex items-center justify-center hover:bg-green-100 text-green-700 active:bg-green-200 transition-colors ml-1 font-bold text-xs"
+                              title="Add 10"
+                            >
+                              +10
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-3 px-6">
+                          {isOut ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold w-max">
+                              <AlertCircle size={12} /> {t('dashboard.stockStatus.outOfStock')}
+                            </span>
+                          ) : isLow ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold w-max">
+                              <AlertCircle size={12} /> {t('dashboard.stockStatus.lowStock')}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-100 text-green-700 text-xs font-bold w-max">
+                              {t('dashboard.stockStatus.inStock')}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-6 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button 
+                              onClick={() => handleEditClick(product.id)}
+                              className="p-2 text-[#4A7C59] hover:bg-[#F0F7F0] rounded-lg transition-colors"
+                              title="Edit Full Details"
+                            >
+                              <Edit size={16} />
+                            </button>
+                            <button 
+                              onClick={() => {
+                                if (window.confirm(`Are you sure you want to delete "${product.name}"?`)) {
+                                  onDeleteProduct && onDeleteProduct(product.id);
+                                }
+                              }}
+                              className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Delete"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : (
+          /* Empty State */
+          <div className="bg-white rounded-3xl p-16 border border-gray-100 text-center shadow-sm">
+            <div className="w-24 h-24 bg-[#F0F7F0] rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+              <Package size={48} className="text-[#4A7C59]" />
+            </div>
+            <h3 className="text-[#2C3E2E] text-2xl mb-3 font-bold">
+              {searchQuery ? "No products match your search" : t('seller.profile.noProducts')}
+            </h3>
+            <p className="text-[#6B7C6E] mb-8 max-w-md mx-auto text-[15px]">
+              {searchQuery 
+                ? "Try adjusting your search terms or clear the search to see all your products."
+                : "Start selling your farm products by adding your first listing. Manage stock, prices, and track your performance effortlessly."}
+            </p>
+            {!searchQuery && (
+              <button
+                onClick={() => setShowAddProductModal(true)}
+                className="inline-flex items-center gap-3 px-8 py-4 bg-[#4A7C59] text-white rounded-xl hover:bg-[#3D6B4A] transition-all shadow-lg active:scale-95"
+              >
+                <Plus size={24} />
+                <span className="font-semibold text-lg">{t('actions.addProduct')}</span>
+              </button>
+            )}
           </div>
-        )
-      ) : (
-        /* Empty State */
-        <div className="bg-white rounded-3xl p-16 border border-gray-100 text-center shadow-sm">
-          <div className="w-24 h-24 bg-[#F0F7F0] rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-            <Package size={48} className="text-[#4A7C59]" />
-          </div>
-          <h3 className="text-[#2C3E2E] text-2xl mb-3 font-bold">
-            {searchQuery ? "No products match your search" : t('seller.profile.noProducts')}
-          </h3>
-          <p className="text-[#6B7C6E] mb-8 max-w-md mx-auto text-[15px]">
-            {searchQuery 
-              ? "Try adjusting your search terms or clear the search to see all your products."
-              : "Start selling your farm products by adding your first listing. Manage stock, prices, and track your performance effortlessly."}
-          </p>
-          {!searchQuery && (
-            <button
-              onClick={() => setShowAddProductModal(true)}
-              className="inline-flex items-center gap-3 px-8 py-4 bg-[#4A7C59] text-white rounded-xl hover:bg-[#3D6B4A] transition-all shadow-lg active:scale-95"
-            >
-              <Plus size={24} />
-              <span className="font-semibold text-lg">{t('actions.addProduct')}</span>
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, MoreVertical, Send, Smile, ArrowLeft, Loader2, CheckCheck, MessageCircle } from 'lucide-react';
+import { Search, MoreVertical, Send, Smile, ArrowLeft, Loader2, CheckCheck, MessageCircle, BellOff, Trash2 } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { useChatState } from '../context/ChatContext';
@@ -9,6 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
 } from './ui/dropdown-menu';
 import {
   AlertDialog,
@@ -232,17 +233,21 @@ export function MessagesView({ onBack }: MessagesViewProps) {
                   <MoreVertical size={18} />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuContent align="end" sideOffset={8} className="w-48">
                 <DropdownMenuCheckboxItem
                   checked={isMuted}
                   onCheckedChange={() => localActiveId && toggleMute(localActiveId)}
                 >
+                  <BellOff size={15} />
                   Mute chat
                 </DropdownMenuCheckboxItem>
+                <DropdownMenuSeparator className="mx-2 my-1 bg-black/5" />
                 <DropdownMenuItem
+                  inset
                   variant="destructive"
                   onSelect={() => setIsDeleteOpen(true)}
                 >
+                  <Trash2 size={15} />
                   Delete chat
                 </DropdownMenuItem>
               </DropdownMenuContent>
