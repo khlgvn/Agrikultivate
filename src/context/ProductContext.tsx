@@ -185,16 +185,19 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       .select(`
         id,
         quantity,
-        products ( id, name, image, price, seller_id, category )
+        product:products ( id, name, image, price, seller_id, category )
       `)
       .eq('buyer_id', userId);
 
     if (!error && data) {
-      setCart(data.map((item: any) => ({
-        id: item.id,
-        product: item.products,
-        quantity: item.quantity
-      })));
+      const validItems = data
+        .filter((item: any) => item.product !== null)
+        .map((item: any) => ({
+          id: item.id,
+          product: item.product,
+          quantity: item.quantity
+        }));
+      setCart(validItems);
     }
   };
 

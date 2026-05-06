@@ -23,7 +23,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
   const [showGCashModal, setShowGCashModal] = useState(false);
   const [gcashSellers, setGcashSellers] = useState<any[]>([]);
 
-  const totalAmount = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const totalAmount = cart.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0);
 
   useEffect(() => {
     if (userId) {
@@ -122,51 +122,54 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
             </div>
           ) : (
             <div className="space-y-4">
-              {cart.map(item => (
-                <div key={item.id} className="flex gap-4 bg-white border-2 border-[#F0F7F0] p-4 rounded-3xl hover:border-[#4A7C59]/30 transition-all group">
-                  <div className="w-24 h-24 bg-[#F8FBF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0]">
-                    <ImageWithFallback src={item.product.image} alt={item.product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  </div>
-                  <div className="flex-1 flex flex-col justify-between py-1">
-                    <div>
-                      <div className="flex justify-between items-start">
-                        <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 flex-1 pr-2 tracking-tight">{item.product.name}</h4>
-                        <button onClick={() => removeFromCart(item.id)} className="text-[#9BAD9B] hover:text-red-500 transition-colors p-1">
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                      <p className="text-xs font-bold text-[#4A7C59] uppercase tracking-widest mt-1">₱{item.product.price.toLocaleString()}</p>
+              {cart.map(item => {
+                if (!item.product) return null;
+                return (
+                  <div key={item.id} className="flex gap-4 bg-white border-2 border-[#F0F7F0] p-4 rounded-3xl hover:border-[#4A7C59]/30 transition-all group">
+                    <div className="w-24 h-24 bg-[#F8FBF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0]">
+                      <ImageWithFallback src={item.product.image} alt={item.product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                     </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
-                        <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
-                          <Minus size={14} />
-                        </button>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          value={item.quantity}
-                          onChange={e => {
-                            const v = parseInt(e.target.value, 10);
-                            if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v);
-                          }}
-                          onBlur={e => {
-                            const v = parseInt(e.target.value, 10);
-                            updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v);
-                          }}
-                          className="w-9 text-center text-sm font-black text-[#2C3E2E] bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
-                        <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
-                          <Plus size={14} />
-                        </button>
+                    <div className="flex-1 flex flex-col justify-between py-1">
+                      <div>
+                        <div className="flex justify-between items-start">
+                          <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 flex-1 pr-2 tracking-tight">{item.product.name}</h4>
+                          <button onClick={() => removeFromCart(item.id)} className="text-[#9BAD9B] hover:text-red-500 transition-colors p-1">
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                        <p className="text-xs font-bold text-[#4A7C59] uppercase tracking-widest mt-1">₱{item.product.price.toLocaleString()}</p>
                       </div>
-                      <span className="font-black text-[#2C3E2E] text-base">₱{(item.product.price * item.quantity).toLocaleString()}</span>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
+                          <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
+                            <Minus size={14} />
+                          </button>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            value={item.quantity}
+                            onChange={e => {
+                              const v = parseInt(e.target.value, 10);
+                              if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v);
+                            }}
+                            onBlur={e => {
+                              const v = parseInt(e.target.value, 10);
+                              updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v);
+                            }}
+                            className="w-10 text-center bg-transparent text-sm font-black text-[#2C3E2E] focus:outline-none hide-arrows"
+                          />
+                          <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                        <p className="font-black text-[#2C3E2E] text-sm">₱{(item.product.price * item.quantity).toLocaleString()}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
