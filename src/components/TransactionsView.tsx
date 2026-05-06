@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
+import type * as React from 'react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import {
   CheckCircle, Clock, Package, XCircle, CreditCard, Handshake,
@@ -9,28 +11,28 @@ import { toast } from 'sonner';
 import { OrderDetailsDrawer } from './OrderDetailsDrawer';
 import { useSearchParams } from 'react-router-dom';
 
-// ─── Status Config ───────────────────────────────────────────────────────────
-
-const STATUS_CONFIG: Record<PurchaseStatus, {
+type StatusConfig = Record<PurchaseStatus, {
   label: string;
   color: string;
   bg: string;
   icon: React.ElementType;
   border: string;
-}> = {
-  PENDING:   { label: 'Pending Payment',  color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',   border: 'border-[#F4E094]',  icon: Clock },
-  PAID:      { label: 'Paid',             color: 'text-[#4A7C59]',  bg: 'bg-[#F0F7F0]',   border: 'border-[#D4E8D4]',  icon: CreditCard },
-  TO_SHIP:   { label: 'To Ship',          color: 'text-[#2C3E2E]',  bg: 'bg-[#F0F5F0]',   border: 'border-[#D4E8D4]',  icon: Truck },
-  COMPLETED: { label: 'Completed',        color: 'text-[#4A7C59]',  bg: 'bg-[#F5F1E8]',   border: 'border-[#7FB069]/40', icon: CheckCircle },
-  CANCELLED: { label: 'Cancelled',        color: 'text-red-600',    bg: 'bg-red-50',      border: 'border-red-200',    icon: XCircle },
-  FAILED:    { label: 'Failed',           color: 'text-red-600',    bg: 'bg-red-50',      border: 'border-red-200',    icon: AlertCircle },
-  DISPUTED:  { label: 'Disputed',         color: 'text-orange-600', bg: 'bg-orange-50',   border: 'border-orange-200', icon: AlertCircle },
-};
+}>;
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export function TransactionsView() {
   const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts } = useProducts();
+  const { t } = useTranslation();
+  const STATUS_CONFIG: StatusConfig = {
+    PENDING:   { label: t('orders.status.PENDING'),   color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',  border: 'border-[#F4E094]',   icon: Clock },
+    PAID:      { label: t('orders.status.PAID'),      color: 'text-[#4A7C59]',  bg: 'bg-[#F0F7F0]',  border: 'border-[#D4E8D4]',   icon: CreditCard },
+    TO_SHIP:   { label: t('orders.status.TO_SHIP'),   color: 'text-[#2C3E2E]',  bg: 'bg-[#F0F5F0]',  border: 'border-[#D4E8D4]',   icon: Truck },
+    COMPLETED: { label: t('orders.status.COMPLETED'), color: 'text-[#4A7C59]',  bg: 'bg-[#F5F1E8]',  border: 'border-[#7FB069]/40', icon: CheckCircle },
+    CANCELLED: { label: t('orders.status.CANCELLED'), color: 'text-red-600',    bg: 'bg-red-50',     border: 'border-red-200',     icon: XCircle },
+    FAILED:    { label: t('orders.status.FAILED'),    color: 'text-red-600',    bg: 'bg-red-50',     border: 'border-red-200',     icon: AlertCircle },
+    DISPUTED:  { label: t('orders.status.DISPUTED'),  color: 'text-orange-600', bg: 'bg-orange-50',  border: 'border-orange-200',  icon: AlertCircle },
+  };
   const [filterStatus, setFilterStatus] = useState<'ALL' | PurchaseStatus>('ALL');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
@@ -83,26 +85,26 @@ export function TransactionsView() {
       <div className="flex items-center justify-between mb-6 page-enter">
         <div>
           <h2 className="text-[#2C3E2E] text-xl font-extrabold mb-1 flex items-center gap-2 tracking-tight">
-            Order Management <CreditCard className="text-[#4A7C59]" size={22} />
+            {t('nav.transactions')} <CreditCard className="text-[#4A7C59]" size={22} />
           </h2>
-          <p className="text-[#6B7C6E] text-sm">Manage incoming orders and confirm payments</p>
+          <p className="text-[#6B7C6E] text-sm">{t('dashboard.recentOrders')}</p>
         </div>
         <button
           onClick={refreshProducts}
           className="flex items-center gap-2 px-4 py-2 bg-white border border-[#D4E8D4] rounded-xl text-[#4A7C59] text-sm font-medium hover:bg-[#F0F7F0] transition-colors"
         >
           <RefreshCw size={15} />
-          Refresh
+          {t('actions.refresh')}
         </button>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
         {[
-          { label: 'Revenue',   value: `₱${stats.total.toFixed(2)}`, icon: CreditCard,   color: 'text-[#4A7C59]' },
-          { label: 'Completed', value: stats.completed,               icon: CheckCircle,  color: 'text-[#4A7C59]' },
-          { label: 'Pending',   value: stats.pending,                 icon: Clock,        color: 'text-[#E8C547]' },
-          { label: 'Cancelled', value: stats.cancelled,               icon: XCircle,      color: 'text-red-500' },
+          { label: t('dashboard.earnings'),   value: `₱${stats.total.toFixed(2)}`, icon: CreditCard,   color: 'text-[#4A7C59]' },
+          { label: t('orders.completed'), value: stats.completed,               icon: CheckCircle,  color: 'text-[#4A7C59]' },
+          { label: t('orders.pending'),   value: stats.pending,                 icon: Clock,        color: 'text-[#E8C547]' },
+          { label: t('orders.cancelled'), value: stats.cancelled,               icon: XCircle,      color: 'text-red-500' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-white rounded-2xl p-5 border border-[#E8EDE8] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
             <div className="flex items-center justify-between mb-2">
@@ -129,7 +131,7 @@ export function TransactionsView() {
                   : 'bg-white text-[#6B7C6E] border-[#D4E8D4] hover:border-[#4A7C59]/50 hover:text-[#4A7C59] hover:bg-[#F0F7F0]'
               }`}
             >
-              {s === 'ALL' ? 'All' : STATUS_CONFIG[s].label} ({count})
+              {s === 'ALL' ? t('orders.allOrders') : STATUS_CONFIG[s].label} ({count})
             </button>
           );
         })}
@@ -139,7 +141,7 @@ export function TransactionsView() {
       {filtered.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-[#D4E8D4] page-enter">
           <Package size={40} className="text-[#9BAD9B] mx-auto mb-3" />
-          <p className="text-[#2C3E2E] font-bold mb-1">No orders here</p>
+          <p className="text-[#2C3E2E] font-bold mb-1">{t('orders.noOrdersFound')}</p>
           <p className="text-[#6B7C6E] text-sm">New orders will appear when buyers place them</p>
         </div>
       ) : (
@@ -151,6 +153,7 @@ export function TransactionsView() {
             }} className="cursor-pointer">
               <OrderCard
                 order={order}
+                statusConfig={STATUS_CONFIG}
                 isLoading={actionLoading === order.id}
                 onConfirm={() => handleAction(() => confirmOrder(order.id), order.id)}
                 onShip={() => handleAction(() => shipOrder(order.id), order.id)}
@@ -188,15 +191,16 @@ export function TransactionsView() {
 
 // ─── Order Card ──────────────────────────────────────────────────────────────
 
-function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
+function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel }: {
   order: Purchase;
+  statusConfig: StatusConfig;
   isLoading: boolean;
   onConfirm: () => void;
   onShip: () => void;
   onCancel: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.PENDING;
+  const cfg = statusConfig[order.status] ?? statusConfig.PENDING;
   const StatusIcon = cfg.icon;
 
   // Derive first item from order_items
@@ -289,7 +293,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
                 className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
               >
                 {isLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-                Confirm Payment Received
+                {t('actions.confirmPayment')}
               </button>
               <button
                 onClick={onCancel}
@@ -297,7 +301,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
                 className="flex items-center gap-2 px-5 py-2.5 bg-red-50 text-red-600 border border-red-100 text-xs font-bold rounded-xl hover:bg-red-100 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500/20"
               >
                 <XCircle size={14} />
-                Cancel Order
+                {t('orders.cancelOrder')}
               </button>
             </>
           )}
@@ -309,7 +313,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
                 className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
               >
                 {isLoading ? <Loader2 size={14} className="animate-spin" /> : <Truck size={14} />}
-                Mark as Shipped
+                {t('actions.markAsShipped')}
               </button>
               <button
                 onClick={onCancel}
@@ -317,7 +321,7 @@ function OrderCard({ order, isLoading, onConfirm, onShip, onCancel }: {
                 className="flex items-center gap-2 px-5 py-2.5 bg-red-50 text-red-600 border border-red-100 text-xs font-bold rounded-xl hover:bg-red-100 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500/20"
               >
                 <XCircle size={14} />
-                Cancel
+                {t('common.cancel')}
               </button>
             </>
           )}

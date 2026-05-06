@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X, Trash2, ShoppingCart, Plus, Minus, CreditCard, MapPin, CheckCircle, Package, Loader2 } from 'lucide-react';
 import { useProducts, CartItem } from '../context/ProductContext';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -11,6 +12,7 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ onClose }: CartDrawerProps) {
+  const navigate = useNavigate();
   const { userId } = useAuth();
   const { cart, removeFromCart, updateCartQuantity, clearCart, checkoutCart, isLoading: productsLoading } = useProducts();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
@@ -45,7 +47,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex justify-end">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex justify-end">
       <div className="absolute inset-0" onClick={onClose} />
       
       <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl relative animate-in slide-in-from-right duration-500 rounded-l-4xl">
@@ -74,7 +76,13 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
                 <h3 className="text-2xl font-black text-[#2C3E2E]">Empty Cart</h3>
                 <p className="text-[#6B7C6E] font-medium mt-2 max-w-50 mx-auto">Fill your basket with fresh local harvests!</p>
               </div>
-              <button onClick={onClose} className="px-8 py-4 bg-[#4A7C59] text-white rounded-2xl font-black text-sm hover:bg-[#7FB069] transition-all shadow-lg shadow-[#4A7C59]/20">
+              <button
+                onClick={() => {
+                  navigate('/marketplace');
+                  onClose();
+                }}
+                className="px-8 py-4 bg-[#4A7C59] text-white rounded-2xl font-black text-sm hover:bg-[#7FB069] transition-all shadow-lg shadow-[#4A7C59]/20"
+              >
                 Browse Market
               </button>
             </div>

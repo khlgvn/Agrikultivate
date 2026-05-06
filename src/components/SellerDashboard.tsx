@@ -22,19 +22,20 @@ import { ProPaymentPage } from './ProPaymentPage';
 import { SellerProfileDetailPage } from './SellerProfileDetailPage';
 import { NotificationDropdown } from './NotificationDropdown';
 
-const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
-  '/seller': { title: 'Dashboard Overview', subtitle: 'Track your sales, inventory, and performance' },
-  '/seller/products': { title: 'My Product Listings', subtitle: 'Manage your active products on the marketplace' },
-  '/seller/messages': { title: 'Messages', subtitle: 'Chat with your buyers and customers' },
-  '/seller/transactions': { title: 'Order Management', subtitle: 'Review and process incoming orders' },
-  '/seller/settings': { title: 'Settings', subtitle: 'Manage your account, address, and preferences' },
-};
 
 export function SellerDashboard() {
   const navigate = useNavigate();
   const { userId, userEmail, logout, buyerFirstName, buyerFullName } = useAuth();
   const { products, purchases, addProduct, editProduct, deleteProduct } = useProducts();
   const { t } = useTranslation();
+
+const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
+  '/seller': { title: t('nav.dashboard'), subtitle: t('dashboard.salesPerformance') },
+  '/seller/products': { title: t('nav.myProductListings'), subtitle: '' },
+  '/seller/messages': { title: t('nav.messages'), subtitle: '' },
+  '/seller/transactions': { title: t('nav.transactions'), subtitle: '' },
+  '/seller/settings': { title: t('nav.settings'), subtitle: '' },
+};
   const [reviews, setReviews] = useState<any[]>([]);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showMyListings, setShowMyListings] = useState(false);
@@ -79,11 +80,11 @@ export function SellerDashboard() {
   }
 
   const navItems = [
-    { id: 'dashboard',    label: 'Dashboard',      icon: LayoutDashboard, path: '/seller' },
-    { id: 'my-products',  label: 'My Products',    icon: Package,         path: '/seller/products' },
-    { id: 'messages',     label: 'Messages',       icon: MessageCircle,   path: '/seller/messages' },
-    { id: 'transactions', label: 'Orders',         icon: CreditCard,      path: '/seller/transactions' },
-  ];
+  { id: 'dashboard',    label: t('nav.dashboard'),         icon: LayoutDashboard, path: '/seller' },
+  { id: 'my-products',  label: t('nav.myProductListings'), icon: Package,         path: '/seller/products' },
+  { id: 'messages',     label: t('nav.messages'),          icon: MessageCircle,   path: '/seller/messages' },
+  { id: 'transactions', label: t('nav.transactions'),      icon: CreditCard,      path: '/seller/transactions' },
+];
 
   return (
     <div className="flex h-screen bg-[#F5F7F5] overflow-hidden font-sans text-[#2C3E2E]">
@@ -113,7 +114,7 @@ export function SellerDashboard() {
 
         {/* Nav */}
         <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-          <p className="text-white/30 text-[9px] font-black uppercase tracking-[0.2em] px-3 mb-4">Navigation</p>
+          <p className="text-white/30 text-[9px] font-black uppercase tracking-[0.2em] px-3 mb-4">{t('nav.menu')}</p>
           {navItems.map(({ id, label, icon: Icon, path }) => {
             const isActive = location.pathname === path || (path === '/seller' && location.pathname === '/seller/');
             return (
@@ -154,7 +155,7 @@ export function SellerDashboard() {
             }`}>
               <Settings size={16} className="text-inherit" />
             </div>
-            <span className="text-[13px] font-bold flex-1 text-left">Settings</span>
+            <span className="text-[13px] font-bold flex-1 text-left">{t('nav.settings')}</span>
             <ChevronRight size={14} className="opacity-40 group-hover:opacity-80 transition-opacity" />
           </button>
 
@@ -170,7 +171,7 @@ export function SellerDashboard() {
             </Avatar>
             <div className="text-left flex-1 min-w-0">
               <p className="text-white font-bold text-xs truncate">{displayName}</p>
-              <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest">Tap to edit profile</p>
+              <p className="text-white/40 text-[10px] font-bold uppercase tracking-widest">{t('auth.seller')}</p>
             </div>
             <ChevronRight size={14} className="text-white/30 group-hover:text-white/60 transition-colors" />
           </button>
@@ -183,7 +184,7 @@ export function SellerDashboard() {
             <div className="w-8 h-8 rounded-xl flex items-center justify-center bg-red-500/5 group-hover:bg-red-500/10">
               <LogOut size={15} />
             </div>
-            <span className="text-[12px] font-bold">Sign Out</span>
+            <span className="text-[12px] font-bold">{t('nav.signOut')}</span>
           </button>
         </div>
       </aside>
@@ -191,7 +192,7 @@ export function SellerDashboard() {
       {/* ── Main Content ── */}
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-white border-b border-[#E8EDE8] px-8 py-4 flex items-center justify-between gap-4 shrink-0 shadow-sm">
+        <header className="bg-white border-b border-[#E8EDE8] px-8 py-4 flex items-center justify-between gap-4 shrink-0 shadow-sm relative z-50">
           <div>
             <h1 className="text-[#2C3E2E] text-lg font-black leading-tight tracking-tight">
               {currentPage?.title}
@@ -200,29 +201,19 @@ export function SellerDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-
             <div className="relative group">
               <SearchIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search products…"
+                placeholder={t('common.search')}
                 className="w-56 bg-[#F8FBF8] border-2 border-[#E8EDE8] rounded-xl pl-9 pr-4 py-2 text-[13px] text-[#2C3E2E] outline-none transition-all focus:bg-white focus:border-[#4A7C59] focus:shadow-sm"
               />
             </div>
 
             <NotificationDropdown />
-
-            {/* Quick settings shortcut */}
-            <button
-              onClick={() => navigate('/seller/settings')}
-              title="Account Settings"
-              className="w-9 h-9 rounded-xl bg-[#F8FBF8] border-2 border-[#E8EDE8] flex items-center justify-center hover:bg-[#F0F7F0] hover:border-[#4A7C59] transition-all group"
-            >
-              <Settings size={16} className="text-[#9BAD9B] group-hover:text-[#4A7C59] transition-colors" />
-            </button>
+            <LanguageSwitcher />
           </div>
         </header>
 

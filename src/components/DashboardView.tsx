@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -37,6 +38,7 @@ interface DashboardViewProps {
 
 export function DashboardView({ products, purchases = [], userEmail, reviews = [] }: DashboardViewProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const totalSales = purchases
     .filter(p => p.status === 'COMPLETED' || p.status === 'TO_SHIP' || p.status === 'PAID')
@@ -67,7 +69,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
       {/* ── KPI Cards ── */}
       <div className="grid grid-cols-4 gap-5">
         <KpiCard
-          label="Total Revenue"
+          label={t('dashboard.totalSales')}
           value={`₱${totalSales.toLocaleString()}`}
           sub="From completed orders"
           icon={DollarSign}
@@ -76,7 +78,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
           trendUp
         />
         <KpiCard
-          label="Active Listings"
+          label={t('dashboard.activeProducts')}
           value={activeProducts}
           sub="Products on market"
           icon={Package}
@@ -85,7 +87,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
           trendUp
         />
         <KpiCard
-          label="Pending Orders"
+          label={t('dashboard.pendingOrders')}
           value={pendingOrders}
           sub="Awaiting action"
           icon={ShoppingCart}
@@ -95,7 +97,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
           warn={pendingOrders > 0}
         />
         <KpiCard
-          label="Avg. Rating"
+          label={t('dashboard.averageRating')}
           value={averageRating ? `${averageRating} ★` : '—'}
           sub={`${ratingCount} review${ratingCount !== 1 ? 's' : ''}`}
           icon={Star}
@@ -112,14 +114,14 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
         <div className="col-span-2 bg-white rounded-3xl border-2 border-[#F0F7F0] shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-7 py-5 border-b border-[#F0F7F0]">
             <div>
-              <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">Recent Orders</h3>
+              <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">{t('dashboard.recentOrders')}</h3>
               <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-0.5">{purchases.length} total</p>
             </div>
             <button
               onClick={() => navigate('/seller/transactions')}
               className="flex items-center gap-2 px-4 py-2 bg-[#4A7C59] text-white text-xs font-black rounded-xl hover:bg-[#7FB069] transition-all"
             >
-              View All <ArrowUpRight size={14} />
+              {t('dashboard.viewAllOrders')} <ArrowUpRight size={14} />
             </button>
           </div>
 
@@ -127,8 +129,8 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
             {recentOrders.length === 0 ? (
               <div className="text-center py-16">
                 <ShoppingCart size={40} className="text-[#D4E8D4] mx-auto mb-4" />
-                <p className="text-[#9BAD9B] font-bold">No orders yet</p>
-                <p className="text-[#9BAD9B] text-sm mt-1">Orders from buyers will appear here</p>
+                <p className="text-[#9BAD9B] font-bold">{t('actions.noOrdersYet')}</p>
+                <p className="text-[#9BAD9B] text-sm mt-1">{t('actions.ordersWillAppear')}</p>
               </div>
             ) : (
               recentOrders.map(order => {
@@ -172,7 +174,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
             <div className="relative">
               <div className="flex items-center gap-2 mb-4">
                 <Zap size={16} className="text-[#E8C547]" />
-                <p className="text-white/70 text-xs font-black uppercase tracking-widest">Quick Actions</p>
+                <p className="text-white/70 text-xs font-black uppercase tracking-widest">{t('actions.quickActions')}</p>
               </div>
               <div className="space-y-3">
                 <button
@@ -181,7 +183,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
                 >
                   <div className="flex items-center gap-3">
                     <Package size={16} className="text-[#7FB069]" />
-                    Add New Product
+                    {t('actions.addNewProduct')}
                   </div>
                   <ChevronRight size={14} className="text-white/40 group-hover:text-white/80 transition-colors" />
                 </button>
@@ -191,7 +193,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
                 >
                   <div className="flex items-center gap-3">
                     <ShoppingCart size={16} className="text-[#E8C547]" />
-                    <span>Process Orders <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${pendingOrders > 0 ? 'bg-[#E8C547]/20 text-[#E8C547]' : 'bg-white/10 text-white/50'}`}>{pendingOrders}</span></span>
+                    <span>{t('actions.processOrders')} <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${pendingOrders > 0 ? 'bg-[#E8C547]/20 text-[#E8C547]' : 'bg-white/10 text-white/50'}`}>{pendingOrders}</span></span>
                   </div>
                   <ChevronRight size={14} className="text-white/40 group-hover:text-white/80 transition-colors" />
                 </button>
@@ -201,7 +203,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
                 >
                   <div className="flex items-center gap-3">
                     <TrendingUp size={16} className="text-[#9BAD9B]" />
-                    Account Settings
+                    {t('actions.accountSettings')}
                   </div>
                   <ChevronRight size={14} className="text-white/40 group-hover:text-white/80 transition-colors" />
                 </button>
@@ -211,13 +213,13 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
 
           {/* Order Breakdown */}
           <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-6 shadow-sm">
-            <h3 className="text-[#2C3E2E] font-black text-sm uppercase tracking-widest mb-5">Order Status</h3>
+            <h3 className="text-[#2C3E2E] font-black text-sm uppercase tracking-widest mb-5">{t('actions.orderStatus')}</h3>
             <div className="space-y-3">
               {[
-                { label: 'Pending', count: purchases.filter(p => p.status === 'PENDING').length, color: 'bg-[#FFF9E6]', text: 'text-[#B8962E]', dot: 'bg-[#E8C547]' },
-                { label: 'Processing', count: purchases.filter(p => ['PAID', 'TO_SHIP'].includes(p.status)).length, color: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
-                { label: 'Completed', count: completedOrders, color: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', dot: 'bg-[#4A7C59]' },
-                { label: 'Cancelled', count: purchases.filter(p => p.status === 'CANCELLED').length, color: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-400' },
+                { label: t('orders.pending'), count: purchases.filter(p => p.status === 'PENDING').length, color: 'bg-[#FFF9E6]', text: 'text-[#B8962E]', dot: 'bg-[#E8C547]' },
+                { label: t('actions.processing'), count: purchases.filter(p => ['PAID', 'TO_SHIP'].includes(p.status)).length, color: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
+                { label: t('orders.completed'), count: completedOrders, color: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', dot: 'bg-[#4A7C59]' },
+                { label: t('orders.cancelled'), count: purchases.filter(p => p.status === 'CANCELLED').length, color: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-400' },
               ].map(({ label, count, color, text, dot }) => (
                 <div key={label} className={`flex items-center justify-between px-4 py-3 ${color} rounded-2xl`}>
                   <div className="flex items-center gap-2.5">
@@ -236,14 +238,14 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
       <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-7 py-5 border-b border-[#F0F7F0]">
           <div>
-            <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">Product Inventory</h3>
+            <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">{t('dashboard.productInventory')}</h3>
             <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-0.5">{activeProducts} active listings</p>
           </div>
           <button
             onClick={() => navigate('/seller/products')}
             className="flex items-center gap-2 px-4 py-2 border-2 border-[#4A7C59] text-[#4A7C59] text-xs font-black rounded-xl hover:bg-[#4A7C59] hover:text-white transition-all"
           >
-            Manage Products <ArrowUpRight size={14} />
+            {t('actions.manageProducts')} <ArrowUpRight size={14} />
           </button>
         </div>
 
@@ -252,7 +254,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
             <Package size={40} className="text-[#D4E8D4] mx-auto mb-4" />
             <p className="text-[#9BAD9B] font-bold">No products listed</p>
             <button onClick={() => navigate('/seller/products')} className="mt-4 px-6 py-2.5 bg-[#4A7C59] text-white text-sm font-black rounded-xl hover:bg-[#7FB069] transition-all">
-              Add Your First Product
+              {t('actions.addProduct')}
             </button>
           </div>
         ) : (
@@ -278,7 +280,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
                     stockStatus === 'low' ? 'bg-[#FFF9E6] text-[#B8962E]' :
                     'bg-red-50 text-red-600'
                   }`}>
-                    {stockStatus === 'ok' ? 'In Stock' : stockStatus === 'low' ? 'Low Stock' : 'Out of Stock'}
+                    {stockStatus === 'ok' ? t('dashboard.stockStatus.inStock') : stockStatus === 'low' ? t('dashboard.stockStatus.lowStock') : t('dashboard.stockStatus.outOfStock')}
                   </div>
                   {stockStatus !== 'ok' && (
                     <AlertCircle size={16} className={stockStatus === 'out' ? 'text-red-400' : 'text-[#E8C547]'} />
@@ -294,7 +296,7 @@ export function DashboardView({ products, purchases = [], userEmail, reviews = [
       <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-7 py-5 border-b border-[#F0F7F0]">
           <div>
-            <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">Customer Reviews</h3>
+            <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">{t('dashboard.customerRatings')}</h3>
             <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-0.5">{ratingCount} review{ratingCount !== 1 ? 's' : ''}</p>
           </div>
           {averageRating && (
@@ -390,14 +392,15 @@ function KpiCard({ label, value, sub, icon: Icon, accent, trend, trendUp, warn }
 }
 
 function OrderStatusPill({ status }: { status: string }) {
+  const { t } = useTranslation();
   const cfg: Record<string, { bg: string; text: string; label: string }> = {
-    PENDING:   { bg: 'bg-[#FFF9E6]', text: 'text-[#B8962E]', label: 'Pending' },
-    PAID:      { bg: 'bg-blue-50',   text: 'text-blue-700',   label: 'Paid' },
-    TO_SHIP:   { bg: 'bg-purple-50', text: 'text-purple-700', label: 'Shipping' },
-    COMPLETED: { bg: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', label: 'Done' },
-    CANCELLED: { bg: 'bg-red-50',    text: 'text-red-600',    label: 'Cancelled' },
-    FAILED:    { bg: 'bg-red-50',    text: 'text-red-600',    label: 'Failed' },
-    DISPUTED:  { bg: 'bg-orange-50', text: 'text-orange-600', label: 'Disputed' },
+    PENDING:   { bg: 'bg-[#FFF9E6]', text: 'text-[#B8962E]', label: t('orders.status.PENDING') },
+    PAID:      { bg: 'bg-blue-50',   text: 'text-blue-700',   label: t('orders.status.PAID') },
+    TO_SHIP:   { bg: 'bg-purple-50', text: 'text-purple-700', label: t('orders.status.TO_SHIP') },
+    COMPLETED: { bg: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', label: t('orders.status.COMPLETED') },
+    CANCELLED: { bg: 'bg-red-50',    text: 'text-red-600',    label: t('orders.status.CANCELLED') },
+    FAILED:    { bg: 'bg-red-50',    text: 'text-red-600',    label: t('orders.status.FAILED') },
+    DISPUTED:  { bg: 'bg-orange-50', text: 'text-orange-600', label: t('orders.status.DISPUTED') },
   };
   const c = cfg[status] || cfg.PENDING;
   return (

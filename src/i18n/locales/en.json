@@ -28,8 +28,8 @@
     "localAgriculture": "Local Agriculture",
     "heroDesc": "Organic products directly from trusted local farmers in the community. Support local, eat fresh.",
     "shopNow": "Shop Now",
-    "freshProducts": "Fresh Products",
-    "localFarmers": "Local Farmers",
+    "freshProducts": "Products",
+    "localFarmers": "Farmers",
     "featuredProducts": "Featured Products",
     "viewAll": "View all"
   },
@@ -224,6 +224,23 @@
   },
   "language": {
     "english": "English",
-    "cebuano": "Cebuano"
+    "cebuano": "Cebuano",
+    "filipino": "Filipino"
+  },
+  "actions": {
+    "quickActions": "Quick Actions",
+    "addNewProduct": "Add New Product",
+    "processOrders": "Process Orders",
+    "accountSettings": "Account Settings",
+    "confirmPayment": "Confirm Payment Received",
+    "markAsShipped": "Mark as Shipped",
+    "refresh": "Refresh",
+    "addProduct": "Add Product",
+    "manageProducts": "Manage Products",
+    "quickInventory": "Quick Inventory",
+    "orderStatus": "Order Status",
+    "processing": "Processing",
+    "noOrdersYet": "No orders yet",
+    "ordersWillAppear": "Orders from buyers will appear here"
   }
 }
