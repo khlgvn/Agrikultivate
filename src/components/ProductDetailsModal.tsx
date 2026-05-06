@@ -215,7 +215,7 @@ export function ProductDetailsModal({
                 </div>
                 <div className="flex items-center gap-2.5 text-[#6B7C6E] font-bold text-sm mb-6 bg-white p-4 rounded-2xl border border-[#E8EDE8]">
                   <MapPin size={18} className="text-[#4A7C59]" />
-                  <span>{product.location || 'Iligan City, Lanao del Norte'}</span>
+                  <span>{product.location && product.location !== 'No location' ? product.location : 'Location not specified'}</span>
                 </div>
                 <button onClick={() => onChatSeller?.(product.seller_id)} className="w-full py-4 bg-[#4A7C59] text-white rounded-2xl hover:bg-[#7FB069] transition-all font-black text-sm shadow-lg shadow-[#4A7C59]/20 flex items-center justify-center gap-2 group">
                   <MessageCircle size={20} className="group-hover:translate-x-1 transition-transform" />
