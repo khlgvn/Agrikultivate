@@ -22,7 +22,7 @@ type StatusConfig = Record<PurchaseStatus, {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export function TransactionsView() {
-  const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts } = useProducts();
+  const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const STATUS_CONFIG: StatusConfig = {
     PENDING:   { label: t('orders.status.PENDING'),   color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',  border: 'border-[#F4E094]',   icon: Clock },
@@ -38,6 +38,11 @@ export function TransactionsView() {
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const orderIdParam = searchParams.get('orderId');
+
+  useEffect(() => {
+    // Refresh purchases every time this view is mounted (e.g. sidebar navigation)
+    fetchPurchases();
+  }, []);
 
   useEffect(() => {
     if (orderIdParam && purchases.length > 0) {
@@ -99,25 +104,25 @@ export function TransactionsView() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
         {[
           { label: t('dashboard.earnings'),   value: `₱${stats.total.toFixed(2)}`, icon: CreditCard,   color: 'text-[#4A7C59]' },
           { label: t('orders.completed'), value: stats.completed,               icon: CheckCircle,  color: 'text-[#4A7C59]' },
           { label: t('orders.pending'),   value: stats.pending,                 icon: Clock,        color: 'text-[#E8C547]' },
           { label: t('orders.cancelled'), value: stats.cancelled,               icon: XCircle,      color: 'text-red-500' },
         ].map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="bg-white rounded-2xl p-5 border border-[#E8EDE8] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+          <div key={label} className="bg-white rounded-2xl p-4 lg:p-5 border border-[#E8EDE8] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[#6B7C6E] text-sm font-semibold tracking-wide uppercase">{label}</p>
+              <p className="text-[#6B7C6E] text-xs lg:text-sm font-semibold tracking-wide uppercase">{label}</p>
               <Icon size={18} className={color} />
             </div>
-            <p className={`text-2xl font-black tracking-tight ${color}`}>{value}</p>
+            <p className={`text-xl lg:text-2xl font-black tracking-tight ${color}`}>{value}</p>
           </div>
         ))}
       </div>
 
       {/* Status Filter Tabs */}
-      <div className="flex gap-2 mb-5 flex-wrap page-enter" style={{ animationDelay: '0.2s' }}>
+      <div className="flex gap-2 mb-5 overflow-x-auto tab-scroll pb-1 page-enter" style={{ animationDelay: '0.2s' }}>
         {statusFilters.map(s => {
           const isActive = filterStatus === s;
           const count = s === 'ALL' ? purchases.length : purchases.filter(p => p.status === s).length;
@@ -199,6 +204,7 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
   onShip: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const cfg = statusConfig[order.status] ?? statusConfig.PENDING;
   const StatusIcon = cfg.icon;
@@ -259,11 +265,13 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
           </p>
           <p className="text-[#4A7C59] font-black text-[15px] mt-1 tracking-tight">₱{order.total_amount.toFixed(2)} total</p>
         </div>
-        <div className="text-right text-xs text-[#6B7C6E] font-medium">
-          <p className="text-[#2C3E2E] font-bold bg-[#F5F1E8] px-2 py-1 rounded-lg inline-block mb-1">
-            {order.payment_method === 'gcash' ? 'GCash' : 'Cash on Delivery (COD)'}
-          </p>
-          <p className="truncate max-w-32.5">{displayAddress}</p>
+        <div className="text-right text-xs text-[#6B7C6E] font-medium shrink-0">
+          {order.payment_method === 'GCash' ? (
+            <p className="text-[#007DFE] font-bold bg-[#007DFE]/10 px-2 py-1 rounded-lg inline-block mb-1">GCash</p>
+          ) : (
+            <p className="text-[#E8A200] font-bold bg-amber-50 px-2 py-1 rounded-lg inline-block mb-1">💵 COD</p>
+          )}
+          <p className="truncate max-w-[130px]">{displayAddress}</p>
         </div>
       </div>
 
@@ -287,13 +295,23 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
         <div className="flex gap-2 px-5 py-4 border-t border-[#E8EDE8] bg-white" onClick={(e) => e.stopPropagation()}>
           {order.status === 'PENDING' && (
             <>
+              {order.payment_method === 'Cash on Delivery' && (
+                <p className="text-[#E8A200] text-[10px] font-bold px-2 py-1 bg-amber-50 rounded-lg border border-amber-100 w-full mb-1 text-center">
+                  💵 Collect cash from buyer before confirming
+                </p>
+              )}
+              {order.payment_method === 'GCash' && (
+                <p className="text-[#007DFE] text-[10px] font-bold px-2 py-1 bg-[#007DFE]/5 rounded-lg border border-[#007DFE]/20 w-full mb-1 text-center">
+                  Verify transfer in your GCash app first
+                </p>
+              )}
               <button
                 onClick={onConfirm}
                 disabled={isLoading}
                 className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
               >
                 {isLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-                {t('actions.confirmPayment')}
+                {order.payment_method === 'Cash on Delivery' ? 'Confirm Cash Received' : 'Confirm GCash Received'}
               </button>
               <button
                 onClick={onCancel}

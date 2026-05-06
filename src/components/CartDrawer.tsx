@@ -6,6 +6,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../utils/supabase';
 import { toast } from 'sonner';
+import { GCashPaymentModal } from './GCashPaymentModal';
 
 interface CartDrawerProps {
   onClose: () => void;
@@ -19,8 +20,10 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
   const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [showGCashModal, setShowGCashModal] = useState(false);
+  const [gcashSellers, setGcashSellers] = useState<any[]>([]);
 
-  const totalAmount = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const totalAmount = cart.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0);
 
   useEffect(() => {
     if (userId) {
@@ -34,24 +37,55 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
     }
   }, [userId]);
 
-  const handleCheckout = async () => {
+  const handleCheckoutClick = async () => {
     if (!selectedAddressId) {
       toast.error('Please add a delivery address in your profile');
       return;
     }
     
+    if (paymentMethod === 'gcash') {
+      setIsCheckingOut(true);
+      const sellerIds = Array.from(new Set(cart.map(item => item.product.seller_id)));
+      
+      const { data: usersData } = await supabase
+        .from('users')
+        .select('id, name, gcash_qr_url')
+        .in('id', sellerIds);
+        
+      const sellersWithAmounts = sellerIds.map(sid => {
+        const sellerUser = usersData?.find(u => u.id === sid);
+        const amount = cart.filter(c => c.product.seller_id === sid).reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+        const name = sellerUser?.name || cart.find(c => c.product.seller_id === sid)?.product.seller_name || 'Seller';
+        return {
+          id: sid,
+          name,
+          amount,
+          qrUrl: sellerUser?.gcash_qr_url
+        };
+      });
+      
+      setGcashSellers(sellersWithAmounts);
+      setShowGCashModal(true);
+      setIsCheckingOut(false);
+    } else {
+      executeCheckout();
+    }
+  };
+
+  const executeCheckout = async (receipts?: Record<string, string>) => {
     setIsCheckingOut(true);
-    await checkoutCart(paymentMethod, selectedAddressId);
+    await checkoutCart(paymentMethod, selectedAddressId, receipts);
     setIsCheckingOut(false);
+    setShowGCashModal(false);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex justify-end">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-end sm:justify-end">
       <div className="absolute inset-0" onClick={onClose} />
       
-      <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl relative animate-in slide-in-from-right duration-500 rounded-l-4xl">
-        <div className="flex items-center justify-between p-8 border-b border-[#F0F7F0]">
+      <div className="bg-white w-full sm:max-w-md sm:h-full flex flex-col shadow-2xl relative sheet-up sm:animate-in sm:slide-in-from-right sm:duration-500 rounded-t-4xl sm:rounded-t-none sm:rounded-l-4xl max-h-[92dvh] sm:max-h-full">
+        <div className="flex items-center justify-between p-5 sm:p-8 border-b border-[#F0F7F0]">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-[#4A7C59] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-[#4A7C59]/20">
               <ShoppingCart size={24} />
@@ -88,51 +122,54 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
             </div>
           ) : (
             <div className="space-y-4">
-              {cart.map(item => (
-                <div key={item.id} className="flex gap-4 bg-white border-2 border-[#F0F7F0] p-4 rounded-3xl hover:border-[#4A7C59]/30 transition-all group">
-                  <div className="w-24 h-24 bg-[#F8FBF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0]">
-                    <ImageWithFallback src={item.product.image} alt={item.product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  </div>
-                  <div className="flex-1 flex flex-col justify-between py-1">
-                    <div>
-                      <div className="flex justify-between items-start">
-                        <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 flex-1 pr-2 tracking-tight">{item.product.name}</h4>
-                        <button onClick={() => removeFromCart(item.id)} className="text-[#9BAD9B] hover:text-red-500 transition-colors p-1">
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                      <p className="text-xs font-bold text-[#4A7C59] uppercase tracking-widest mt-1">₱{item.product.price.toLocaleString()}</p>
+              {cart.map(item => {
+                if (!item.product) return null;
+                return (
+                  <div key={item.id} className="flex gap-4 bg-white border-2 border-[#F0F7F0] p-4 rounded-3xl hover:border-[#4A7C59]/30 transition-all group">
+                    <div className="w-24 h-24 bg-[#F8FBF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0]">
+                      <ImageWithFallback src={item.product.image} alt={item.product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                     </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
-                        <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
-                          <Minus size={14} />
-                        </button>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          value={item.quantity}
-                          onChange={e => {
-                            const v = parseInt(e.target.value, 10);
-                            if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v);
-                          }}
-                          onBlur={e => {
-                            const v = parseInt(e.target.value, 10);
-                            updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v);
-                          }}
-                          className="w-9 text-center text-sm font-black text-[#2C3E2E] bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
-                        <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
-                          <Plus size={14} />
-                        </button>
+                    <div className="flex-1 flex flex-col justify-between py-1">
+                      <div>
+                        <div className="flex justify-between items-start">
+                          <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 flex-1 pr-2 tracking-tight">{item.product.name}</h4>
+                          <button onClick={() => removeFromCart(item.id)} className="text-[#9BAD9B] hover:text-red-500 transition-colors p-1">
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                        <p className="text-xs font-bold text-[#4A7C59] uppercase tracking-widest mt-1">₱{item.product.price.toLocaleString()}</p>
                       </div>
-                      <span className="font-black text-[#2C3E2E] text-base">₱{(item.product.price * item.quantity).toLocaleString()}</span>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 bg-[#F8FBF8] px-2 py-1.5 rounded-xl border border-[#F0F7F0]">
+                          <button onClick={() => updateCartQuantity(item.id, Math.max(1, item.quantity - 1))} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
+                            <Minus size={14} />
+                          </button>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            value={item.quantity}
+                            onChange={e => {
+                              const v = parseInt(e.target.value, 10);
+                              if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v);
+                            }}
+                            onBlur={e => {
+                              const v = parseInt(e.target.value, 10);
+                              updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v);
+                            }}
+                            className="w-10 text-center bg-transparent text-sm font-black text-[#2C3E2E] focus:outline-none hide-arrows"
+                          />
+                          <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                        <p className="font-black text-[#2C3E2E] text-sm">₱{(item.product.price * item.quantity).toLocaleString()}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -175,7 +212,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
             </div>
 
             <button 
-              onClick={handleCheckout}
+              onClick={handleCheckoutClick}
               disabled={isCheckingOut || productsLoading || !selectedAddressId}
               className="w-full py-5 bg-[#4A7C59] text-white rounded-3xl font-black text-lg hover:bg-[#7FB069] hover:shadow-2xl hover:shadow-[#4A7C59]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-3 group"
             >
@@ -185,6 +222,16 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
           </div>
         )}
       </div>
+
+      {showGCashModal && (
+        <GCashPaymentModal
+          sellers={gcashSellers}
+          totalAmount={totalAmount}
+          onConfirm={executeCheckout}
+          onCancel={() => setShowGCashModal(false)}
+          isSubmitting={isCheckingOut}
+        />
+      )}
     </div>
   );
 }

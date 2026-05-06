@@ -161,6 +161,21 @@ export function OrderDetailsDrawer({
               </div>
               <p className="font-semibold text-[#2C3E2E] text-sm line-clamp-2">{displayAddress}</p>
             </div>
+            
+            {order.payment_method === 'GCash' && order.payment_receipt_url && (
+              <div className="col-span-2 p-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
+                <div className="flex items-center gap-2 text-[#9BAD9B] mb-2">
+                  <CreditCard size={16} />
+                  <span className="text-xs font-bold uppercase">Payment Receipt</span>
+                </div>
+                <div className="mt-3 bg-gray-50 rounded-xl overflow-hidden border border-gray-100">
+                  <a href={order.payment_receipt_url} target="_blank" rel="noopener noreferrer" className="block w-full">
+                    <img src={order.payment_receipt_url} alt="Payment Receipt" className="w-full max-h-64 object-contain hover:opacity-90 transition-opacity" />
+                  </a>
+                </div>
+                <p className="text-xs text-center mt-2 text-gray-500 font-medium">Click image to view full size</p>
+              </div>
+            )}
           </div>
 
         </div>

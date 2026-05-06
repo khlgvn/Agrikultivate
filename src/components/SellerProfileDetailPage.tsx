@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft, User, MapPin, Package, Shield,
-  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut
+  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut, CreditCard, Upload, Image as ImageIcon
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
@@ -26,6 +26,7 @@ const SECTIONS = [
   { id: 'account',   label: 'Account Info',    icon: User,    desc: 'Name, email, phone' },
   { id: 'addresses', label: 'Pickup Addresses', icon: MapPin,  desc: 'Your seller addresses' },
   { id: 'orders',    label: 'Sales History',    icon: Package, desc: 'Past orders & purchases' },
+  { id: 'payment',   label: 'Payment Methods',  icon: CreditCard, desc: 'GCash & QR settings' },
   { id: 'security',  label: 'Security',         icon: Shield,  desc: 'Password & access' },
 ];
 
@@ -46,11 +47,13 @@ export function SellerProfileDetailPage({
   const [username, setUsername]     = useState('');
   const [email, setEmail]           = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [gcashQrUrl, setGcashQrUrl] = useState<string | null>(null);
+  const [isUploadingQr, setIsUploadingQr] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
     supabase.from('users')
-      .select('first_name, middle_name, last_name, username, email, phone_number')
+      .select('first_name, middle_name, last_name, username, email, phone_number, gcash_qr_url')
       .eq('id', userId)
       .single()
       .then(({ data }) => {
@@ -61,6 +64,7 @@ export function SellerProfileDetailPage({
         setUsername(data.username || '');
         setEmail(data.email || userEmail);
         setPhoneNumber(data.phone_number || '');
+        setGcashQrUrl(data.gcash_qr_url || null);
       });
   }, [userId, userEmail]);
 
@@ -82,6 +86,37 @@ export function SellerProfileDetailPage({
       toast.error('Failed to save. Try again.');
     }
     setIsSaving(false);
+  };
+
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    
+    setIsUploadingQr(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${userId}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('gcash-qr')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage.from('gcash-qr').getPublicUrl(fileName);
+      const url = `${data.publicUrl}?t=${Date.now()}`; // cache busting
+
+      const { error: updateError } = await supabase.from('users').update({ gcash_qr_url: url }).eq('id', userId);
+      if (updateError) throw updateError;
+
+      setGcashQrUrl(url);
+      toast.success('GCash QR Code uploaded successfully!');
+    } catch (err: any) {
+      toast.error('Failed to upload QR code');
+      console.error(err);
+    } finally {
+      setIsUploadingQr(false);
+    }
   };
 
   const displayName = [firstName, lastName].filter(Boolean).join(' ') || email.split('@')[0];
@@ -263,6 +298,52 @@ export function SellerProfileDetailPage({
               </div>
               <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-8 shadow-sm">
                 <AddressManager />
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'payment' && (
+            <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-3 duration-300">
+              <div className="mb-8">
+                <h2 className="text-[#2C3E2E] font-black text-2xl">Payment Methods</h2>
+                <p className="text-[#9BAD9B] text-sm font-bold mt-1">
+                  Manage how you receive payments from buyers
+                </p>
+              </div>
+              <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-8 shadow-sm space-y-6">
+                <div>
+                  <h3 className="text-[#2C3E2E] font-black text-lg mb-2">GCash Integration</h3>
+                  <p className="text-[#6B7C6E] text-sm font-medium mb-6">Upload your GCash QR Code so buyers can easily send payments to you.</p>
+                  
+                  <div className="flex flex-col md:flex-row items-center gap-6">
+                    <div className="w-48 h-48 rounded-2xl border-2 border-dashed border-[#D4E8D4] bg-[#F8FAF8] flex flex-col items-center justify-center relative overflow-hidden group">
+                      {gcashQrUrl ? (
+                        <>
+                          <img src={gcashQrUrl} alt="GCash QR" className="w-full h-full object-contain p-2" />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <label className="cursor-pointer bg-white text-[#4A7C59] px-4 py-2 rounded-xl text-xs font-black shadow-lg">
+                              Change QR
+                              <input type="file" accept="image/*" className="hidden" onChange={handleQrUpload} disabled={isUploadingQr} />
+                            </label>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-center p-4">
+                          <ImageIcon size={32} className="text-[#9BAD9B] mx-auto mb-2" />
+                          <p className="text-[#9BAD9B] text-xs font-bold">No QR Code</p>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-3 w-full">
+                      <label className="cursor-pointer w-full flex items-center justify-center gap-2 px-6 py-4 bg-[#F0F7F0] text-[#4A7C59] font-black rounded-2xl hover:bg-[#E8F4E8] transition-all border border-[#D4E8D4]">
+                        {isUploadingQr ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
+                        {isUploadingQr ? 'Uploading...' : 'Upload GCash QR'}
+                        <input type="file" accept="image/*" className="hidden" onChange={handleQrUpload} disabled={isUploadingQr} />
+                      </label>
+                      <p className="text-[#9BAD9B] text-[10px] font-bold text-center">Supported formats: JPG, PNG. Max size: 5MB</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}
