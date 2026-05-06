@@ -40,6 +40,7 @@ interface ChatContextType {
   // Actions
   sendMessage: (contactId: string, text: string) => Promise<void>;
   markRead: (contactId: string) => void;
+  deleteChat: (contactId: string) => Promise<boolean>;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -222,6 +223,32 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [userId]
   );
 
+  const deleteChat = useCallback(
+    async (contactId: string) => {
+      if (!userId) return false;
+      const { error } = await supabase
+        .from('messages')
+        .delete()
+        .or(`and(sender_id.eq.${userId},receiver_id.eq.${contactId}),and(sender_id.eq.${contactId},receiver_id.eq.${userId})`);
+
+      if (error) {
+        console.error('[ChatContext] deleteChat error:', error.message);
+        return false;
+      }
+
+      setMessages((prev) => {
+        const { [contactId]: _removed, ...rest } = prev;
+        return rest;
+      });
+      setContacts((prev) => prev.filter((c) => c.id !== contactId));
+      if (activeContactId === contactId) {
+        setActiveContactId(null);
+      }
+      return true;
+    },
+    [userId, activeContactId]
+  );
+
   // ─── UI handlers ────────────────────────────────────────────────────────────
   const toggleOverlay = () => setIsOverlayOpen((prev) => !prev);
 
@@ -282,6 +309,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         loading,
         sendMessage,
         markRead,
+        deleteChat,
       }}
     >
       {children}
