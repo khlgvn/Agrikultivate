@@ -266,7 +266,7 @@ export function BuyerView({
 
       {/* ── Main Content ── */}
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        <header className="bg-white border-b border-[#E8EDE8] px-8 py-4 flex items-center justify-between gap-4 sticky top-0 z-10 shrink-0 shadow-sm">
+        <header className="bg-white border-b border-[#E8EDE8] px-8 py-4 flex items-center justify-between gap-4 sticky top-0 z-50 shrink-0 shadow-sm">
           <div>
             <h1 className="text-[#2C3E2E] text-lg font-black leading-tight tracking-tight">
               {isLoggedIn ? t('header.hello', { name: fullName?.split(' ')[0] || userEmail?.split('@')[0] }) : t('header.welcome')}
@@ -274,27 +274,17 @@ export function BuyerView({
             <p className="text-[#9BAD9B] text-xs font-bold mt-0.5">{t('header.subtitle')}</p>
           </div>
           <div className="flex items-center gap-3">
-            <LanguageSwitcher />
             {!isLoggedIn ? (
-              <button 
-                onClick={() => navigate('/login')} 
+              <button
+                onClick={() => navigate('/login')}
                 className="px-5 py-2.5 rounded-xl bg-[#4A7C59] text-white text-[13px] font-black shadow-lg shadow-[#4A7C59]/20 hover:bg-[#7FB069] transition-all"
               >
                 {t('header.signInToBuy')}
               </button>
             ) : (
-              <>
-                <NotificationDropdown />
-                {/* Quick settings shortcut */}
-                <button
-                  onClick={() => navigate('/profile')}
-                  title="Account Settings"
-                  className="w-9 h-9 rounded-xl bg-[#F8FBF8] border-2 border-[#E8EDE8] flex items-center justify-center hover:bg-[#F0F7F0] hover:border-[#4A7C59] transition-all group"
-                >
-                  <Settings size={16} className="text-[#9BAD9B] group-hover:text-[#4A7C59] transition-colors" />
-                </button>
-              </>
+              <NotificationDropdown />
             )}
+            <LanguageSwitcher />
           </div>
         </header>
 

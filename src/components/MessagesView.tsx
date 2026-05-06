@@ -3,6 +3,23 @@ import { Search, MoreVertical, Send, Smile, ArrowLeft, Loader2, CheckCheck, Mess
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { useChatState } from '../context/ChatContext';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+} from './ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from './ui/alert-dialog';
 
 interface MessagesViewProps {
   onBack?: () => void;
@@ -10,10 +27,12 @@ interface MessagesViewProps {
 }
 
 export function MessagesView({ onBack }: MessagesViewProps) {
-  const { contacts, messages, loading, sendMessage, markRead, activeContactId, openChat, clearActiveContact } = useChatState();
+  const { contacts, messages, loading, sendMessage, markRead, activeContactId, openChat, clearActiveContact, deleteChat } = useChatState();
   const [localActiveId, setLocalActiveId] = useState<string | null>(activeContactId);
   const [messageInput, setMessageInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [mutedContactIds, setMutedContactIds] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -48,8 +67,32 @@ export function MessagesView({ onBack }: MessagesViewProps) {
     setMessageInput('');
   };
 
+  const toggleMute = (contactId: string) => {
+    setMutedContactIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(contactId)) {
+        next.delete(contactId);
+      } else {
+        next.add(contactId);
+      }
+      return next;
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!localActiveId) return;
+    const didDelete = await deleteChat(localActiveId);
+    if (didDelete) {
+      setLocalActiveId(null);
+      clearActiveContact();
+      setMessageInput('');
+    }
+    setIsDeleteOpen(false);
+  };
+
   const activeContact = contacts.find((c) => c.id === localActiveId);
   const currentMessages = localActiveId ? (messages[localActiveId] || []) : [];
+  const isMuted = localActiveId ? mutedContactIds.has(localActiveId) : false;
 
   const filteredContacts = searchQuery
     ? contacts.filter((c) => c.name.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -179,12 +222,31 @@ export function MessagesView({ onBack }: MessagesViewProps) {
                 <p className={`text-xs font-medium flex items-center gap-1 ${activeContact.online ? 'text-green-600' : 'text-gray-400'}`}>
                   <span className={`w-1.5 h-1.5 rounded-full inline-block ${activeContact.online ? 'bg-green-500' : 'bg-gray-300'}`} />
                   {activeContact.online ? 'Online' : 'Offline'}
+                  {isMuted && <span className="ml-2 text-[11px] text-gray-400">Muted</span>}
                 </p>
               </div>
             </div>
-            <button className="p-2 hover:bg-gray-100 rounded-lg text-gray-400 transition-colors" aria-label="More options">
-              <MoreVertical size={18} />
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="p-2 hover:bg-gray-100 rounded-lg text-gray-400 transition-colors" aria-label="More options">
+                  <MoreVertical size={18} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuCheckboxItem
+                  checked={isMuted}
+                  onCheckedChange={() => localActiveId && toggleMute(localActiveId)}
+                >
+                  Mute chat
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setIsDeleteOpen(true)}
+                >
+                  Delete chat
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Messages */}
@@ -284,6 +346,20 @@ export function MessagesView({ onBack }: MessagesViewProps) {
           </p>
         </div>
       )}
+      <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Chat</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. Continue to delete?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDelete}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

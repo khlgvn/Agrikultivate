@@ -28,8 +28,8 @@
     "localAgriculture": "Lokal nga Agrikultura",
     "heroDesc": "Organiko nga mga produkto direkta gikan sa mga pinagkakatiwalaang lokal nga mag-uuma. Suportahan ang lokal, kan-on ang presko.",
     "shopNow": "Palit Na",
-    "freshProducts": "Presko nga mga Produkto",
-    "localFarmers": "Lokal nga mga Mag-uuma",
+    "freshProducts": "Mga Produkto",
+    "localFarmers": "Mag-uuma",
     "featuredProducts": "Espesyal nga mga Produkto",
     "viewAll": "Tan-awa tanan"
   },
@@ -224,6 +224,23 @@
   },
   "language": {
     "english": "English",
-    "cebuano": "Cebuano"
+    "cebuano": "Cebuano",
+    "filipino": "Filipino"
+  },
+  "actions": {
+    "quickActions": "Mabilis nga Aksyon",
+    "addNewProduct": "Idugang og Produkto",
+    "processOrders": "I-proseso ang mga Order",
+    "accountSettings": "Mga Setting sa Account",
+    "confirmPayment": "Kumpirmaha ang Nadawat nga Bayad",
+    "markAsShipped": "Markahi nga Gipadala na",
+    "refresh": "I-refresh",
+    "addProduct": "Idugang og Produkto",
+    "manageProducts": "I-manage ang mga Produkto",
+    "quickInventory": "Mabilis nga Imbentaryo",
+    "orderStatus": "Status sa Order",
+    "processing": "Ginaproseso",
+    "noOrdersYet": "Wala pay order",
+    "ordersWillAppear": "Ang mga order gikan sa mga mamumoli makita dinhi"
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Plus, Edit, Trash2, Eye, Package, Leaf, LayoutGrid, ListTree, Search, ArrowUp, ArrowDown, AlertCircle } from 'lucide-react';
 import { AddProductModal } from './AddProductModal';
@@ -34,6 +35,7 @@ export function MyProductListingsView({
   userEmail,
   userId,
 }: MyProductListingsViewProps) {
+  const { t } = useTranslation();
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [showEditProductModal, setShowEditProductModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -113,26 +115,26 @@ export function MyProductListingsView({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h2 className="text-3xl mb-2 flex items-center gap-3 font-bold">
-              My Product Listings <Leaf size={28} className="text-[#D4E8D4]" />
+              {t('nav.myProductListings')} <Leaf size={28} className="text-[#D4E8D4]" />
             </h2>
             <p className="text-white/90 text-lg">Manage your farm products, inventory, and marketplace presence</p>
           </div>
           <div className="flex items-center gap-6 bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/20">
             <div className="text-center px-4 border-r border-white/20">
               <div className="text-3xl font-bold mb-1">{sellerProducts.length}</div>
-              <p className="text-white/80 text-xs uppercase tracking-wider font-semibold">Products</p>
+              <p className="text-white/80 text-xs uppercase tracking-wider font-semibold">{t('seller.profile.products')}</p>
             </div>
             <div className="text-center px-4 border-r border-white/20">
               <div className="text-3xl font-bold mb-1 text-[#D4E8D4]">
                 {sellerProducts.filter(p => (p.stock ?? 50) < 10 && (p.stock ?? 50) > 0).length}
               </div>
-              <p className="text-white/80 text-xs uppercase tracking-wider font-semibold">Low Stock</p>
+              <p className="text-white/80 text-xs uppercase tracking-wider font-semibold">{t('dashboard.stockStatus.lowStock')}</p>
             </div>
             <div className="text-center px-4">
               <div className="text-3xl font-bold mb-1 text-red-200">
                 {sellerProducts.filter(p => (p.stock ?? 50) === 0).length}
               </div>
-              <p className="text-white/80 text-xs uppercase tracking-wider font-semibold">Out of Stock</p>
+              <p className="text-white/80 text-xs uppercase tracking-wider font-semibold">{t('dashboard.stockStatus.outOfStock')}</p>
             </div>
           </div>
         </div>
@@ -152,7 +154,7 @@ export function MyProductListingsView({
             }`}
           >
             <LayoutGrid size={18} />
-            Details Management
+            {t('actions.manageProducts')}
           </button>
           <button
             onClick={() => setActiveView('stock')}
@@ -163,7 +165,7 @@ export function MyProductListingsView({
             }`}
           >
             <ListTree size={18} />
-            Quick Inventory
+            {t('actions.quickInventory')}
           </button>
         </div>
 
@@ -173,7 +175,7 @@ export function MyProductListingsView({
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9BAD9B] group-focus-within:text-[#4A7C59] transition-colors" />
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder={t('marketplace.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 pr-4 py-2.5 bg-[#F8FAF8] border border-[#E8EDE8] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20 focus:border-[#4A7C59] w-60 transition-all"
@@ -184,7 +186,7 @@ export function MyProductListingsView({
             className="flex items-center gap-2 px-5 py-2.5 bg-[#4A7C59] text-white rounded-xl hover:bg-[#3D6B4A] transition-all shadow-md active:scale-95"
           >
             <Plus size={18} />
-            <span className="font-semibold text-sm">Add Product</span>
+            <span className="font-semibold text-sm">{t('actions.addProduct')}</span>
           </button>
         </div>
       </div>
@@ -209,11 +211,11 @@ export function MyProductListingsView({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F8FAF8] border-b border-gray-100">
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider">Product</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-40">Price (₱)</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-48">Stock Quantity</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-32">Status</th>
-                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-24 text-right">Actions</th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider">{t('seller.profile.product')}</th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-40">{t('product.unitPrice')}</th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-48">{t('product.quantity')}</th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-32">{t('orders.status.PENDING').replace('Payment', '')}</th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#6B7C6E] uppercase tracking-wider w-24 text-right">{t('common.edit')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -301,15 +303,15 @@ export function MyProductListingsView({
                       <td className="py-3 px-6">
                         {isOut ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold w-max">
-                            <AlertCircle size={12} /> Out of Stock
+                            <AlertCircle size={12} /> {t('dashboard.stockStatus.outOfStock')}
                           </span>
                         ) : isLow ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold w-max">
-                            <AlertCircle size={12} /> Low Stock
+                            <AlertCircle size={12} /> {t('dashboard.stockStatus.lowStock')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-100 text-green-700 text-xs font-bold w-max">
-                            In Stock
+                            {t('dashboard.stockStatus.inStock')}
                           </span>
                         )}
                       </td>
@@ -349,7 +351,7 @@ export function MyProductListingsView({
             <Package size={48} className="text-[#4A7C59]" />
           </div>
           <h3 className="text-[#2C3E2E] text-2xl mb-3 font-bold">
-            {searchQuery ? "No products match your search" : "No products listed yet"}
+            {searchQuery ? "No products match your search" : t('seller.profile.noProducts')}
           </h3>
           <p className="text-[#6B7C6E] mb-8 max-w-md mx-auto text-[15px]">
             {searchQuery 
@@ -362,7 +364,7 @@ export function MyProductListingsView({
               className="inline-flex items-center gap-3 px-8 py-4 bg-[#4A7C59] text-white rounded-xl hover:bg-[#3D6B4A] transition-all shadow-lg active:scale-95"
             >
               <Plus size={24} />
-              <span className="font-semibold text-lg">Add Your First Product</span>
+              <span className="font-semibold text-lg">{t('actions.addProduct')}</span>
             </button>
           )}
         </div>
@@ -380,11 +382,12 @@ function ProductCard({
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const stock = product.stock ?? 50;
   const getStockStatus = () => {
-    if (stock === 0) return { label: 'Out of Stock', color: 'bg-red-500 text-white border-transparent' };
-    if (stock < 10) return { label: 'Low Stock', color: 'bg-orange-100 text-orange-700 border-orange-200' };
-    return { label: 'In Stock', color: 'bg-[#F0F7F0] text-[#4A7C59] border-[#D4E8D4]' };
+    if (stock === 0) return { label: t('dashboard.stockStatus.outOfStock'), color: 'bg-red-500 text-white border-transparent' };
+    if (stock < 10) return { label: t('dashboard.stockStatus.lowStock'), color: 'bg-orange-100 text-orange-700 border-orange-200' };
+    return { label: t('dashboard.stockStatus.inStock'), color: 'bg-[#F0F7F0] text-[#4A7C59] border-[#D4E8D4]' };
   };
 
   const stockStatus = getStockStatus();
