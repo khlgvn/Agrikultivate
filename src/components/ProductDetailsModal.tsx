@@ -6,6 +6,7 @@ import { BuyNowConfirmModal } from './BuyNowConfirmModal';
 import { useProducts, Product } from '../context/ProductContext';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
+import { GCashPaymentModal } from './GCashPaymentModal';
 
 interface ProductDetailsModalProps {
   product: Product;
@@ -33,6 +34,8 @@ export function ProductDetailsModal({
   const [isFavorited, setIsFavorited] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [showBuyConfirm, setShowBuyConfirm] = useState(false);
+  const [showGCashModal, setShowGCashModal] = useState(false);
+  const [gcashSeller, setGcashSeller] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cartAdded, setCartAdded] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -113,15 +116,35 @@ export function ProductDetailsModal({
     setShowBuyConfirm(true);
   };
 
-  const handleConfirmPurchase = async () => {
+  const handleConfirmPurchaseClick = async () => {
+    if (paymentMethod === 'gcash') {
+      setIsSubmitting(true);
+      const { data } = await supabase.from('users').select('gcash_qr_url').eq('id', product.seller_id).single();
+      setGcashSeller({
+        id: product.seller_id,
+        name: sellerDisplayName,
+        amount: totalPrice,
+        qrUrl: data?.gcash_qr_url
+      });
+      setShowBuyConfirm(false);
+      setShowGCashModal(true);
+      setIsSubmitting(false);
+    } else {
+      executePurchase();
+    }
+  };
+
+  const executePurchase = async (receipts?: Record<string, string>) => {
     setIsSubmitting(true);
     setShowBuyConfirm(false);
+    setShowGCashModal(false);
 
     const addr = savedAddresses.find(a => a.id === selectedAddressId);
     const deliveryAddress = addr?.full_address || 'Default Address';
+    const receiptUrl = receipts ? receipts[product.seller_id] : undefined;
 
     try {
-      const result = await purchase({ product, quantity, paymentMethod, deliveryAddress, addressId: selectedAddressId });
+      const result = await purchase({ product, quantity, paymentMethod, deliveryAddress, addressId: selectedAddressId, receiptUrl });
       if (result) {
         onPurchase({
           product,
@@ -140,8 +163,8 @@ export function ProductDetailsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
-      <div className="bg-white rounded-4xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col scale-in">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-end md:items-center justify-center z-50 md:p-4 animate-in fade-in duration-300">
+      <div className="bg-white rounded-t-4xl md:rounded-4xl w-full max-w-5xl max-h-[95dvh] md:max-h-[90vh] overflow-hidden shadow-2xl flex flex-col sheet-up md:scale-in">
 
         <div className="bg-[#4A7C59] px-8 py-5 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -159,7 +182,7 @@ export function ProductDetailsModal({
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 p-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 p-4 sm:p-6 md:p-8">
             <div className="flex flex-col gap-6">
               <div className="relative aspect-square rounded-3xl overflow-hidden bg-[#F8FBF8] border-2 border-[#F0F7F0] shadow-inner group">
                 {!imgLoaded && <div className="absolute inset-0 skeleton" />}
@@ -370,12 +393,22 @@ export function ProductDetailsModal({
       {showBuyConfirm && (
         <BuyNowConfirmModal
           onClose={() => setShowBuyConfirm(false)}
-          onConfirm={handleConfirmPurchase}
+          onConfirm={handleConfirmPurchaseClick}
           product={product}
           quantity={quantity}
           paymentMethod={paymentMethod}
           deliveryAddress={savedAddresses.find(a => a.id === selectedAddressId)?.full_address || ''}
           totalAmount={totalPrice}
+        />
+      )}
+
+      {showGCashModal && (
+        <GCashPaymentModal
+          sellers={[gcashSeller]}
+          totalAmount={totalPrice}
+          onConfirm={executePurchase}
+          onCancel={() => setShowGCashModal(false)}
+          isSubmitting={isSubmitting}
         />
       )}
     </div>

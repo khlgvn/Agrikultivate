@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp, Package, ShoppingCart, DollarSign, Star,
@@ -66,7 +65,7 @@ export function DashboardView({ products, purchases = [], reviews = [] }: Dashbo
     <div className="space-y-8 max-w-[1400px]">
 
       {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
         <KpiCard
           label={t('dashboard.totalSales')}
           value={`₱${totalSales.toLocaleString()}`}
@@ -107,10 +106,10 @@ export function DashboardView({ products, purchases = [], reviews = [] }: Dashbo
       </div>
 
       {/* ── Main Grid ── */}
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* ── Recent Orders ── */}
-        <div className="col-span-2 bg-white rounded-3xl border-2 border-[#F0F7F0] shadow-sm overflow-hidden">
+        <div className="col-span-1 lg:col-span-2 bg-white rounded-3xl border-2 border-[#F0F7F0] shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-7 py-5 border-b border-[#F0F7F0]">
             <div>
               <h3 className="text-[#2C3E2E] font-black text-base tracking-tight">{t('dashboard.recentOrders')}</h3>

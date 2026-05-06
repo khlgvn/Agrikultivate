@@ -6,6 +6,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../utils/supabase';
 import { toast } from 'sonner';
+import { GCashPaymentModal } from './GCashPaymentModal';
 
 interface CartDrawerProps {
   onClose: () => void;
@@ -19,6 +20,8 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
   const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [showGCashModal, setShowGCashModal] = useState(false);
+  const [gcashSellers, setGcashSellers] = useState<any[]>([]);
 
   const totalAmount = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
@@ -34,24 +37,55 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
     }
   }, [userId]);
 
-  const handleCheckout = async () => {
+  const handleCheckoutClick = async () => {
     if (!selectedAddressId) {
       toast.error('Please add a delivery address in your profile');
       return;
     }
     
+    if (paymentMethod === 'gcash') {
+      setIsCheckingOut(true);
+      const sellerIds = Array.from(new Set(cart.map(item => item.product.seller_id)));
+      
+      const { data: usersData } = await supabase
+        .from('users')
+        .select('id, name, gcash_qr_url')
+        .in('id', sellerIds);
+        
+      const sellersWithAmounts = sellerIds.map(sid => {
+        const sellerUser = usersData?.find(u => u.id === sid);
+        const amount = cart.filter(c => c.product.seller_id === sid).reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+        const name = sellerUser?.name || cart.find(c => c.product.seller_id === sid)?.product.seller_name || 'Seller';
+        return {
+          id: sid,
+          name,
+          amount,
+          qrUrl: sellerUser?.gcash_qr_url
+        };
+      });
+      
+      setGcashSellers(sellersWithAmounts);
+      setShowGCashModal(true);
+      setIsCheckingOut(false);
+    } else {
+      executeCheckout();
+    }
+  };
+
+  const executeCheckout = async (receipts?: Record<string, string>) => {
     setIsCheckingOut(true);
-    await checkoutCart(paymentMethod, selectedAddressId);
+    await checkoutCart(paymentMethod, selectedAddressId, receipts);
     setIsCheckingOut(false);
+    setShowGCashModal(false);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex justify-end">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-end sm:justify-end">
       <div className="absolute inset-0" onClick={onClose} />
       
-      <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl relative animate-in slide-in-from-right duration-500 rounded-l-4xl">
-        <div className="flex items-center justify-between p-8 border-b border-[#F0F7F0]">
+      <div className="bg-white w-full sm:max-w-md sm:h-full flex flex-col shadow-2xl relative sheet-up sm:animate-in sm:slide-in-from-right sm:duration-500 rounded-t-4xl sm:rounded-t-none sm:rounded-l-4xl max-h-[92dvh] sm:max-h-full">
+        <div className="flex items-center justify-between p-5 sm:p-8 border-b border-[#F0F7F0]">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-[#4A7C59] rounded-2xl flex items-center justify-center text-white shadow-lg shadow-[#4A7C59]/20">
               <ShoppingCart size={24} />
@@ -175,7 +209,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
             </div>
 
             <button 
-              onClick={handleCheckout}
+              onClick={handleCheckoutClick}
               disabled={isCheckingOut || productsLoading || !selectedAddressId}
               className="w-full py-5 bg-[#4A7C59] text-white rounded-3xl font-black text-lg hover:bg-[#7FB069] hover:shadow-2xl hover:shadow-[#4A7C59]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-3 group"
             >
@@ -185,6 +219,16 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
           </div>
         )}
       </div>
+
+      {showGCashModal && (
+        <GCashPaymentModal
+          sellers={gcashSellers}
+          totalAmount={totalAmount}
+          onConfirm={executeCheckout}
+          onCancel={() => setShowGCashModal(false)}
+          isSubmitting={isCheckingOut}
+        />
+      )}
     </div>
   );
 }

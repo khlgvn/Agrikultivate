@@ -76,6 +76,26 @@
   .drawer-enter {
     animation: drawerEnter 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   }
+
+  /* Safe area padding for notched phones */
+  .safe-area-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .safe-area-top {
+    padding-top: max(0, env(safe-area-inset-top));
+  }
+
+  /* Horizontal scroll for tab bars — hides scrollbar */
+  .tab-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tab-scroll::-webkit-scrollbar { display: none; }
+
+  /* Bottom sheet slide-up */
+  .sheet-up {
+    animation: sheetUp 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  }
 }
 
 @keyframes pageEnter {
@@ -102,4 +122,9 @@
 @keyframes drawerEnter {
   from { opacity: 0; transform: translateX(24px); }
   to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(100%); }
+  to   { opacity: 1; transform: translateY(0); }
 }

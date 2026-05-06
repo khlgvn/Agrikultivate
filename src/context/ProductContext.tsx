@@ -55,6 +55,7 @@ export interface Purchase {
   buyer?: { name: string; email: string };
   seller?: { name: string; email: string };
   seller_id: string;
+  payment_receipt_url?: string | null;
 }
 
 export interface CartItem {
@@ -73,7 +74,7 @@ interface ProductContextType {
   removeFromCart: (cartItemId: string) => Promise<void>;
   updateCartQuantity: (cartItemId: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
-  checkoutCart: (paymentMethod: string, addressId?: string) => Promise<void>;
+  checkoutCart: (paymentMethod: string, addressId?: string, receipts?: Record<string, string>) => Promise<void>;
   addProduct: (product: any) => Promise<void>;
   editProduct: (editedProduct: any) => Promise<void>;
   deleteProduct: (productId: string) => Promise<void>;
@@ -288,6 +289,13 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       throw error;
     }
 
+    if (purchaseDetails.receiptUrl) {
+      const orderData = data as any;
+      if (orderData && orderData.order_id) {
+        await supabase.from('orders').update({ payment_receipt_url: purchaseDetails.receiptUrl }).eq('id', orderData.order_id);
+      }
+    }
+
     toast.success('Order placed! Awaiting seller confirmation.');
     await refreshProducts();
     await fetchPurchases();
@@ -378,7 +386,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     setCart([]);
   };
 
-  const checkoutCart = async (paymentMethod: string, addressId?: string) => {
+  const checkoutCart = async (paymentMethod: string, addressId?: string, receipts?: Record<string, string>) => {
     if (!userId || cart.length === 0) return;
     setIsLoading(true);
 
@@ -412,12 +420,15 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         let total = 0;
         for (const i of items) total += i.product.price * i.quantity;
 
+        const receiptUrl = receipts ? receipts[sellerId] : null;
+
         const { data: orderData, error: orderError } = await supabase.from('orders').insert({
           buyer_id: userId,
           seller_id: sellerId,
           total_amount: total,
           payment_method: paymentMethod === 'cod' ? 'Cash on Delivery' : 'GCash',
           address_id: finalAddressId,
+          payment_receipt_url: receiptUrl,
           status: 'PENDING'
         }).select().single();
 
