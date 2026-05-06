@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowLeft, User, MapPin, Package, Shield, Bell, HelpCircle,
-  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut,
-  CreditCard
+  ArrowLeft, User, MapPin, Package, Shield, Bell,
+  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';

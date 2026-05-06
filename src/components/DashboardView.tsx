@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp, Package, ShoppingCart, DollarSign, Star,
-  ArrowUpRight, Clock, CheckCircle, XCircle, ChevronRight,
+  ArrowUpRight, ChevronRight,
   AlertCircle, Zap
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -32,11 +32,10 @@ interface Review {
 interface DashboardViewProps {
   products: Product[];
   purchases?: any[];
-  userEmail?: string;
   reviews?: Review[];
 }
 
-export function DashboardView({ products, purchases = [], userEmail, reviews = [] }: DashboardViewProps) {
+export function DashboardView({ products, purchases = [], reviews = [] }: DashboardViewProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
 

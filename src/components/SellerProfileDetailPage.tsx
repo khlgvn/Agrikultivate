@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowLeft, User, MapPin, Package, Shield, Bell,
+  ArrowLeft, User, MapPin, Package, Shield,
   ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from './ui/avatar';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Store, Package, BarChart3, Truck, Wallet, TrendingUp, HelpCircle, Settings, ChevronRight, X, DollarSign, ShoppingBag, Clock } from 'lucide-react';
-import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { MyListingsPage } from './MyListingsPage';

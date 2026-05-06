@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
 import {
   Home, ShoppingBag, Heart, Search, LogIn, LogOut, X,
   ChevronRight, Sprout, Leaf, Users, Info, Box, MessageCircle,
-  Package, ShoppingCart, MapPin, Filter, Settings, Bell
+  Package, ShoppingCart, MapPin, Filter, Settings
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Avatar, AvatarFallback } from './ui/avatar';

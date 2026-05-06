@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { Plus, Edit, Trash2, Eye, Package, Leaf, LayoutGrid, ListTree, Search, ArrowUp, ArrowDown, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Package, Leaf, LayoutGrid, ListTree, Search, ArrowUp, ArrowDown, AlertCircle } from 'lucide-react';
 import { AddProductModal } from './AddProductModal';
 import { EditProductModal } from './EditProductModal';
 import { ImageWithFallback } from './figma/ImageWithFallback';

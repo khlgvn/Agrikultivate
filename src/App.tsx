@@ -56,7 +56,6 @@ export default function App() {
                 onLoginPrompt={() => setShowSignupPrompt(true)}
                 isLoggedIn={isAuthenticated && userType === 'buyer'}
                 userEmail={userEmail}
-                onSellerSignup={() => { }}
                 onLogout={logout}
                 profilePicture={buyerProfilePicture}
                 onProfilePictureChange={setBuyerProfilePicture}

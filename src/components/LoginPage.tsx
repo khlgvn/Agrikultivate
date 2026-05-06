@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingBag, User, Mail, Lock, Eye, EyeOff, Sprout, ArrowRight, Leaf, Users, Store, Loader2, MapPin, Check, ChevronLeft } from 'lucide-react';
+import { ShoppingBag, User, Mail, Lock, Eye, EyeOff, Sprout, ArrowRight, Leaf, Users, Store, Loader2, ChevronLeft } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { LanguageSwitcher } from './LanguageSwitcher';
+
 import { fetchRegions, fetchProvinces, fetchCities, fetchBarangays, PSGCRegion, PSGCProvince, PSGCCity, PSGCBarangay } from '../utils/locationUtils';
 
 interface LoginPageProps {
@@ -43,13 +43,13 @@ export function LoginPage({ onBrowseAsGuest, initialUserType = 'buyer' }: LoginP
   const [selectedCity, setSelectedCity] = useState('');
   const [selectedBarangay, setSelectedBarangay] = useState('');
   const [street, setStreet] = useState('');
-  const [zipCode, setZipCode] = useState('');
+  const [zipCode] = useState('');
 
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!isLogin && regStep === 3) {
-      fetchRegions().then(setRegions).catch(err => toast.error('Failed to load regions'));
+      fetchRegions().then(setRegions).catch(_err => toast.error('Failed to load regions'));
     }
   }, [isLogin, regStep]);
 

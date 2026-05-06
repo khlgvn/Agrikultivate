@@ -1,4 +1,4 @@
-import { CheckCircle, Package, MapPin, CreditCard, Calendar, X, Smartphone } from 'lucide-react';
+import { CheckCircle, Package, MapPin, CreditCard, X, Smartphone } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface PurchaseDetails {

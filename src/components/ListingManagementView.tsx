@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Edit3, Check, TrendingUp, Package, Eye, Heart, Calendar, RotateCcw, Trash2 } from 'lucide-react';
+import { X, Edit3, Check, TrendingUp, Package, Calendar, RotateCcw, Trash2 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { PromoteListingFlow } from './PromoteListingFlow';
 
@@ -52,7 +52,7 @@ export function ListingManagementView({ listing, onClose, onUpdate }: ListingMan
     });
   };
 
-  const handlePromotionComplete = (tier: string, duration: number) => {
+  const handlePromotionComplete = (_tier: string, duration: number) => {
     const promotionEnd = new Date();
     promotionEnd.setHours(promotionEnd.getHours() + duration);
     
