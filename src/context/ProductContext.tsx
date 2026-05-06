@@ -85,6 +85,7 @@ interface ProductContextType {
   cancelOrder: (orderId: string) => Promise<void>;
   updatePurchaseStatus: (purchaseId: string, newStatus: PurchaseStatus) => Promise<void>;
   refreshProducts: () => Promise<void>;
+  fetchPurchases: () => Promise<void>;
   submitReview: (orderId: string, productId: string, rating: number, comment: string) => Promise<void>;
 }
 
@@ -490,6 +491,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         cancelOrder,
         updatePurchaseStatus,
         refreshProducts,
+        fetchPurchases,
         submitReview,
       }}
     >

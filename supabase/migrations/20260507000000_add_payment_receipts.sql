@@ -7,7 +7,8 @@ VALUES ('payment-receipts', 'payment-receipts', true)
 ON CONFLICT (id) DO NOTHING;
 
 -- Set up RLS for payment-receipts bucket
-CREATE POLICY "Public Access" ON storage.objects
+-- Note: policy names must be unique across the entire storage.objects table
+CREATE POLICY "Public Read payment-receipts" ON storage.objects
   FOR SELECT
   USING ( bucket_id = 'payment-receipts' );
 

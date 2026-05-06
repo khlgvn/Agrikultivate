@@ -22,7 +22,7 @@ type StatusConfig = Record<PurchaseStatus, {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export function TransactionsView() {
-  const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts } = useProducts();
+  const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const STATUS_CONFIG: StatusConfig = {
     PENDING:   { label: t('orders.status.PENDING'),   color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',  border: 'border-[#F4E094]',   icon: Clock },
@@ -38,6 +38,11 @@ export function TransactionsView() {
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const orderIdParam = searchParams.get('orderId');
+
+  useEffect(() => {
+    // Refresh purchases every time this view is mounted (e.g. sidebar navigation)
+    fetchPurchases();
+  }, []);
 
   useEffect(() => {
     if (orderIdParam && purchases.length > 0) {
