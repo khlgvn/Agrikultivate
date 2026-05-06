@@ -45,6 +45,8 @@ export function BuyerProfilePage({
   const [username, setUsername]     = useState('');
   const [email, setEmail]           = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -60,8 +62,46 @@ export function BuyerProfilePage({
         setUsername(data.username || '');
         setEmail(data.email || userEmail);
         setPhoneNumber(data.phone_number || '');
+        setAvatarUrl(data.profile_picture || null);
       });
   }, [userId, userEmail]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    
+    setIsUploadingAvatar(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${userId}_${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const filePath = `avatars/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('profiles')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('profiles')
+        .getPublicUrl(filePath);
+
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({ profile_picture: publicUrl })
+        .eq('id', userId);
+
+      if (updateError) throw updateError;
+
+      setAvatarUrl(publicUrl);
+      toast.success('Profile picture updated!');
+    } catch (err: any) {
+      console.error(err);
+      toast.error('Failed to upload image');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   const isValid = firstName.trim() && lastName.trim() && email.trim().includes('@');
 
@@ -122,16 +162,6 @@ export function BuyerProfilePage({
         </div>
 
         <div className="flex items-center gap-3">
-          {activeSection === 'account' && (
-            <button
-              onClick={handleSave}
-              disabled={!isValid || isSaving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#4A7C59] text-white text-sm font-black rounded-xl hover:bg-[#7FB069] disabled:opacity-50 transition-all shadow-lg shadow-[#4A7C59]/20"
-            >
-              {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              Save Changes
-            </button>
-          )}
           <button
             onClick={() => setShowLogoutConfirm(true)}
             className="flex items-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-sm font-black rounded-xl transition-all"
@@ -150,13 +180,18 @@ export function BuyerProfilePage({
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-6">
                 <Avatar className="w-28 h-28 border-[6px] border-[#4A7C59]/10 shadow-2xl">
-                  <AvatarFallback className="bg-gradient-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-4xl font-black">
-                    {getInitials(displayName)}
-                  </AvatarFallback>
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                  ) : (
+                    <AvatarFallback className="bg-gradient-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-4xl font-black">
+                      {getInitials(displayName)}
+                    </AvatarFallback>
+                  )}
                 </Avatar>
-                <button className="absolute bottom-1 right-1 w-9 h-9 bg-[#4A7C59] rounded-xl flex items-center justify-center border-4 border-white shadow-lg hover:bg-[#7FB069] transition-all">
-                  <Camera size={14} className="text-white" />
-                </button>
+                <label className="absolute bottom-1 right-1 w-9 h-9 bg-[#4A7C59] rounded-xl flex items-center justify-center border-4 border-white shadow-lg hover:bg-[#7FB069] transition-all cursor-pointer">
+                  {isUploadingAvatar ? <Loader2 size={14} className="text-white animate-spin" /> : <Camera size={14} className="text-white" />}
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={isUploadingAvatar} />
+                </label>
               </div>
               <p className="text-[#2C3E2E] font-black text-xl leading-tight tracking-tight">{displayName}</p>
               <p className="text-[#4A7C59] text-[10px] font-black uppercase tracking-[0.2em] mt-2 bg-[#F0F7F0] px-3 py-1 rounded-full">Buyer Account</p>
