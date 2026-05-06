@@ -133,7 +133,7 @@ export function DashboardView({ products, purchases = [], reviews = [] }: Dashbo
             ) : (
               recentOrders.map(order => {
                 const item = order.order_items?.[0];
-                const productName = item?.products?.name || 'Unknown Product';
+                const productName = item?.product?.name || 'Unknown Product';
                 const buyerName = order.buyer?.name || 'Customer';
                 return (
                   <div
@@ -142,8 +142,8 @@ export function DashboardView({ products, purchases = [], reviews = [] }: Dashbo
                     className="flex items-center gap-5 px-7 py-4 hover:bg-[#F8FAF8] transition-colors cursor-pointer group"
                   >
                     <div className="w-12 h-12 rounded-2xl bg-[#F0F7F0] border border-[#E8EDE8] overflow-hidden shrink-0">
-                      {item?.products?.image
-                        ? <ImageWithFallback src={item.products.image} alt={productName} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      {item?.product?.image
+                        ? <ImageWithFallback src={item.product.image} alt={productName} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                         : <div className="w-full h-full flex items-center justify-center"><Package size={18} className="text-[#9BAD9B]" /></div>
                       }
                     </div>

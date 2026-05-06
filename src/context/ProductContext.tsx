@@ -154,7 +154,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         address:addresses(full_address, city, province, barangay, street, zip_code),
         order_items (
           *,
-          products ( id, name, image, price, seller_id, category )
+          product:products ( id, name, image, price, seller_id, category )
         ),
         buyer:users!orders_buyer_id_fkey ( name, email ),
         seller:users!orders_seller_id_fkey ( name, email )
