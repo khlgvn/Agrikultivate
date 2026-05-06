@@ -240,7 +240,7 @@ export function ProductDetailsModal({
 
                 <div className="p-8 bg-[#F0F7F0] rounded-4xl border-2 border-[#D4E8D4] mb-8 relative overflow-hidden group">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-[#4A7C59]/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-150" />
-                  <p className="text-[#4A7C59] text-xs font-black uppercase tracking-[0.2em] mb-2">Price per unit</p>
+                  <p className="text-[#4A7C59] text-xs font-black uppercase tracking-[0.2em] mb-2">Price per Unit/Pc</p>
                   <p className="text-[#4A7C59] text-5xl font-black tracking-tighter">₱{product.price.toLocaleString()}</p>
                 </div>
 
