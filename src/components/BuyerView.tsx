@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
+import { useNavigate, useLocation, Routes, Route, useParams } from 'react-router-dom';
 import {
-  Home, ShoppingBag, Heart, Search, LogIn, LogOut, X,
+  Home, ShoppingBag, Search, LogIn, LogOut, X,
   ChevronRight, Sprout, Leaf, Users, Info, Box, MessageCircle,
   Package, ShoppingCart, MapPin, Filter, Settings
 } from 'lucide-react';
@@ -15,7 +15,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 import { BuyerProfilePage } from './BuyerProfilePage';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
-import { ProductDetailsModal } from './ProductDetailsModal';
+import { ProductDetailsPage } from './ProductDetailsPage';
 import { PurchaseConfirmationModal } from './PurchaseConfirmationModal';
 import { MessagesView } from './MessagesView';
 import { MyPurchasesPage } from './MyPurchasesPage';
@@ -23,6 +23,7 @@ import { CartDrawer } from './CartDrawer';
 import { useProducts, Product } from '../context/ProductContext';
 import { NotificationDropdown } from './NotificationDropdown';
 import { useAuth } from '../context/AuthContext';
+import { PublicSellerProfile } from './PublicSellerProfile';
 
 interface BuyerViewProps {
   products: Product[];
@@ -50,7 +51,6 @@ export function BuyerView({
   const [sortBy, setSortBy] = useState<'nearest' | 'newest'>('nearest');
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [purchaseDetails, setPurchaseDetails] = useState<any>(null);
   const [showCart, setShowCart] = useState(false);
   const [showBuyerTip, setShowBuyerTip] = useState(true);
@@ -140,6 +140,22 @@ export function BuyerView({
       { id: 'orders', label: t('nav.myOrders'), icon: Package, path: '/orders' },
     ] : []),
   ];
+
+  function SellerProfileRoute() {
+    const { sellerId } = useParams();
+    const routeState = location.state as { sellerName?: string } | null;
+
+    return (
+      <PublicSellerProfile
+        sellerId={sellerId || ''}
+        sellerName={routeState?.sellerName || ''}
+        onClose={() => navigate(-1)}
+        onChatSeller={profileSellerId => {
+          if (profileSellerId) openChat(profileSellerId);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex h-screen bg-[#F5F7F5] overflow-hidden font-sans text-[#2C3E2E]">
@@ -343,7 +359,17 @@ export function BuyerView({
                     </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {featuredProducts.map(p => <ProductCard key={p.id} product={p} onFavorite={!isLoggedIn ? onLoginPrompt : () => {}} onClick={() => setSelectedProduct(p)} />)}
+                    {featuredProducts.map(p => (
+                      <ProductCard
+                        key={p.id}
+                        product={p}
+                        onFavorite={!isLoggedIn ? onLoginPrompt : () => {}}
+                        onClick={() => navigate(`/product/${p.id}`)}
+                        onSellerClick={() => navigate(`/seller-profile/${p.seller_id}`, {
+                          state: { sellerName: p.seller || p.seller_name || '' },
+                        })}
+                      />
+                    ))}
                   </div>
                 </div>
               } />
@@ -434,11 +460,35 @@ export function BuyerView({
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                      {sortedProducts.map(p => <ProductCard key={p.id} product={p} onFavorite={!isLoggedIn ? onLoginPrompt : () => {}} onClick={() => setSelectedProduct(p)} />)}
+                      {sortedProducts.map(p => (
+                        <ProductCard
+                          key={p.id}
+                          product={p}
+                          onFavorite={!isLoggedIn ? onLoginPrompt : () => {}}
+                          onClick={() => navigate(`/product/${p.id}`)}
+                          onSellerClick={() => navigate(`/seller-profile/${p.seller_id}`, {
+                            state: { sellerName: p.seller || p.seller_name || '' },
+                          })}
+                        />
+                      ))}
                     </div>
                   )}
                 </div>
               } />
+
+              <Route path="/product/:productId" element={
+                <ProductDetailsPage
+                  isLoggedIn={isLoggedIn}
+                  onLoginPrompt={onLoginPrompt}
+                  onPurchase={setPurchaseDetails}
+                  onChatSeller={sellerId => { if (sellerId) openChat(sellerId); }}
+                />
+              } />
+
+              <Route
+                path="/seller-profile/:sellerId"
+                element={<SellerProfileRoute />}
+              />
 
               {isLoggedIn && <Route path="/messages" element={<div className="animate-in fade-in duration-400"><MessagesView userType="buyer" /></div>} />}
               {isLoggedIn && <Route path="/orders" element={<div className="animate-in fade-in duration-400"><MyPurchasesPage onClose={() => navigate('/')} /></div>} />}
@@ -447,13 +497,12 @@ export function BuyerView({
         </div>
       </main>
 
-      {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} onPurchase={d => { setPurchaseDetails(d); setSelectedProduct(null); }} isLoggedIn={isLoggedIn} onLoginPrompt={onLoginPrompt} onChatSeller={s => { setSelectedProduct(null); if (s) openChat(s); }} />}
       {purchaseDetails && <PurchaseConfirmationModal purchaseDetails={purchaseDetails} onClose={() => setPurchaseDetails(null)} onViewOrders={() => { setPurchaseDetails(null); navigate('/orders'); }} />}
     </div>
   );
 }
 
-function ProductCard({ product, onFavorite, onClick }: any) {
+function ProductCard({ product, onFavorite, onClick, onSellerClick }: any) {
   return (
     <div 
       onClick={onClick} 
@@ -461,12 +510,6 @@ function ProductCard({ product, onFavorite, onClick }: any) {
     >
       <div className="relative h-52 bg-[#F8FBF8] overflow-hidden shrink-0">
         <ImageWithFallback src={product.image} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-        <button 
-          onClick={e => { e.stopPropagation(); onFavorite(); }} 
-          className="absolute top-4 right-4 w-10 h-10 bg-white/90 backdrop-blur-md rounded-xl flex items-center justify-center border-2 border-white/50 shadow-lg text-[#9BAD9B] hover:text-red-500 transition-all z-10"
-        >
-          <Heart size={16} />
-        </button>
         <div className="absolute bottom-4 left-4">
           <span className="px-3 py-1.5 bg-[#4A7C59] text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-lg shadow-[#4A7C59]/20">
             {product.category}
@@ -477,6 +520,13 @@ function ProductCard({ product, onFavorite, onClick }: any) {
         <h3 className="text-[#2C3E2E] text-base font-black mb-1 line-clamp-1 tracking-tight group-hover:text-[#4A7C59] transition-colors">
           {product.name}
         </h3>
+        <button
+          onClick={e => { e.stopPropagation(); onSellerClick?.(); }}
+          className="mb-1 flex items-center gap-1.5 text-[#6B7C6E] text-[11px] font-black uppercase tracking-widest hover:text-[#4A7C59] transition-colors"
+        >
+          <Users size={12} className="text-[#4A7C59]" />
+          <span className="truncate">{product.seller || product.seller_name || 'Seller'}</span>
+        </button>
         <p className="text-[#9BAD9B] text-[10px] mb-5 flex items-center gap-1.5 font-black uppercase tracking-wider">
           <MapPin size={12} className="text-[#4A7C59]" /> {product.location || 'Local'}
         </p>

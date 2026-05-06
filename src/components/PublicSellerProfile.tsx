@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X, Star, MapPin, Calendar, Package, TrendingUp, MessageCircle, Loader2 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
@@ -31,6 +32,7 @@ interface SellerProduct {
 }
 
 export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSeller }: PublicSellerProfileProps) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'products' | 'ratings'>('products');
   const [sellerData, setSellerData] = useState({
     name: sellerName,
@@ -221,7 +223,7 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-4 px-2 border-b-2 transition-colors flex items-center gap-2 text-sm font-semibold ${
+                className={`py-4 px-2 border-b-2 cursor-pointer transition-colors flex items-center gap-2 text-sm font-semibold ${
                   activeTab === tab.id
                     ? 'border-[#2ECC71] text-[#2ECC71]'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
@@ -257,9 +259,10 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
                 </div>
               )}
               {!isLoading && products.map((product) => (
-                <div
+                <button
                   key={product.id}
-                  className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group"
+                  onClick={() => navigate(`/product/${product.id}`)}
+                  className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group text-left"
                 >
                   {product.promoted && (
                     <div className="absolute top-3 left-3 z-10 bg-[#F39C12] text-white px-2.5 py-1 rounded-full text-[10px] flex items-center gap-1 font-semibold">
@@ -277,7 +280,7 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
                     <p className="text-gray-900 font-semibold text-sm mb-1 truncate">{product.name}</p>
                     <p className="text-[#2ECC71] font-black">₱{product.price.toLocaleString()}</p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
