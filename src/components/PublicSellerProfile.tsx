@@ -4,13 +4,22 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { supabase } from '../utils/supabase';
-import { Review } from '../context/ProductContext';
+
 
 interface PublicSellerProfileProps {
   sellerId: string;
   sellerName: string;
   onClose: () => void;
   onChatSeller?: (sellerId: string) => void;
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  buyer?: { name: string };
+  products?: { name: string };
 }
 
 interface SellerProduct {

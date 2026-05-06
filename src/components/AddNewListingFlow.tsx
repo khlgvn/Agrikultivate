@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { X, Upload, Plus, Check, Eye, Image as ImageIcon, AlertCircle } from 'lucide-react';
-import { ImageWithFallback } from './figma/ImageWithFallback';
+import { X, Upload, Plus, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface AddNewListingFlowProps {
@@ -9,7 +8,6 @@ interface AddNewListingFlowProps {
 }
 
 export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps) {
-  const [currentStep, setCurrentStep] = useState<'form' | 'preview'>('form');
   const [formData, setFormData] = useState({
     name: '',
     price: '',

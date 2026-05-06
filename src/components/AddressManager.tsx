@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MapPin, Edit, Trash2, Check, Loader2, Plus, X, Globe, Building2, Landmark, Home, Map } from 'lucide-react';
+import { MapPin, Trash2, Check, Loader2, Plus, X, Globe, Building2, Landmark, Home, Map } from 'lucide-react';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
 import { fetchRegions, fetchProvinces, fetchCities, fetchBarangays, PSGCRegion, PSGCProvince, PSGCCity, PSGCBarangay } from '../utils/locationUtils';

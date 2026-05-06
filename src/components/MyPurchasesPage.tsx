@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { 
   X, Package, Search, CreditCard, CheckCircle, XCircle, 
-  MessageCircle, Star, Clock, MapPin, Hash, Loader2,
-  ChevronRight, ArrowLeft, ShoppingBag, TrendingUp,
-  Filter
+  MessageCircle, Star, Clock, MapPin, Loader2,
+  ChevronRight, ShoppingBag, TrendingUp
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
@@ -79,8 +78,8 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
       delivery_address: displayAddress,
       created_at:      p.created_at,
       tracking_number: p.tracking_number,
-      productName:     firstItem?.products?.name  ?? 'Unknown Product',
-      productImage:    firstItem?.products?.image ?? '',
+      productName:     firstItem?.product?.name  ?? 'Unknown Product',
+      productImage:    firstItem?.product?.image ?? '',
       sellerName:      p.seller?.name ?? 'Unknown Seller',
       quantity:        firstItem?.quantity ?? 1,
       unit_price:      firstItem?.unit_price ?? 0,
@@ -268,7 +267,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
           order={selectedOrder}
           userType="buyer"
           onClose={handleCloseDrawer}
-          onContactUser={(userId) => toast.info(`Opening chat`, { description: 'Coming soon' })}
+          onContactUser={() => toast.info(`Opening chat`, { description: 'Coming soon' })}
           onReceive={() => {
             handleAction(() => completeOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'COMPLETED' });
@@ -304,7 +303,6 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
 }
 
 function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsReceived, onCancelOrder, onContactSeller, onLeaveReview, getStatusConfig }: any) {
-  const { t } = useTranslation();
   const cfg = getStatusConfig(purchase.status);
   const dateStr = new Date(purchase.created_at).toLocaleDateString('en-PH', {
     year: 'numeric', month: 'short', day: 'numeric',

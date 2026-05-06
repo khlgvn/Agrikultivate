@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import type * as React from 'react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import {
-  CheckCircle, Clock, Package, XCircle, CreditCard, Handshake,
+  CheckCircle, Clock, Package, XCircle, CreditCard,
   Truck, AlertCircle, ChevronDown, ChevronUp, Loader2, RefreshCw
 } from 'lucide-react';
 import { useProducts, Purchase, PurchaseStatus } from '../context/ProductContext';
@@ -169,7 +169,7 @@ export function TransactionsView() {
           order={selectedOrder}
           userType="seller"
           onClose={handleCloseDrawer}
-          onContactUser={(userId) => toast.info(`Opening chat`, { description: 'Coming soon' })}
+          onContactUser={() => toast.info(`Opening chat`, { description: 'Coming soon' })}
           onConfirm={() => {
             handleAction(() => confirmOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'PAID' });
@@ -205,8 +205,8 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
 
   // Derive first item from order_items
   const firstItem = order.order_items?.[0];
-  const productName  = firstItem?.products?.name  ?? 'Unknown Product';
-  const productImage = firstItem?.products?.image ?? '';
+  const productName  = firstItem?.product?.name  ?? 'Unknown Product';
+  const productImage = firstItem?.product?.image ?? '';
   const unitPrice    = firstItem?.unit_price ?? 0;
   const itemQty      = firstItem?.quantity ?? 1;
   const buyerName    = order.buyer?.name ?? 'Unknown Buyer';
@@ -273,7 +273,7 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
           <p className="text-[10px] font-extrabold text-[#9BAD9B] uppercase tracking-widest">All Items in Order</p>
           {order.order_items.map(item => (
             <div key={item.id} className="flex items-center justify-between text-sm text-[#6B7C6E]">
-              <span className="truncate max-w-70 font-medium">{item.products?.name ?? item.product_id}</span>
+              <span className="truncate max-w-70 font-medium">{item.product?.name ?? item.product_id}</span>
               <span className="ml-4 shrink-0 font-bold text-[#2C3E2E]">
                 {item.quantity} × ₱{item.unit_price.toFixed(2)}
               </span>

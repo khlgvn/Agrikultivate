@@ -4,26 +4,17 @@ import { useState } from 'react';
 import { ProductDetailsModal } from './ProductDetailsModal';
 import { PurchaseConfirmationModal } from './PurchaseConfirmationModal';
 
-interface Product {
-  id: string;
-  name: string;
-  seller: string;
-  location: string;
-  price: number;
-  category: string;
-  image: string;
-}
+import { Product } from '../context/ProductContext';
 
 interface MarketplaceViewProps {
   products: Product[];
   isLoggedIn?: boolean;
   onLoginPrompt?: () => void;
-  savedAddresses?: Array<{ id: string; fullAddress: string; isDefault: boolean }>;
   onPurchase?: (details: any) => void;
   onViewOrders?: () => void;
 }
 
-export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = () => {}, savedAddresses = [], onPurchase, onViewOrders }: MarketplaceViewProps) {
+export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = () => {}, onPurchase, onViewOrders }: MarketplaceViewProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [purchaseDetails, setPurchaseDetails] = useState<any>(null);
@@ -101,7 +92,6 @@ export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = 
           onPurchase={handlePurchase}
           isLoggedIn={isLoggedIn}
           onLoginPrompt={onLoginPrompt}
-          savedAddresses={savedAddresses}
         />
       )}
 

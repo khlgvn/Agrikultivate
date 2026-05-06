@@ -2,7 +2,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Calendar, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';
 import { EventDetailsModal } from './EventDetailsModal';
-import { JoinEventFormModal, BusinessFormData } from './JoinEventFormModal';
+import { JoinEventFormModal } from './JoinEventFormModal';
 import { toast } from 'sonner';
 
 interface Event {
@@ -31,7 +31,7 @@ export function EventsView({ events, userType = 'buyer' }: EventsViewProps) {
     }
   };
 
-  const handleConfirmJoin = (formData: BusinessFormData) => {
+  const handleConfirmJoin = () => {
     toast.success('Application Submitted!', {
       description: 'Your application has been submitted. Moderators will review your details and inform you soon.'
     });
@@ -48,7 +48,7 @@ export function EventsView({ events, userType = 'buyer' }: EventsViewProps) {
   const allEvents = [
     ...events,
     {
-      id: 100,
+      id: '100',
       name: 'Tech Gadgets Expo',
       date: '28 August 2025',
       location: 'Engineering Building',
@@ -56,7 +56,7 @@ export function EventsView({ events, userType = 'buyer' }: EventsViewProps) {
       sellers: 15
     },
     {
-      id: 101,
+      id: '101',
       name: 'Artisan Crafts Fair',
       date: '05 September 2025',
       location: 'Arts Plaza',
@@ -64,7 +64,7 @@ export function EventsView({ events, userType = 'buyer' }: EventsViewProps) {
       sellers: 20
     },
     {
-      id: 102,
+      id: '102',
       name: 'Campus Book Sale',
       date: '12 September 2025',
       location: 'Library Grounds',
@@ -72,7 +72,7 @@ export function EventsView({ events, userType = 'buyer' }: EventsViewProps) {
       sellers: 10
     },
     {
-      id: 103,
+      id: '103',
       name: 'Health & Wellness Fair',
       date: '19 September 2025',
       location: 'Student Center',

@@ -2,14 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
 import {
   LayoutDashboard, Package, MessageCircle, CreditCard, Settings,
-  LogOut, Search as SearchIcon, Sprout, ChevronRight, Bell
+  LogOut, Search as SearchIcon, Sprout, ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
 import { supabase } from '../utils/supabase';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
-import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { DashboardView } from './DashboardView';
 import { MyProductListingsView } from './MyProductListingsView';
@@ -21,7 +20,7 @@ import { MyPurchasesPage } from './MyPurchasesPage';
 import { ProPaymentPage } from './ProPaymentPage';
 import { SellerProfileDetailPage } from './SellerProfileDetailPage';
 import { NotificationDropdown } from './NotificationDropdown';
-
+import { useTranslation } from 'react-i18next';
 
 export function SellerDashboard() {
   const navigate = useNavigate();
@@ -29,13 +28,14 @@ export function SellerDashboard() {
   const { products, purchases, addProduct, editProduct, deleteProduct } = useProducts();
   const { t } = useTranslation();
 
-const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
-  '/seller': { title: t('nav.dashboard'), subtitle: t('dashboard.salesPerformance') },
-  '/seller/products': { title: t('nav.myProductListings'), subtitle: '' },
-  '/seller/messages': { title: t('nav.messages'), subtitle: '' },
-  '/seller/transactions': { title: t('nav.transactions'), subtitle: '' },
-  '/seller/settings': { title: t('nav.settings'), subtitle: '' },
-};
+  const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
+    '/seller': { title: t('nav.dashboard'), subtitle: t('dashboard.salesPerformance') },
+    '/seller/products': { title: t('nav.myProductListings'), subtitle: '' },
+    '/seller/messages': { title: t('nav.messages'), subtitle: '' },
+    '/seller/transactions': { title: t('nav.transactions'), subtitle: '' },
+    '/seller/settings': { title: t('nav.settings'), subtitle: '' },
+  };
+
   const [reviews, setReviews] = useState<any[]>([]);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showMyListings, setShowMyListings] = useState(false);
@@ -85,6 +85,7 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   { id: 'messages',     label: t('nav.messages'),          icon: MessageCircle,   path: '/seller/messages' },
   { id: 'transactions', label: t('nav.transactions'),      icon: CreditCard,      path: '/seller/transactions' },
 ];
+
 
   return (
     <div className="flex h-screen bg-[#F5F7F5] overflow-hidden font-sans text-[#2C3E2E]">
@@ -222,15 +223,15 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
           <Routes>
             <Route path="" element={
               <div className="animate-in fade-in slide-in-from-bottom-3 duration-400">
-                <DashboardView products={sellerProducts} purchases={purchases} userEmail={userEmail} reviews={reviews} />
+                <DashboardView products={sellerProducts as any} purchases={purchases} reviews={reviews} />
               </div>
             } />
             <Route path="products" element={
               <div className="animate-in fade-in slide-in-from-bottom-3 duration-400">
                 <MyProductListingsView
-                  products={sellerProducts}
+                  products={sellerProducts as any}
                   userEmail={userEmail}
-                  userId={userId}
+                  userId={userId || undefined}
                   onAddProduct={addProduct}
                   onEditProduct={editProduct}
                   onDeleteProduct={deleteProduct}

@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, CheckCircle, Package, Truck, CreditCard, Clock, AlertCircle, MapPin, Hash, MessageCircle } from 'lucide-react';
-import { Purchase, PurchaseStatus } from '../context/ProductContext';
+import { X, CheckCircle, Truck, CreditCard, Clock, AlertCircle, MapPin, MessageCircle } from 'lucide-react';
+import { Purchase } from '../context/ProductContext';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface OrderDetailsDrawerProps {
@@ -32,17 +31,14 @@ export function OrderDetailsDrawer({
   const isDisputed = order.status === 'DISPUTED';
   const currentStep = STATUS_INDEX[order.status] ?? -1;
 
-  const firstItem = order.order_items?.[0];
-  const productName = firstItem?.products?.name || 'Unknown Product';
   const otherPartyId = userType === 'buyer' ? order.seller_id : order.buyer_id;
-  const otherPartyName = userType === 'buyer' ? order.seller?.name || 'Seller' : order.buyer?.name || 'Buyer';
   const displayAddress = order.address?.full_address || order.delivery_address || '—';
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
   });
 
-  const StepperItem = ({ step, label, idx, icon: Icon }: any) => {
+  const StepperItem = ({ label, idx, icon: Icon }: any) => {
     const isCompleted = currentStep >= idx && !isFailed;
     const isCurrent = currentStep === idx && !isFailed;
     
@@ -112,10 +108,10 @@ export function OrderDetailsDrawer({
             <div className="bg-white">
               <h3 className="text-sm font-bold text-[#2C3E2E] mb-6 uppercase tracking-wider">Tracking Timeline</h3>
               <div className="pl-2">
-                <StepperItem step="PENDING" label="Order Placed" idx={0} icon={Clock} />
-                <StepperItem step="PAID" label="Payment Confirmed" idx={1} icon={CreditCard} />
-                <StepperItem step="TO_SHIP" label="Shipped" idx={2} icon={Truck} />
-                <StepperItem step="COMPLETED" label="Order Completed" idx={3} icon={CheckCircle} />
+                <StepperItem label="Order Placed" idx={0} icon={Clock} />
+                <StepperItem label="Payment Confirmed" idx={1} icon={CreditCard} />
+                <StepperItem label="Shipped" idx={2} icon={Truck} />
+                <StepperItem label="Order Completed" idx={3} icon={CheckCircle} />
               </div>
             </div>
           )}
@@ -128,10 +124,10 @@ export function OrderDetailsDrawer({
                 {order.order_items?.map(item => (
                   <div key={item.id} className="p-4 flex gap-4 bg-white">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 shrink-0">
-                      <ImageWithFallback src={item.products?.image || ''} alt={item.products?.name || ''} className="w-full h-full object-cover" />
+                      <ImageWithFallback src={item.product?.image || ''} alt={item.product?.name || ''} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-bold text-[#2C3E2E] text-sm line-clamp-1">{item.products?.name}</h4>
+                      <h4 className="font-bold text-[#2C3E2E] text-sm line-clamp-1">{item.product?.name}</h4>
                       <p className="text-xs text-[#6B7C6E] mt-1">{item.quantity} × ₱{item.unit_price.toFixed(2)}</p>
                     </div>
                     <div className="font-black text-[#4A7C59] text-sm">

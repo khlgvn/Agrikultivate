@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  X, Upload, Package, Tag, AlignLeft, ImagePlus,
+  X, Upload, Tag, AlignLeft, ImagePlus,
   CheckCircle2, AlertCircle, Hash, ChevronDown, Minus, Plus, Edit3
 } from 'lucide-react';
 

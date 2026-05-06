@@ -35,7 +35,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
 
   const [listings, setListings] = useState<Listing[]>([
     {
-      id: 1,
+      id: '1',
       name: 'Campus Hoodie - Navy',
       price: 550,
       stock: 15,
@@ -51,7 +51,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
       dateAdded: 'Nov 1, 2025'
     },
     {
-      id: 2,
+      id: '2',
       name: 'Study Planner',
       price: 200,
       stock: 8,
@@ -65,7 +65,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
       dateAdded: 'Oct 28, 2025'
     },
     {
-      id: 3,
+      id: '3',
       name: 'Vintage Tote Bag',
       price: 450,
       stock: 3,
@@ -79,7 +79,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
       dateAdded: 'Oct 25, 2025'
     },
     {
-      id: 4,
+      id: '4',
       name: 'Custom Sticker Pack',
       price: 80,
       stock: 0,
@@ -93,7 +93,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
       dateAdded: 'Oct 20, 2025'
     },
     {
-      id: 5,
+      id: '5',
       name: 'Denim Jacket - Vintage',
       price: 380,
       stock: 0,
@@ -107,7 +107,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
       dateAdded: 'Oct 18, 2025'
     },
     {
-      id: 6,
+      id: '6',
       name: 'Handmade Earrings',
       price: 150,
       stock: 12,
@@ -130,7 +130,7 @@ export function MyListingsPage({ onClose, onAddProductToMarketplace }: MyListing
   const handleAddListing = (newListing: Omit<Listing, 'id' | 'sold' | 'views' | 'favorites' | 'dateAdded'>) => {
     const listing: Listing = {
       ...newListing,
-      id: Math.max(...listings.map(l => l.id)) + 1,
+      id: String(Math.max(...listings.map(l => Number(l.id))) + 1),
       sold: 0,
       views: 0,
       favorites: 0,

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Trash2, ShoppingCart, Plus, Minus, CreditCard, MapPin, CheckCircle, Package, Loader2 } from 'lucide-react';
-import { useProducts, CartItem } from '../context/ProductContext';
+import { X, Trash2, ShoppingCart, Plus, Minus, CheckCircle, Loader2 } from 'lucide-react';
+import { useProducts } from '../context/ProductContext';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../utils/supabase';
@@ -14,7 +14,7 @@ interface CartDrawerProps {
 export function CartDrawer({ onClose }: CartDrawerProps) {
   const navigate = useNavigate();
   const { userId } = useAuth();
-  const { cart, removeFromCart, updateCartQuantity, clearCart, checkoutCart, isLoading: productsLoading } = useProducts();
+  const { cart, removeFromCart, updateCartQuantity, checkoutCart, isLoading: productsLoading } = useProducts();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
