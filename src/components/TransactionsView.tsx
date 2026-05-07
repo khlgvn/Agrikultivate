@@ -4,12 +4,13 @@ import type * as React from 'react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import {
   CheckCircle, Clock, Package, XCircle, CreditCard,
-  Truck, AlertCircle, ChevronDown, ChevronUp, Loader2, RefreshCw
+  Truck, AlertCircle, Loader2, RefreshCw, ChevronRight
 } from 'lucide-react';
 import { useProducts, Purchase, PurchaseStatus } from '../context/ProductContext';
 import { toast } from 'sonner';
 import { OrderDetailsDrawer } from './OrderDetailsDrawer';
 import { useSearchParams } from 'react-router-dom';
+import { useChatState } from '../context/ChatContext';
 
 type StatusConfig = Record<PurchaseStatus, {
   label: string;
@@ -31,7 +32,7 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
   const STATUS_CONFIG: StatusConfig = {
     PENDING:   { label: t('orders.status.PENDING'),   color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',  border: 'border-[#F4E094]',   icon: Clock },
     PAID:      { label: t('orders.status.PAID'),      color: 'text-[#4A7C59]',  bg: 'bg-[#F0F7F0]',  border: 'border-[#D4E8D4]',   icon: CreditCard },
-    TO_SHIP:   { label: t('orders.status.TO_SHIP'),   color: 'text-[#2C3E2E]',  bg: 'bg-[#F0F5F0]',  border: 'border-[#D4E8D4]',   icon: Truck },
+    TO_SHIP:   { label: 'In Transit',   color: 'text-[#2C3E2E]',  bg: 'bg-[#F0F5F0]',  border: 'border-[#D4E8D4]',   icon: Truck },
     COMPLETED: { label: t('orders.status.COMPLETED'), color: 'text-[#4A7C59]',  bg: 'bg-[#F5F1E8]',  border: 'border-[#7FB069]/40', icon: CheckCircle },
     CANCELLED: { label: t('orders.status.CANCELLED'), color: 'text-red-600',    bg: 'bg-red-50',     border: 'border-red-200',     icon: XCircle },
     FAILED:    { label: t('orders.status.FAILED'),    color: 'text-red-600',    bg: 'bg-red-50',     border: 'border-red-200',     icon: AlertCircle },
@@ -44,7 +45,6 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
   const orderIdParam = searchParams.get('orderId');
 
   useEffect(() => {
-    // Refresh purchases every time this view is mounted (e.g. sidebar navigation)
     fetchPurchases();
   }, []);
 
@@ -67,7 +67,6 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
     filterStatus === 'ALL' || p.status === filterStatus
   );
 
-  // Stats derived from live data
   const stats = {
     total:     purchases.reduce((sum, p) => sum + (p.status !== 'CANCELLED' && p.status !== 'FAILED' ? p.total_amount : 0), 0),
     completed: purchases.filter(p => p.status === 'COMPLETED').length,
@@ -88,47 +87,57 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
 
   const statusFilters: Array<'ALL' | PurchaseStatus> = ['ALL', 'PENDING', 'PAID', 'TO_SHIP', 'COMPLETED', 'CANCELLED', 'DISPUTED'];
 
+  const { openChat } = useChatState();
+
   return (
     <div className="animate-in fade-in duration-500">
       {/* Header */}
       {!hideHeader && (
-        <div className="flex items-center justify-between mb-6 page-enter">
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-[#2C3E2E] text-xl font-extrabold mb-1 flex items-center gap-2 tracking-tight">
-              {t('nav.transactions')} <CreditCard className="text-[#4A7C59]" size={22} />
+            <h2 className="text-[#2C3E2E] text-2xl font-black tracking-tight flex items-center gap-3">
+              {t('nav.transactions')}
+              <div className="w-8 h-8 rounded-xl bg-[#F0F7F0] flex items-center justify-center">
+                 <CreditCard className="text-[#4A7C59]" size={18} />
+              </div>
             </h2>
-            <p className="text-[#6B7C6E] text-sm">{t('dashboard.recentOrders')}</p>
+            <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">{t('dashboard.recentOrders')}</p>
           </div>
           <button
             onClick={refreshProducts}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#D4E8D4] rounded-xl text-[#4A7C59] text-sm font-medium hover:bg-[#F0F7F0] transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-white border-2 border-[#F0F7F0] rounded-2xl text-[#4A7C59] text-xs font-black hover:border-[#4A7C59] transition-all"
           >
-            <RefreshCw size={15} />
+            <RefreshCw size={14} />
             {t('actions.refresh')}
           </button>
         </div>
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
+      <div className="grid grid-cols-4 gap-6 mb-10">
         {[
-          { label: t('dashboard.earnings'),   value: `₱${stats.total.toFixed(2)}`, icon: CreditCard,   color: 'text-[#4A7C59]' },
-          { label: t('orders.completed'), value: stats.completed,               icon: CheckCircle,  color: 'text-[#4A7C59]' },
-          { label: t('orders.pending'),   value: stats.pending,                 icon: Clock,        color: 'text-[#E8C547]' },
-          { label: t('orders.cancelled'), value: stats.cancelled,               icon: XCircle,      color: 'text-red-500' },
-        ].map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="bg-white rounded-2xl p-4 lg:p-5 border border-[#E8EDE8] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-[#6B7C6E] text-xs lg:text-sm font-semibold tracking-wide uppercase">{label}</p>
-              <Icon size={18} className={color} />
+          { label: t('dashboard.earnings'),   value: `₱${stats.total.toLocaleString()}`, icon: CreditCard,   color: 'text-[#4A7C59]', bg: 'bg-[#F0F7F0]' },
+          { label: t('orders.completed'), value: stats.completed,               icon: CheckCircle,  color: 'text-[#4A7C59]', bg: 'bg-[#F0F7F0]' },
+          { label: t('orders.pending'),   value: stats.pending,                 icon: Clock,        color: 'text-[#E8C547]', bg: 'bg-[#FFF9E6]' },
+          { label: t('orders.cancelled'), value: stats.cancelled,               icon: XCircle,      color: 'text-red-500',   bg: 'bg-red-50' },
+        ].map(({ label, value, icon: Icon, color, bg }) => (
+          <div key={label} className="bg-white rounded-[28px] p-6 border-2 border-[#F0F7F0] shadow-sm hover:shadow-xl hover:border-[#4A7C59]/20 transition-all group overflow-hidden relative">
+            <div className={`absolute top-0 right-0 w-20 h-20 ${bg}/20 rounded-full -translate-y-1/2 translate-x-1/2 transition-transform group-hover:scale-150`} />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-4">
+                <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center ${color}`}>
+                  <Icon size={20} />
+                </div>
+                <p className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-widest">{label}</p>
+              </div>
+              <p className={`text-2xl font-black tracking-tight ${color}`}>{value}</p>
             </div>
-            <p className={`text-xl lg:text-2xl font-black tracking-tight ${color}`}>{value}</p>
           </div>
         ))}
       </div>
 
       {/* Status Filter Tabs */}
-      <div className="flex gap-2 mb-5 overflow-x-auto tab-scroll pb-1 page-enter" style={{ animationDelay: '0.2s' }}>
+      <div className="flex gap-2 mb-8 overflow-x-auto custom-scrollbar-horizontal pb-2">
         {statusFilters.map(s => {
           const isActive = filterStatus === s;
           const count = s === 'ALL' ? purchases.length : purchases.filter(p => p.status === s).length;
@@ -136,13 +145,20 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
             <button
               key={s}
               onClick={() => setFilterStatus(s)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/30 ${
-                isActive
-                  ? 'bg-[#4A7C59] text-white border-[#4A7C59] shadow-sm scale-105'
-                  : 'bg-white text-[#6B7C6E] border-[#D4E8D4] hover:border-[#4A7C59]/50 hover:text-[#4A7C59] hover:bg-[#F0F7F0]'
+              className={`flex items-center gap-2.5 px-6 py-3 rounded-2xl text-[13px] font-black border-2 transition-all shrink-0 ${
+                isActive 
+                  ? 'bg-[#4A7C59] text-white border-[#4A7C59] shadow-lg shadow-[#4A7C59]/20' 
+                  : 'bg-white text-[#6B7C6E] border-[#F0F7F0] hover:border-[#4A7C59]'
               }`}
             >
-              {s === 'ALL' ? t('orders.allOrders') : STATUS_CONFIG[s].label} ({count})
+              {s === 'ALL' ? t('orders.allOrders') : STATUS_CONFIG[s].label}
+              {count > 0 && (
+                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ml-1 ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-[#F0F7F0] text-[#4A7C59]'
+                }`}>
+                  {count}
+                </span>
+              )}
             </button>
           );
         })}
@@ -150,18 +166,20 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
 
       {/* Orders List */}
       {filtered.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-[#D4E8D4] page-enter">
-          <Package size={40} className="text-[#9BAD9B] mx-auto mb-3" />
-          <p className="text-[#2C3E2E] font-bold mb-1">{t('orders.noOrdersFound')}</p>
-          <p className="text-[#6B7C6E] text-sm">New orders will appear when buyers place them</p>
+        <div className="text-center py-24 bg-white rounded-[40px] border-2 border-dashed border-[#F0F7F0] shadow-inner">
+          <div className="w-20 h-20 bg-[#F8FAF8] rounded-full flex items-center justify-center mx-auto mb-6 text-[#D4E8D4]">
+            <Package size={40} />
+          </div>
+          <p className="text-[#2C3E2E] font-black text-xl mb-2">{t('orders.noOrdersFound')}</p>
+          <p className="text-[#9BAD9B] text-sm font-medium">New orders will appear when buyers place them</p>
         </div>
       ) : (
-        <div className="space-y-4 page-enter" style={{ animationDelay: '0.3s' }}>
+        <div className="space-y-6 pb-10">
           {filtered.map(order => (
             <div key={order.id} onClick={() => {
               searchParams.set('orderId', order.id);
               setSearchParams(searchParams);
-            }} className="cursor-pointer">
+            }} className="cursor-pointer group">
               <OrderCard
                 order={order}
                 statusConfig={STATUS_CONFIG}
@@ -180,7 +198,10 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
           order={selectedOrder}
           userType="seller"
           onClose={handleCloseDrawer}
-          onContactUser={() => toast.info(`Opening chat`, { description: 'Coming soon' })}
+          onContactUser={(uid) => {
+            openChat(uid);
+            handleCloseDrawer();
+          }}
           onConfirm={() => {
             handleAction(() => confirmOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'PAID' });
@@ -200,8 +221,6 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
   );
 }
 
-// ─── Order Card ──────────────────────────────────────────────────────────────
-
 function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel }: {
   order: Purchase;
   statusConfig: StatusConfig;
@@ -210,147 +229,134 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
   onShip: () => void;
   onCancel: () => void;
 }) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
   const cfg = statusConfig[order.status] ?? statusConfig.PENDING;
   const StatusIcon = cfg.icon;
 
-  // Derive first item from order_items
   const firstItem = order.order_items?.[0];
   const productName  = firstItem?.product?.name  ?? 'Unknown Product';
   const productImage = firstItem?.product?.image ?? '';
-  const unitPrice    = firstItem?.unit_price ?? 0;
   const itemQty      = firstItem?.quantity ?? 1;
   const buyerName    = order.buyer?.name ?? 'Unknown Buyer';
-  const displayAddress = order.address?.full_address || order.delivery_address || '—';
+  const isGcashPayment = (order.payment_method || '').toLowerCase() === 'gcash';
+  const hasReceipt = isGcashPayment && !!order.payment_receipt_url;
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
-    year: 'numeric', month: 'short', day: 'numeric',
+    month: 'short', day: 'numeric',
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E8EDE8] shadow-sm overflow-hidden hover:shadow-md hover:border-[#D4E8D4] transition-all duration-300">
-      {/* Card Header */}
-      <div className="flex items-center justify-between px-5 py-3.5 bg-[#F8FAF8] border-b border-[#E8EDE8]">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-linear-to-br from-[#4A7C59] to-[#7FB069] rounded-xl flex items-center justify-center shadow-sm">
-            <span className="text-white text-xs font-extrabold">{buyerName.charAt(0).toUpperCase()}</span>
+    <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] shadow-sm hover:shadow-xl hover:border-[#4A7C59]/30 transition-all duration-500 overflow-hidden flex flex-col relative group">
+      
+      {/* Top Section: Main Info */}
+      <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        
+        {/* Left: Product & Buyer Info */}
+        <div className="flex items-center gap-5 flex-1 min-w-0">
+          <div className="w-20 h-20 rounded-2xl overflow-hidden bg-[#F5F7F5] shrink-0 border-2 border-[#F0F7F0] group-hover:scale-105 transition-transform duration-500">
+            <ImageWithFallback src={productImage} alt={productName} className="w-full h-full object-cover" />
           </div>
-          <div>
-            <p className="text-[#2C3E2E] text-sm font-bold">{buyerName}</p>
-            <p className="text-[#9BAD9B] text-xs font-mono">#{order.id.slice(0, 8).toUpperCase()}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border tracking-wide uppercase ${cfg.bg} ${cfg.color} ${cfg.border}`}>
-            <StatusIcon size={13} />
-            {cfg.label}
-          </span>
-          <span className="text-[#9BAD9B] text-xs font-medium">{dateStr}</span>
-          <button
-            onClick={(e) => { e.stopPropagation(); setExpanded(e => !e); }}
-            className="w-8 h-8 bg-white border border-[#D4E8D4] rounded-lg flex items-center justify-center hover:bg-[#F0F7F0] hover:border-[#4A7C59]/40 hover:text-[#4A7C59] transition-all text-[#6B7C6E] focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/20"
-          >
-            {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Product Summary */}
-      <div className="flex items-center gap-4 px-5 py-4">
-        <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#F0F5F0] shrink-0 border border-[#E8EDE8]">
-          <ImageWithFallback src={productImage} alt={productName} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[#2C3E2E] font-bold text-sm mb-0.5 truncate">{productName}</p>
-          <p className="text-[#6B7C6E] text-xs font-medium">
-            Qty: {itemQty} × ₱{unitPrice.toFixed(2)}
-            {order.order_items && order.order_items.length > 1 && (
-              <span className="ml-2 text-[#4A7C59] font-bold bg-[#F0F7F0] px-1.5 py-0.5 rounded">+{order.order_items.length - 1} more</span>
-            )}
-          </p>
-          <p className="text-[#4A7C59] font-black text-[15px] mt-1 tracking-tight">₱{order.total_amount.toFixed(2)} total</p>
-        </div>
-        <div className="text-right text-xs text-[#6B7C6E] font-medium shrink-0">
-          {order.payment_method === 'GCash' ? (
-            <p className="text-[#007DFE] font-bold bg-[#007DFE]/10 px-2 py-1 rounded-lg inline-block mb-1">GCash</p>
-          ) : (
-            <p className="text-[#E8A200] font-bold bg-amber-50 px-2 py-1 rounded-lg inline-block mb-1">💵 COD</p>
-          )}
-          <p className="truncate max-w-[130px]">{displayAddress}</p>
-        </div>
-      </div>
-
-      {/* Expanded: all items */}
-      {expanded && order.order_items && order.order_items.length > 1 && (
-        <div className="border-t border-[#E8EDE8] px-5 py-4 space-y-3 bg-[#F8FBF8]">
-          <p className="text-[10px] font-extrabold text-[#9BAD9B] uppercase tracking-widest">All Items in Order</p>
-          {order.order_items.map(item => (
-            <div key={item.id} className="flex items-center justify-between text-sm text-[#6B7C6E]">
-              <span className="truncate max-w-70 font-medium">{item.product?.name ?? item.product_id}</span>
-              <span className="ml-4 shrink-0 font-bold text-[#2C3E2E]">
-                {item.quantity} × ₱{item.unit_price.toFixed(2)}
-              </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-widest">{dateStr}</span>
+              <span className="text-[#D4E8D4]">/</span>
+              <span className="text-[#9BAD9B] text-[10px] font-mono tracking-widest uppercase">#{order.id.slice(0, 8)}</span>
+              <div className="flex flex-col items-end gap-1">
+                <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black border uppercase tracking-[0.1em] ${cfg.bg} ${cfg.color} ${cfg.border}`}>
+                  <StatusIcon size={10} />
+                  {cfg.label}
+                </div>
+                {order.status === 'TO_SHIP' && (
+                  <p className="text-[#9BAD9B] text-[9px] font-bold italic">Waiting for buyer to confirm received</p>
+                )}
+              </div>
             </div>
-          ))}
+            <h4 className="text-[#2C3E2E] font-black text-xl truncate tracking-tight mb-1">{productName}</h4>
+            <p className="text-[#6B7C6E] text-xs font-bold">
+              Buyer: <span className="text-[#4A7C59]">{buyerName}</span> <span className="text-[#D4E8D4] mx-2">•</span> Qty: {itemQty}
+            </p>
+          </div>
         </div>
-      )}
 
-      {/* Action Buttons */}
-      {(order.status === 'PENDING' || order.status === 'PAID') && (
-        <div className="flex gap-2 px-5 py-4 border-t border-[#E8EDE8] bg-white" onClick={(e) => e.stopPropagation()}>
+        {/* Right: Payment & Total */}
+        <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-4 shrink-0 md:min-w-[180px]">
+           <div className="flex flex-col items-start md:items-end">
+              <p className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-widest mb-1">Grand Total</p>
+              <div className="flex items-center gap-3">
+                 <p className="text-3xl font-black text-[#2C3E2E] tracking-tighter">₱{order.total_amount.toFixed(2)}</p>
+              </div>
+           </div>
+           
+           <div className="flex items-center gap-2">
+            {isGcashPayment ? (
+              <div className="flex items-center gap-1.5 bg-[#007DFE]/5 text-[#007DFE] px-3 py-1.5 rounded-xl border border-[#007DFE]/10">
+                <CreditCard size={14} />
+                <span className="text-[10px] font-black uppercase tracking-widest">GCash</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-amber-50 text-amber-600 px-3 py-1.5 rounded-xl border border-amber-100">
+                <span className="text-[11px] font-black font-mono">₱</span>
+                <span className="text-[10px] font-black uppercase tracking-widest">COD</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Section: Actions */}
+      <div className="bg-[#F8FAF8] border-t-2 border-[#F0F7F0] px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="text-[#9BAD9B] text-[11px] font-bold flex items-center gap-2">
+          <Clock size={14} />
+          Order placed {new Date(order.created_at).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })}
+        </div>
+        
+        <div className="flex flex-wrap items-center justify-center md:justify-end gap-3 w-full md:w-auto">
+          {hasReceipt && (
+            <button 
+              onClick={(e) => { e.stopPropagation(); window.open(order.payment_receipt_url!, '_blank'); }}
+              className="px-5 py-3 rounded-2xl bg-white border-2 border-[#E8EDE8] text-[#4A7C59] flex items-center gap-2 hover:bg-white hover:border-[#4A7C59] transition-all text-xs font-black shadow-sm group/receipt shrink-0"
+            >
+              <Package size={18} className="group-hover/receipt:scale-110 transition-transform" />
+              View Receipt
+            </button>
+          )}
+
           {order.status === 'PENDING' && (
             <>
-              {order.payment_method === 'Cash on Delivery' && (
-                <p className="text-[#E8A200] text-[10px] font-bold px-2 py-1 bg-amber-50 rounded-lg border border-amber-100 w-full mb-1 text-center">
-                  💵 Collect cash from buyer before confirming
-                </p>
-              )}
-              {order.payment_method === 'GCash' && (
-                <p className="text-[#007DFE] text-[10px] font-bold px-2 py-1 bg-[#007DFE]/5 rounded-lg border border-[#007DFE]/20 w-full mb-1 text-center">
-                  Verify transfer in your GCash app first
-                </p>
-              )}
               <button
-                onClick={onConfirm}
+                onClick={(e) => { e.stopPropagation(); onConfirm(); }}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
+                className="px-8 py-3 bg-[#4A7C59] text-white rounded-2xl flex items-center gap-2 hover:bg-[#3D6649] transition-all shadow-xl shadow-[#4A7C59]/20 active:scale-95 disabled:opacity-50 text-xs font-black shrink-0"
               >
-                {isLoading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
-                {order.payment_method === 'Cash on Delivery' ? 'Confirm Cash Received' : 'Confirm GCash Received'}
+                {isLoading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
+                Confirm Payment
               </button>
               <button
-                onClick={onCancel}
+                onClick={(e) => { e.stopPropagation(); onCancel(); }}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-50 text-red-600 border border-red-100 text-xs font-bold rounded-xl hover:bg-red-100 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                className="px-6 py-3 bg-white border-2 border-red-50 text-red-500 rounded-2xl flex items-center gap-2 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all active:scale-95 disabled:opacity-50 text-xs font-black shrink-0"
               >
-                <XCircle size={14} />
-                {t('orders.cancelOrder')}
+                <XCircle size={18} />
+                Cancel
               </button>
             </>
           )}
+
           {order.status === 'PAID' && (
-            <>
-              <button
-                onClick={onShip}
+             <button
+                onClick={(e) => { e.stopPropagation(); onShip(); }}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-linear-to-r from-[#4A7C59] to-[#7FB069] text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-[#4A7C59]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none focus:outline-none focus:ring-2 focus:ring-[#4A7C59]/40"
+                className="px-8 py-3 bg-[#4A7C59] text-white rounded-2xl flex items-center gap-2 hover:bg-[#3D6649] transition-all shadow-xl shadow-[#4A7C59]/20 active:scale-95 disabled:opacity-50 text-xs font-black shrink-0"
               >
-                {isLoading ? <Loader2 size={14} className="animate-spin" /> : <Truck size={14} />}
-                {t('actions.markAsShipped')}
+                {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Truck size={18} />}
+                Mark as Shipped
               </button>
-              <button
-                onClick={onCancel}
-                disabled={isLoading}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-50 text-red-600 border border-red-100 text-xs font-bold rounded-xl hover:bg-red-100 transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500/20"
-              >
-                <XCircle size={14} />
-                {t('common.cancel')}
-              </button>
-            </>
           )}
+
+          <div className="hidden md:flex w-12 h-12 bg-white border-2 border-[#E8EDE8] rounded-2xl items-center justify-center text-[#D4E8D4] group-hover:text-[#4A7C59] group-hover:border-[#4A7C59]/30 transition-all shadow-sm">
+            <ChevronRight size={24} />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -15,44 +15,41 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
     category: 'Vegetables',
     description: '',
     image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9kdWN0JTIwcGhvdG98ZW58MXx8fHwxNzYzMDYwMDAwfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
+    images: [] as string[],
     isPromoted: false,
     paymentMethod: 'both' as 'gcash' | 'cod' | 'both'
   });
 
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      processImageFile(file);
-    }
+    const files = Array.from(e.target.files || []).slice(0, 4);
+    if (files.length) processImageFiles(files);
   };
 
-  const processImageFile = (file: File) => {
-    // Check file size (10MB = 10 * 1024 * 1024 bytes)
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('File too large', {
-        description: 'Please upload an image smaller than 10MB'
-      });
-      return;
-    }
+  const processImageFiles = (files: File[]) => {
+    const validFiles = files.filter(file => {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('File too large', { description: 'Please upload an image smaller than 10MB' });
+        return false;
+      }
+      if (!file.type.match(/^image\/(png|jpeg|jpg)$/)) {
+        toast.error('Invalid file type', { description: 'Please upload a PNG or JPG image' });
+        return false;
+      }
+      return true;
+    });
 
-    // Check file type
-    if (!file.type.match(/^image\/(png|jpeg|jpg)$/)) {
-      toast.error('Invalid file type', {
-        description: 'Please upload a PNG or JPG image'
-      });
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagePreview(reader.result as string);
-      setFormData({ ...formData, image: reader.result as string });
-      toast.success('Image uploaded successfully!');
-    };
-    reader.readAsDataURL(file);
+    Promise.all(validFiles.map(file => new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.readAsDataURL(file);
+    }))).then(results => {
+      setImagePreview(results);
+      setFormData({ ...formData, image: results[0] || formData.image, images: results.slice(0, 4) });
+      toast.success('Images uploaded successfully!');
+    });
   };
 
   const handleDragEnter = (e: React.DragEvent) => {
@@ -79,7 +76,7 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
 
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
-      processImageFile(files[0]);
+      processImageFiles(Array.from(files).slice(0, 4));
     }
   };
 
@@ -93,7 +90,8 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
       stock: stock,
       category: formData.category,
       description: formData.description,
-      image: imagePreview || formData.image,
+      image: imagePreview[0] || formData.image,
+      images: imagePreview.length ? imagePreview.slice(0, 4) : formData.images,
       status: stock === 0 ? 'Out of Stock' : stock < 5 ? 'Low Stock' : 'Active',
       paymentMethods: {
         gcash: formData.paymentMethod === 'gcash' || formData.paymentMethod === 'both',
@@ -153,14 +151,17 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
               >
-                {imagePreview ? (
-                  <div className="relative">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="w-full h-64 object-cover rounded-xl mb-4"
-                    />
-                    <p className="text-gray-600 text-sm">Click or drag to change image</p>
+                {imagePreview.length ? (
+                  <div className="relative w-full">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                      {imagePreview.slice(0, 4).map((src, idx) => (
+                        <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#E8EDE8]">
+                          <img src={src} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                          <div className="absolute top-2 left-2 bg-[#2ECC71] text-white text-[10px] font-black rounded-full w-6 h-6 flex items-center justify-center">{idx + 1}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-gray-600 text-sm text-center">Click or drag to change images</p>
                   </div>
                 ) : (
                   <>
@@ -168,13 +169,14 @@ export function AddNewListingFlow({ onClose, onSubmit }: AddNewListingFlowProps)
                       <Upload size={32} className="text-[#2ECC71]" />
                     </div>
                     <p className="text-gray-900 mb-1">Click to upload or drag and drop</p>
-                    <p className="text-gray-600 text-sm">PNG, JPG up to 10MB</p>
+                    <p className="text-gray-600 text-sm">PNG, JPG up to 10MB each · up to 4 photos</p>
                   </>
                 )}
                 <input
                   id="image-upload"
                   type="file"
                   accept="image/png, image/jpeg, image/jpg"
+                  multiple
                   onChange={handleImageUpload}
                   className="hidden"
                 />

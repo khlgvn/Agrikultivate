@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft, User, MapPin, Package, Shield, Bell,
-  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut
+  ChevronRight, CheckCircle, Loader2, Camera, LogOut
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
@@ -32,6 +32,8 @@ const SECTIONS = [
 export function BuyerProfilePage({
   userEmail,
   onClose,
+  profilePicture,
+  onProfilePictureChange,
   onFullNameChange,
 }: BuyerProfilePageProps) {
   const { userId, logout } = useAuth();
@@ -45,13 +47,25 @@ export function BuyerProfilePage({
   const [username, setUsername]     = useState('');
   const [email, setEmail]           = useState(userEmail);
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(profilePicture || null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAvatarUrl(profilePicture || null);
+  }, [profilePicture]);
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+    };
+  }, [avatarPreviewUrl]);
 
   useEffect(() => {
     if (!userId) return;
     supabase.from('users')
-      .select('first_name, middle_name, last_name, username, email, phone_number')
+      .select('first_name, middle_name, last_name, username, email, phone_number, profile_picture')
       .eq('id', userId)
       .single()
       .then(({ data }) => {
@@ -68,17 +82,25 @@ export function BuyerProfilePage({
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !userId) return;
-    
+    if (!file) return;
+
+    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+    setPendingAvatarFile(file);
+    setAvatarPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const saveAvatar = async () => {
+    if (!pendingAvatarFile || !userId) return;
+
     setIsUploadingAvatar(true);
     try {
-      const fileExt = file.name.split('.').pop();
+      const fileExt = pendingAvatarFile.name.split('.').pop();
       const fileName = `${userId}_${Math.random().toString(36).substring(2)}.${fileExt}`;
       const filePath = `avatars/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('profiles')
-        .upload(filePath, file);
+        .upload(filePath, pendingAvatarFile);
 
       if (uploadError) throw uploadError;
 
@@ -94,6 +116,12 @@ export function BuyerProfilePage({
       if (updateError) throw updateError;
 
       setAvatarUrl(publicUrl);
+      setPendingAvatarFile(null);
+      if (avatarPreviewUrl) {
+        URL.revokeObjectURL(avatarPreviewUrl);
+      }
+      setAvatarPreviewUrl(null);
+      onProfilePictureChange?.(publicUrl);
       toast.success('Profile picture updated!');
     } catch (err: any) {
       console.error(err);
@@ -179,20 +207,58 @@ export function BuyerProfilePage({
           <div className="p-10 border-b border-[#F0F7F0]">
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-6">
-                <Avatar className="w-28 h-28 border-[6px] border-[#4A7C59]/10 shadow-2xl">
-                  {avatarUrl ? (
+                <Avatar className="w-32 h-32 border-[6px] border-[#4A7C59]/10 shadow-2xl transition-transform hover:scale-105 duration-500">
+                  {avatarPreviewUrl ? (
+                    <img src={avatarPreviewUrl} alt={displayName} className="w-full h-full object-cover" />
+                  ) : avatarUrl ? (
                     <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
                   ) : (
-                    <AvatarFallback className="bg-gradient-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-4xl font-black">
+                    <AvatarFallback className="bg-linear-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-4xl font-black">
                       {getInitials(displayName)}
                     </AvatarFallback>
                   )}
                 </Avatar>
-                <label className="absolute bottom-1 right-1 w-9 h-9 bg-[#4A7C59] rounded-xl flex items-center justify-center border-4 border-white shadow-lg hover:bg-[#7FB069] transition-all cursor-pointer">
-                  {isUploadingAvatar ? <Loader2 size={14} className="text-white animate-spin" /> : <Camera size={14} className="text-white" />}
+                <label className="absolute bottom-1 right-1 w-10 h-10 bg-[#4A7C59] rounded-xl flex items-center justify-center border-4 border-white shadow-lg hover:bg-[#7FB069] transition-all cursor-pointer hover:rotate-12 active:scale-95">
+                  <Camera size={16} className="text-white" />
                   <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={isUploadingAvatar} />
                 </label>
               </div>
+              {pendingAvatarFile && (
+                <div className="w-full max-w-[240px] mb-6 rounded-3xl overflow-hidden border-2 border-[#D4E8D4] bg-white shadow-xl animate-in zoom-in-95 duration-300">
+                  <div className="px-4 py-2.5 bg-[#F8FBF8] border-b border-[#E8EDE8] flex items-center justify-between">
+                    <p className="text-[#2C3E2E] text-[10px] font-black uppercase tracking-widest">New Photo</p>
+                    <div className="flex gap-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-[#E8C547]" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-[#E8C547] opacity-40" />
+                    </div>
+                  </div>
+                  <div className="p-4 flex flex-col gap-3">
+                    <div className="aspect-square rounded-2xl overflow-hidden border border-[#F0F7F0]">
+                      <img src={avatarPreviewUrl || ''} alt="Avatar preview" className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+                          setPendingAvatarFile(null);
+                          setAvatarPreviewUrl(null);
+                        }}
+                        className="flex-1 px-3 py-2.5 rounded-xl border-2 border-[#E8EDE8] text-[#6B7C6E] text-xs font-black hover:bg-[#F8FBF8] transition-colors"
+                      >
+                        Discard
+                      </button>
+                      <button
+                        onClick={saveAvatar}
+                        disabled={isUploadingAvatar}
+                        className="flex-1 px-3 py-2.5 rounded-xl bg-[#4A7C59] text-white text-xs font-black disabled:opacity-60 inline-flex items-center justify-center gap-2 shadow-lg shadow-[#4A7C59]/20"
+                      >
+                        {isUploadingAvatar ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                        Apply
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               <p className="text-[#2C3E2E] font-black text-xl leading-tight tracking-tight">{displayName}</p>
               <p className="text-[#4A7C59] text-[10px] font-black uppercase tracking-[0.2em] mt-2 bg-[#F0F7F0] px-3 py-1 rounded-full">Buyer Account</p>
               <p className="text-[#9BAD9B] text-xs mt-3 font-medium">{email}</p>
@@ -240,7 +306,7 @@ export function BuyerProfilePage({
                   <p className="text-[#9BAD9B] text-sm font-bold mt-1">Update your identity and contact details for better service</p>
                 </div>
 
-                <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm space-y-8">
+                <div className="bg-white rounded-4xl border-2 border-[#F0F7F0] p-10 shadow-sm space-y-8">
                   <div className="grid grid-cols-2 gap-6">
                     <FormField
                       label="First Name"
@@ -306,7 +372,7 @@ export function BuyerProfilePage({
                   <h2 className="text-[#2C3E2E] font-black text-3xl tracking-tight">Shipping Addresses</h2>
                   <p className="text-[#9BAD9B] text-sm font-bold mt-1">Manage where your fresh goods are delivered</p>
                 </div>
-                <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm">
+                <div className="bg-white rounded-4xl border-2 border-[#F0F7F0] p-10 shadow-sm">
                   <AddressManager />
                 </div>
               </div>
@@ -318,7 +384,7 @@ export function BuyerProfilePage({
                   <h2 className="text-[#2C3E2E] font-black text-3xl tracking-tight">My Orders</h2>
                   <p className="text-[#9BAD9B] text-sm font-bold mt-1">View and manage your purchase history</p>
                 </div>
-                <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm overflow-hidden">
+                <div className="bg-white rounded-4xl border-2 border-[#F0F7F0] p-10 shadow-sm overflow-hidden">
                   <MyPurchasesPage hideHeader />
                 </div>
               </div>
@@ -330,7 +396,7 @@ export function BuyerProfilePage({
                   <h2 className="text-[#2C3E2E] font-black text-3xl tracking-tight">Security & Privacy</h2>
                   <p className="text-[#9BAD9B] text-sm font-bold mt-1">Keep your account safe and secure</p>
                 </div>
-                <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm space-y-5">
+                <div className="bg-white rounded-4xl border-2 border-[#F0F7F0] p-10 shadow-sm space-y-5">
                   <div className="flex items-center justify-between p-6 bg-[#F8FAF8] rounded-2xl border-2 border-[#F0F7F0] group hover:border-[#4A7C59] transition-all">
                     <div className="flex items-center gap-5">
                       <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-[#4A7C59] shadow-sm">
@@ -376,7 +442,7 @@ export function BuyerProfilePage({
                   <h2 className="text-[#2C3E2E] font-black text-3xl tracking-tight">Notifications</h2>
                   <p className="text-[#9BAD9B] text-sm font-bold mt-1">Control how and when we reach you</p>
                 </div>
-                <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm">
+                <div className="bg-white rounded-4xl border-2 border-[#F0F7F0] p-10 shadow-sm">
                    <div className="flex flex-col items-center justify-center py-10 opacity-50">
                       <Bell size={48} className="text-[#9BAD9B] mb-4" />
                       <p className="text-[#2C3E2E] font-bold text-lg">Notification settings coming soon</p>

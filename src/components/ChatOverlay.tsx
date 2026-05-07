@@ -8,11 +8,13 @@ import { getInitials } from './ui/utils';
 import { useChatState } from '../context/ChatContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ImageWithFallback } from './figma/ImageWithFallback';
 
 export function ChatOverlay() {
   const {
     isOverlayOpen,
     activeContactId,
+    activeProductContext,
     contacts,
     messages,
     loading,
@@ -239,56 +241,58 @@ export function ChatOverlay() {
               <Loader2 className="animate-spin text-[#4A7C59]" size={24} />
             </div>
           ) : contacts.length > 0 ? (
-            contacts.map((contact) => (
-              <button
-                key={contact.id}
-                onClick={() => handleOpenContact(contact.id)}
-                className="flex items-center gap-3 p-3.5 hover:bg-[#F0F7F0] cursor-pointer
-                           border-b border-[#E8EDE8] transition-colors text-left w-full"
-              >
-                <div className="relative shrink-0">
-                  <Avatar className="w-10 h-10 border border-[#D4E8D4]">
-                    <AvatarImage src={contact.avatar} alt={contact.name} className="object-cover" />
-                    <AvatarFallback className="bg-[#4A7C59] text-white text-xs font-bold">
-                      {getInitials(contact.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  {contact.online && (
-                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className={`text-[13px] truncate ${contact.unread > 0 ? 'text-[#2C3E2E] font-bold' : 'text-[#2C3E2E] font-medium'}`}>
-                      {contact.name}
-                    </span>
-                    <span className="text-[#9BAD9B] text-[10px] whitespace-nowrap ml-2">
-                      {contact.timeFormatted}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className={`text-[12px] truncate leading-snug ${contact.unread > 0 ? 'text-[#2C3E2E] font-medium' : 'text-[#6B7C6E]'}`}>
-                      {contact.lastMessage}
-                    </span>
-                    {contact.unread > 0 && (
-                      <span className="bg-[#4A7C59] text-white text-[9px] font-bold
-                                       min-w-[16px] h-4 px-1 rounded-full flex items-center
-                                       justify-center ml-2 shrink-0">
-                        {contact.unread > 9 ? '9+' : contact.unread}
-                      </span>
+            <div className="divide-y divide-[#E8EDE8]">
+              {contacts.map((contact) => (
+                <button
+                  key={contact.id}
+                  onClick={() => handleOpenContact(contact.id)}
+                  className="flex items-center gap-3 p-3.5 hover:bg-[#F8FAF8] cursor-pointer
+                             border-b border-[#E8EDE8] transition-all text-left w-full group"
+                >
+                  <div className="relative shrink-0">
+                    <Avatar className="w-10 h-10 border border-[#D4E8D4] group-hover:border-[#4A7C59] transition-colors">
+                      <AvatarImage src={contact.avatar} alt={contact.name} className="object-cover" />
+                      <AvatarFallback className="bg-[#4A7C59] text-white text-xs font-bold">
+                        {getInitials(contact.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    {contact.online && (
+                      <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full shadow-sm" />
                     )}
                   </div>
-                </div>
-              </button>
-            ))
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className={`text-[13px] truncate font-bold transition-colors ${contact.unread > 0 ? 'text-[#2C3E2E]' : 'text-[#6B7C6E] group-hover:text-[#2C3E2E]'}`}>
+                        {contact.name}
+                      </span>
+                      <span className="text-[#9BAD9B] text-[10px] whitespace-nowrap ml-2 font-medium">
+                        {contact.timeFormatted}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[12px] truncate leading-snug font-medium ${contact.unread > 0 ? 'text-[#2C3E2E]' : 'text-[#9BAD9B]'}`}>
+                        {contact.lastMessage}
+                      </span>
+                      {contact.unread > 0 && (
+                        <span className="bg-[#4A7C59] text-white text-[9px] font-black
+                                       min-w-[16px] h-5 px-1.5 rounded-full flex items-center
+                                       justify-center ml-2 shrink-0 shadow-sm">
+                          {contact.unread > 9 ? '9+' : contact.unread}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-              <div className="w-14 h-14 bg-[#F0F7F0] rounded-full flex items-center justify-center mb-3">
-                <MessageCircle size={24} className="text-[#4A7C59] opacity-40" />
+              <div className="w-16 h-16 bg-[#F0F7F0] rounded-full flex items-center justify-center mb-4 border-2 border-[#D4E8D4]">
+                <MessageCircle size={32} className="text-[#4A7C59] opacity-40" />
               </div>
-              <p className="text-[#2C3E2E] text-sm font-semibold mb-1">No messages yet</p>
-              <p className="text-[#9BAD9B] text-xs leading-relaxed">
-                Start a conversation from a seller's product page.
+              <p className="text-[#2C3E2E] text-sm font-black mb-2">No messages yet</p>
+              <p className="text-[#9BAD9B] text-xs leading-relaxed max-w-[200px]">
+                Start a conversation by inquiring about a product or chatting with a seller.
               </p>
             </div>
           )}
@@ -296,47 +300,112 @@ export function ChatOverlay() {
       ) : (
         /* ── Chat Room ──────────────────────────────────────────────────── */
         <div className="flex-1 flex flex-col bg-[#F8FAF8] overflow-hidden">
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2 overscroll-contain">
-            {currentMessages.length === 0 && !loading ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-4 mt-8">
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mb-2 shadow-sm border border-[#E8EDE8]">
-                  <MessageCircle size={20} className="text-[#4A7C59] opacity-50" />
+          {/* Product Context Card */}
+          {activeProductContext && (
+            <div className="bg-gradient-to-r from-[#2C3E2E]/5 to-[#4A7C59]/5 border-b-2 border-[#D4E8D4] p-4 flex items-center gap-4 shrink-0 backdrop-blur-sm">
+              {activeProductContext.productImage && (
+                <div className="w-16 h-16 bg-white rounded-xl overflow-hidden border-2 border-[#E8EDE8] shadow-md shrink-0">
+                  <ImageWithFallback
+                    src={activeProductContext.productImage}
+                    alt={activeProductContext.productName}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                <p className="text-[#6B7C6E] text-xs">
-                  Say hello to {activeContact?.name || 'this user'}!
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2 mb-1">
+                  <h4 className="text-[#2C3E2E] font-black text-[13px] line-clamp-2">{activeProductContext.productName}</h4>
+                </div>
+                {activeProductContext.productPrice && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[#4A7C59] font-black text-sm">₱{activeProductContext.productPrice.toLocaleString()}</span>
+                    <span className="text-[#9BAD9B] text-[10px] font-bold">/unit</span>
+                  </div>
+                )}
+                <p className="text-[#9BAD9B] text-[10px] font-bold uppercase tracking-wide mt-1">Discussing quantity</p>
+              </div>
+            </div>
+          )}
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 overscroll-contain">
+            {currentMessages.length === 0 && !loading ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-[#4A7C59]/10 to-[#4A7C59]/5 rounded-full flex items-center justify-center mb-3 border border-[#D4E8D4]">
+                  <MessageCircle size={24} className="text-[#4A7C59] opacity-60" />
+                </div>
+                <p className="text-[#2C3E2E] font-black text-sm mb-1">Ready to chat!</p>
+                <p className="text-[#9BAD9B] text-xs leading-relaxed">
+                  Start the conversation with {activeContact?.name || 'this seller'} about the product.
                 </p>
               </div>
             ) : (
-              currentMessages.map((msg) => {
+              currentMessages.map((msg, idx) => {
                 const isMe = msg.sender === 'me';
+                const isInquiry = msg.text.toLowerCase().includes('inquiry:');
+                const nextMsg = currentMessages[idx + 1];
+                const nextIsInquiry = nextMsg?.text.toLowerCase().includes('inquiry:');
+                const showProductCard = isInquiry && isMe && !nextIsInquiry && activeProductContext;
+                
                 return (
-                  <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                    {!isMe && (
-                      <Avatar className="w-6 h-6 border border-[#D4E8D4] mr-1.5 mt-1 shrink-0 self-end">
-                        <AvatarImage src={activeContact?.avatar} className="object-cover" />
-                        <AvatarFallback className="bg-[#4A7C59] text-white text-[8px]">
-                          {getInitials(activeContact?.name || '')}
-                        </AvatarFallback>
-                      </Avatar>
-                    )}
-                    <div
-                      className={`max-w-[75%] rounded-2xl px-3 py-2 shadow-sm ${
-                        isMe
-                          ? `bg-[#4A7C59] text-white rounded-tr-sm ${msg.isPending ? 'opacity-70' : ''}`
-                          : 'bg-white border border-[#E8EDE8] text-[#2C3E2E] rounded-tl-sm'
-                      }`}
-                    >
-                      <p className="text-[13px] leading-snug break-words">{msg.text}</p>
-                      <div className={`flex items-center justify-end gap-1 mt-0.5 ${isMe ? 'text-white/60' : 'text-[#9BAD9B]'}`}>
-                        <span className="text-[9px]">{msg.time}</span>
-                        {isMe && (
-                          msg.isPending
-                            ? <span className="text-[9px] opacity-60">•</span>
-                            : <CheckCheck size={10} className="text-white/60" />
-                        )}
+                  <div key={msg.id} className="flex flex-col gap-2">
+                    <div className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                      {!isMe && (
+                        <Avatar className="w-6 h-6 border border-[#D4E8D4] mr-1.5 mt-1 shrink-0 self-end">
+                          <AvatarImage src={activeContact?.avatar} className="object-cover" />
+                          <AvatarFallback className="bg-[#4A7C59] text-white text-[8px]">
+                            {getInitials(activeContact?.name || '')}
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                      <div
+                        className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 shadow-sm transition-all ${
+                          isInquiry && isMe
+                            ? `bg-gradient-to-br from-[#4A7C59] to-[#3D6B4A] text-white rounded-tr-sm border-l-4 border-[#86bc42] ${msg.isPending ? 'opacity-70' : ''}`
+                            : isMe
+                            ? `bg-[#4A7C59] text-white rounded-tr-sm ${msg.isPending ? 'opacity-70' : ''}`
+                            : 'bg-white border border-[#E8EDE8] text-[#2C3E2E] rounded-tl-sm'
+                        }`}
+                      >
+                        <p className="text-[13px] leading-relaxed break-words whitespace-pre-wrap">{msg.text}</p>
+                        <div className={`flex items-center justify-end gap-1 mt-1.5 ${isMe ? 'text-white/60' : 'text-[#9BAD9B]'}`}>
+                          <span className="text-[9px]">{msg.time}</span>
+                          {isMe && (
+                            msg.isPending
+                              ? <span className="text-[9px] opacity-60">•</span>
+                              : <CheckCheck size={10} className={isMe ? 'text-white/60' : 'text-[#9BAD9B]'} />
+                          )}
+                        </div>
                       </div>
                     </div>
+                    
+                    {/* Product Context Card Below Inquiry */}
+                    {showProductCard && activeProductContext && (
+                      <div className="flex justify-end">
+                        <div className="max-w-[75%] bg-white border-2 border-[#D4E8D4] rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                          {activeProductContext.productImage && (
+                            <div className="w-full h-32 bg-[#F8FAF8] overflow-hidden border-b border-[#E8EDE8]">
+                              <ImageWithFallback
+                                src={activeProductContext.productImage}
+                                alt={activeProductContext.productName}
+                                className="w-full h-full object-cover hover:scale-105 transition-transform"
+                              />
+                            </div>
+                          )}
+                          <div className="p-4 space-y-2">
+                            <div>
+                              <p className="text-[#2C3E2E] font-black text-sm line-clamp-2">{activeProductContext.productName}</p>
+                              {activeProductContext.productPrice && (
+                                <p className="text-[#4A7C59] font-black text-lg mt-1">₱{activeProductContext.productPrice.toLocaleString()}<span className="text-[#9BAD9B] text-xs font-bold">/unit</span></p>
+                              )}
+                            </div>
+                            <div className="pt-2 border-t border-[#E8EDE8]">
+                              <p className="text-[#9BAD9B] text-[10px] font-bold uppercase tracking-wide">Product being discussed</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -345,20 +414,20 @@ export function ChatOverlay() {
           </div>
 
           {/* Input */}
-          <div className="p-3 bg-white border-t border-[#E8EDE8] shrink-0">
+          <div className="p-3 bg-white border-t-2 border-[#E8EDE8] shrink-0">
             <form onSubmit={handleSend} className="flex items-center gap-2">
-              <div className="flex-1 bg-[#F8FAF8] border border-[#E8EDE8] rounded-full
-                              px-3 py-2 flex items-center gap-2
-                              focus-within:border-[#4A7C59] focus-within:ring-1 focus-within:ring-[#4A7C59]/30
-                              transition-all">
+              <div className="flex-1 bg-[#F8FAF8] border-2 border-[#E8EDE8] rounded-full
+                              px-4 py-2.5 flex items-center gap-2
+                              focus-within:border-[#4A7C59] focus-within:ring-2 focus-within:ring-[#4A7C59]/30
+                              transition-all hover:border-[#D4E8D4]">
                 <input
                   ref={inputRef}
                   type="text"
                   value={messageInput}
                   onChange={(e) => setMessageInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Aa"
-                  className="flex-1 bg-transparent border-none outline-none text-[13px] text-[#2C3E2E] placeholder-[#9BAD9B]"
+                  placeholder="Say something..."
+                  className="flex-1 bg-transparent border-none outline-none text-[13px] text-[#2C3E2E] placeholder-[#9BAD9B] font-medium"
                 />
                 <button
                   type="button"
@@ -371,13 +440,13 @@ export function ChatOverlay() {
               <button
                 type="submit"
                 disabled={!messageInput.trim()}
-                className="w-8 h-8 bg-[#4A7C59] text-white rounded-full flex items-center justify-center
+                className="w-9 h-9 bg-[#4A7C59] text-white rounded-full flex items-center justify-center
                            disabled:opacity-40 disabled:cursor-not-allowed
                            hover:bg-[#3D6B4A] active:scale-95
-                           transition-all duration-150 shrink-0 shadow-sm"
+                           transition-all duration-150 shrink-0 shadow-lg shadow-[#4A7C59]/20 font-bold"
                 aria-label="Send message"
               >
-                <Send size={13} className="ml-0.5" />
+                <Send size={14} className="ml-0.5" />
               </button>
             </form>
           </div>

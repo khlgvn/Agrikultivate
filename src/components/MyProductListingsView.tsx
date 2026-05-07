@@ -5,18 +5,7 @@ import { AddProductModal } from './AddProductModal';
 import { EditProductModal } from './EditProductModal';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
-interface Product {
-  id: string;
-  seller_id?: string;
-  name: string;
-  seller: string;
-  location?: string;
-  price: number;
-  category: string;
-  image: string;
-  stock?: number;
-  available_stock?: number;
-}
+import { Product } from '../context/ProductContext';
 
 interface MyProductListingsViewProps {
   products: Product[];
@@ -74,10 +63,10 @@ export function MyProductListingsView({
   };
 
   const updateStock = (product: Product, delta: number) => {
-    const currentStock = product.stock ?? 50;
+    const currentStock = product.available_stock ?? 0;
     const newStock = Math.max(0, currentStock + delta);
     if (onEditProduct && newStock !== currentStock) {
-      onEditProduct({ ...product, stock: newStock });
+      onEditProduct({ ...product, available_stock: newStock, stock: newStock });
     }
   };
 
@@ -221,7 +210,7 @@ export function MyProductListingsView({
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {myProducts.map(product => {
-                    const stock = product.stock ?? 50;
+                    const stock = product.available_stock ?? 0;
                     const isLow = stock > 0 && stock < 10;
                     const isOut = stock === 0;
 
@@ -275,14 +264,14 @@ export function MyProductListingsView({
                                 const raw = e.target.value.replace(/[^0-9]/g, '');
                                 const v = parseInt(raw, 10);
                                 if (!isNaN(v) && v >= 0 && onEditProduct) {
-                                  onEditProduct({ ...product, stock: v });
+                                  onEditProduct({ ...product, available_stock: v, stock: v });
                                 } else if (raw === '' && onEditProduct) {
-                                  onEditProduct({ ...product, stock: 0 });
+                                  onEditProduct({ ...product, available_stock: 0, stock: 0 });
                                 }
                               }}
                               onBlur={(e) => {
                                 const v = parseInt(e.target.value, 10);
-                                if (isNaN(v) && onEditProduct) onEditProduct({ ...product, stock: 0 });
+                                if (isNaN(v) && onEditProduct) onEditProduct({ ...product, available_stock: 0, stock: 0 });
                               }}
                               className="w-16 py-1.5 text-center border-2 border-[#E8EDE8] rounded-xl text-sm font-bold focus:border-[#4A7C59] bg-[#FAFCFA] focus:bg-white outline-none transition-all"
                             />
@@ -385,7 +374,7 @@ function ProductCard({
   onDelete?: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const stock = product.stock ?? 50;
+  const stock = product.available_stock ?? 0;
   const getStockStatus = () => {
     if (stock === 0) return { label: t('dashboard.stockStatus.outOfStock'), color: 'bg-red-500 text-white border-transparent' };
     if (stock < 10) return { label: t('dashboard.stockStatus.lowStock'), color: 'bg-orange-100 text-orange-700 border-orange-200' };

@@ -49,7 +49,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
       
       const { data: usersData } = await supabase
         .from('users')
-        .select('id, name, gcash_qr_url')
+        .select('id, name, gcash_qr_url, phone_number, gcash_number')
         .in('id', sellerIds);
         
       const sellersWithAmounts = sellerIds.map(sid => {
@@ -60,7 +60,8 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
           id: sid,
           name,
           amount,
-          qrUrl: sellerUser?.gcash_qr_url
+          qrUrl: sellerUser?.gcash_qr_url,
+          phone: sellerUser?.gcash_number || sellerUser?.phone_number || null,
         };
       });
       

@@ -150,14 +150,15 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-4xl rounded-3xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl"
+        className="bg-white w-full max-w-4xl rounded-4xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl border border-[#E8EDE8]"
         onClick={e => e.stopPropagation()}
       >
         {/* ── Header Banner ── */}
-        <div className="relative bg-gradient-to-r from-[#2ECC71] to-[#27AE60] p-8 shrink-0">
+        <div className="relative bg-linear-to-r from-[#2C3E2E] via-[#4A7C59] to-[#7FB069] p-8 shrink-0 overflow-hidden">
+          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.22),transparent_45%)]" />
           <button
             onClick={onClose}
-            className="absolute top-6 right-6 p-2 bg-black/20 hover:bg-black/30 text-white rounded-full transition-colors backdrop-blur-md"
+            className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors backdrop-blur-md border border-white/10"
           >
             <X size={20} />
           </button>
@@ -165,14 +166,14 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
           <div className="flex items-end gap-6 mb-6">
             <Avatar className="w-28 h-28 border-4 border-white shadow-lg bg-white shrink-0">
               <AvatarImage src={sellerData.avatar} alt={sellerData.name} className="object-cover" />
-              <AvatarFallback className="text-3xl bg-gray-100 text-gray-600 font-bold">
+              <AvatarFallback className="text-3xl bg-linear-to-br from-[#2C3E2E] to-[#4A7C59] text-white font-black">
                 {getInitials(sellerData.name)}
               </AvatarFallback>
             </Avatar>
 
             <div className="flex-1 min-w-0">
               <h2 className="text-white text-2xl font-extrabold mb-1">{sellerData.name}</h2>
-              <p className="text-white/80 text-sm mb-3">{sellerData.description}</p>
+              <p className="text-white/75 text-sm mb-3 max-w-2xl leading-relaxed">{sellerData.description}</p>
               <div className="flex items-center gap-5 text-sm text-white/80 flex-wrap">
                 <span className="flex items-center gap-1.5">
                   <MapPin size={13} /> {sellerData.location}
@@ -186,7 +187,7 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
             {onChatSeller && (
               <button
                 onClick={() => onChatSeller(sellerId)}
-                className="px-5 py-2.5 bg-white text-[#27AE60] rounded-xl hover:bg-white/90 transition-colors flex items-center gap-2 font-semibold text-sm shrink-0"
+                className="px-5 py-2.5 bg-white text-[#4A7C59] rounded-2xl hover:bg-[#F8FBF8] transition-colors flex items-center gap-2 font-black text-sm shrink-0 shadow-lg shadow-black/10 border border-white/20"
               >
                 <MessageCircle size={16} /> Contact Seller
               </button>
@@ -195,26 +196,26 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
 
           {/* Stats row */}
           <div className="grid grid-cols-3 gap-4">
-            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 text-center text-white">
-              <p className="text-xs opacity-75 mb-1 uppercase tracking-wide">Active Listings</p>
+            <div className="bg-white/12 backdrop-blur-sm rounded-2xl p-4 text-center text-white border border-white/10">
+              <p className="text-xs opacity-75 mb-1 uppercase tracking-[0.2em] font-black">Active Listings</p>
               <p className="text-2xl font-black">{sellerData.activeListings}</p>
             </div>
-            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 text-center text-white">
-              <p className="text-xs opacity-75 mb-1 uppercase tracking-wide">Average Rating</p>
+            <div className="bg-white/12 backdrop-blur-sm rounded-2xl p-4 text-center text-white border border-white/10">
+              <p className="text-xs opacity-75 mb-1 uppercase tracking-[0.2em] font-black">Average Rating</p>
               <div className="flex items-center justify-center gap-2">
                 <p className="text-2xl font-black">{averageRating}</p>
                 {sellerData.ratingCount > 0 && <Star size={18} className="fill-white text-white" />}
               </div>
             </div>
-            <div className="bg-white/15 backdrop-blur-sm rounded-xl p-4 text-center text-white">
-              <p className="text-xs opacity-75 mb-1 uppercase tracking-wide">Total Reviews</p>
+            <div className="bg-white/12 backdrop-blur-sm rounded-2xl p-4 text-center text-white border border-white/10">
+              <p className="text-xs opacity-75 mb-1 uppercase tracking-[0.2em] font-black">Total Reviews</p>
               <p className="text-2xl font-black">{sellerData.ratingCount}</p>
             </div>
           </div>
         </div>
 
         {/* ── Tabs ── */}
-        <div className="border-b border-gray-100 px-8 shrink-0">
+        <div className="border-b border-[#E8EDE8] px-8 shrink-0 bg-white">
           <div className="flex gap-6">
             {([
               { id: 'products', label: 'Products', icon: Package, count: products.length },
@@ -225,14 +226,14 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
                 onClick={() => setActiveTab(tab.id)}
                 className={`py-4 px-2 border-b-2 cursor-pointer transition-colors flex items-center gap-2 text-sm font-semibold ${
                   activeTab === tab.id
-                    ? 'border-[#2ECC71] text-[#2ECC71]'
-                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                    ? 'border-[#4A7C59] text-[#4A7C59]'
+                    : 'border-transparent text-[#6B7C6E] hover:text-[#2C3E2E]'
                 }`}
               >
                 <tab.icon size={16} />
                 {tab.label}
                 <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  activeTab === tab.id ? 'bg-[#2ECC71]/15 text-[#27AE60]' : 'bg-gray-100 text-gray-500'
+                  activeTab === tab.id ? 'bg-[#F0F7F0] text-[#4A7C59]' : 'bg-[#F8FAF8] text-[#6B7C6E]'
                 }`}>
                   {tab.count}
                 </span>
@@ -242,34 +243,34 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
         </div>
 
         {/* ── Content ── */}
-        <div className="flex-1 overflow-y-auto p-8">
+        <div className="flex-1 overflow-y-auto p-8 bg-[#F8FAF8]">
 
           {/* Products Tab */}
           {activeTab === 'products' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
               {isLoading && (
-                <div className="col-span-4 flex items-center justify-center py-16 text-gray-400">
+                <div className="col-span-4 flex items-center justify-center py-16 text-[#9BAD9B]">
                   <Loader2 className="animate-spin mr-2" size={20} /> Loading products…
                 </div>
               )}
               {!isLoading && products.length === 0 && (
                 <div className="col-span-4 text-center py-16">
-                  <Package size={40} className="text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-500 text-sm">No active products yet.</p>
+                  <Package size={40} className="text-[#D4E8D4] mx-auto mb-3" />
+                  <p className="text-[#6B7C6E] text-sm font-medium">No active products yet.</p>
                 </div>
               )}
               {!isLoading && products.map((product) => (
                 <button
                   key={product.id}
                   onClick={() => navigate(`/product/${product.id}`)}
-                  className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group text-left"
+                  className="bg-white border border-[#E8EDE8] rounded-3xl overflow-hidden hover:shadow-xl hover:border-[#D4E8D4] transition-all cursor-pointer group text-left shadow-sm"
                 >
                   {product.promoted && (
-                    <div className="absolute top-3 left-3 z-10 bg-[#F39C12] text-white px-2.5 py-1 rounded-full text-[10px] flex items-center gap-1 font-semibold">
+                    <div className="absolute top-3 left-3 z-10 bg-[#4A7C59] text-white px-2.5 py-1 rounded-full text-[10px] flex items-center gap-1 font-black uppercase tracking-widest shadow-lg shadow-black/10">
                       <TrendingUp size={10} /> Promoted
                     </div>
                   )}
-                  <div className="h-36 bg-gradient-to-br from-[#7dd3c0]/30 to-[#86bc42]/30 overflow-hidden relative">
+                  <div className="h-36 bg-linear-to-br from-[#F8FBF8] to-[#E8F4E8] overflow-hidden relative">
                     <ImageWithFallback
                       src={product.image}
                       alt={product.name}
@@ -277,8 +278,8 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
                     />
                   </div>
                   <div className="p-4">
-                    <p className="text-gray-900 font-semibold text-sm mb-1 truncate">{product.name}</p>
-                    <p className="text-[#2ECC71] font-black">₱{product.price.toLocaleString()}</p>
+                    <p className="text-[#2C3E2E] font-black text-sm mb-1 truncate">{product.name}</p>
+                    <p className="text-[#4A7C59] font-black">₱{product.price.toLocaleString()}</p>
                   </div>
                 </button>
               ))}
@@ -290,7 +291,7 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
             <div>
               {/* Rating Summary Card */}
               {!reviewsLoading && reviews.length > 0 && (
-                <div className="bg-gradient-to-br from-[#F39C12] to-[#e67e22] rounded-2xl p-8 text-white mb-8">
+                <div className="bg-linear-to-br from-[#2C3E2E] via-[#4A7C59] to-[#7FB069] rounded-3xl p-8 text-white mb-8 shadow-xl">
                   <div className="grid grid-cols-2 gap-8">
                     <div className="text-center">
                       <p className="text-6xl font-black mb-2">{averageRating}</p>
@@ -322,17 +323,17 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
 
               {/* Loading state */}
               {reviewsLoading && (
-                <div className="flex items-center justify-center py-16 text-gray-400">
+                <div className="flex items-center justify-center py-16 text-[#9BAD9B]">
                   <Loader2 className="animate-spin mr-2" size={20} /> Loading reviews…
                 </div>
               )}
 
               {/* Empty state */}
               {!reviewsLoading && reviews.length === 0 && (
-                <div className="text-center py-20 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                  <Star size={40} className="text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-600 font-semibold mb-1">No reviews yet</p>
-                  <p className="text-gray-400 text-sm">This seller hasn't received any reviews yet.</p>
+                <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-[#D4E8D4] shadow-sm">
+                  <Star size={40} className="text-[#D4E8D4] mx-auto mb-3" />
+                  <p className="text-[#2C3E2E] font-black mb-1">No reviews yet</p>
+                  <p className="text-[#6B7C6E] text-sm">This seller hasn't received any reviews yet.</p>
                 </div>
               )}
 
@@ -350,24 +351,24 @@ export function PublicSellerProfile({ sellerId, sellerName, onClose, onChatSelle
                     return (
                       <div
                         key={review.id}
-                        className="bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-md transition-all"
+                        className="bg-white border border-[#E8EDE8] rounded-3xl p-6 hover:shadow-lg transition-all"
                       >
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-11 h-11 bg-gradient-to-br from-[#2ECC71] to-[#27AE60] rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0">
+                            <div className="w-11 h-11 bg-linear-to-br from-[#2C3E2E] to-[#4A7C59] rounded-full flex items-center justify-center text-white font-black text-sm shrink-0">
                               {initials}
                             </div>
                             <div>
-                              <p className="text-gray-900 font-semibold text-sm">{buyerName}</p>
-                              <p className="text-gray-400 text-xs">{dateStr}</p>
+                              <p className="text-[#2C3E2E] font-black text-sm">{buyerName}</p>
+                              <p className="text-[#9BAD9B] text-xs">{dateStr}</p>
                             </div>
                           </div>
                           {renderStars(review.rating)}
                         </div>
                         {review.comment && (
-                          <p className="text-gray-700 text-sm leading-relaxed mb-2">{review.comment}</p>
+                          <p className="text-[#6B7C6E] text-sm leading-relaxed mb-2">{review.comment}</p>
                         )}
-                        <p className="text-gray-400 text-xs flex items-center gap-1">
+                        <p className="text-[#9BAD9B] text-xs flex items-center gap-1">
                           <Package size={11} /> Product: {productName}
                         </p>
                       </div>

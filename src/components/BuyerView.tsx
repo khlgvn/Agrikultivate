@@ -6,7 +6,7 @@ import {
   Package, ShoppingCart, MapPin, Filter, Settings
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Avatar, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { supabase } from '../utils/supabase';
 import { useChatState } from '../context/ChatContext';
@@ -57,6 +57,7 @@ export function BuyerView({
   const [searchQuery, setSearchQuery] = useState('');
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [buyerAddress, setBuyerAddress] = useState<{ city: string; province: string } | null>(null);
+  const [currentAvatarUrl, setCurrentAvatarUrl] = useState<string | null>(profilePicture || null);
 
   const { cart } = useProducts();
   const navigate = useNavigate();
@@ -73,6 +74,24 @@ export function BuyerView({
         });
     }
   }, [isLoggedIn, userId]);
+
+  useEffect(() => {
+    if (profilePicture) {
+      setCurrentAvatarUrl(profilePicture);
+      return;
+    }
+
+    if (!isLoggedIn || !userId) return;
+
+    supabase
+      .from('users')
+      .select('profile_picture')
+      .eq('id', userId)
+      .single()
+      .then(({ data }) => {
+        setCurrentAvatarUrl(data?.profile_picture || null);
+      });
+  }, [profilePicture, isLoggedIn, userId]);
 
   useEffect(() => {
     const fetchFeatured = async () => {
@@ -254,6 +273,13 @@ export function BuyerView({
                 className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-200 group"
               >
                 <Avatar className="w-10 h-10 shrink-0 border-2 border-[#7FB069] shadow-lg">
+                  {currentAvatarUrl && (
+                    <AvatarImage
+                      src={currentAvatarUrl}
+                      alt={fullName || userEmail?.split('@')[0] || 'User'}
+                      className="object-cover"
+                    />
+                  )}
                   <AvatarFallback className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] text-white text-sm font-black">
                     {getInitials(fullName || userEmail?.split('@')[0] || '')}
                   </AvatarFallback>

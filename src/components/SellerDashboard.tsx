@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
 import { supabase } from '../utils/supabase';
-import { Avatar, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { DashboardView } from './DashboardView';
@@ -42,6 +42,7 @@ export function SellerDashboard() {
   const [showProPayment, setShowProPayment] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [sellerAvatarUrl, setSellerAvatarUrl] = useState<string | null>(null);
 
   const sellerProducts = products.filter(p => p.seller_id === userId);
   const location = useLocation();
@@ -57,6 +58,19 @@ export function SellerDashboard() {
       .eq('seller_id', userId)
       .order('created_at', { ascending: false })
       .then(({ data }) => { if (data) setReviews(data); });
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    supabase
+      .from('users')
+      .select('profile_picture')
+      .eq('id', userId)
+      .single()
+      .then(({ data }) => {
+        setSellerAvatarUrl(data?.profile_picture || null);
+      });
   }, [userId]);
 
   const handleLogout = () => { logout(); navigate('/login'); };
@@ -151,8 +165,11 @@ export function SellerDashboard() {
             <div className="px-4 pb-6 border-t border-white/10 pt-4">
               <button onClick={() => { navigate('/seller/settings'); setMobileDrawerOpen(false); }} className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl bg-white/5 border border-white/10 mb-2">
                 <Avatar className="w-9 h-9 shrink-0 border-2 border-[#4A7C59]">
+                  {sellerAvatarUrl && (
+                    <AvatarImage src={sellerAvatarUrl} alt={displayName} className="object-cover" />
+                  )}
                   <AvatarFallback className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] text-white text-xs font-black">
-                    {getInitials(buyerFullName || userEmail?.split('@')[0] || '')}
+                    {getInitials(displayName)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="text-left flex-1 min-w-0">
@@ -239,8 +256,11 @@ export function SellerDashboard() {
             className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-200 group"
           >
             <Avatar className="w-10 h-10 shrink-0 border-2 border-[#4A7C59] shadow-lg">
+              {sellerAvatarUrl && (
+                <AvatarImage src={sellerAvatarUrl} alt={displayName} className="object-cover" />
+              )}
               <AvatarFallback className="bg-gradient-to-br from-[#4A7C59] to-[#7FB069] text-white text-sm font-black">
-                {getInitials(buyerFullName || userEmail?.split('@')[0] || '')}
+                {getInitials(displayName)}
               </AvatarFallback>
             </Avatar>
             <div className="text-left flex-1 min-w-0">

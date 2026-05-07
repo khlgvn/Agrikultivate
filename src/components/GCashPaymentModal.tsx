@@ -11,6 +11,7 @@ interface GCashPaymentModalProps {
     name: string;
     amount: number;
     qrUrl?: string | null;
+    phone?: string | null;
   }[];
   totalAmount: number;
   onConfirm: (receipts: Record<string, string>) => void;
@@ -95,7 +96,10 @@ export function GCashPaymentModal({ sellers, totalAmount, onConfirm, onCancel, i
                       <div className="w-48 h-48 rounded-3xl bg-[#F8FBF8] border-2 border-[#007DFE]/20 p-3 shadow-inner">
                         <ImageWithFallback src={seller.qrUrl} alt={`${seller.name} GCash QR`} className="w-full h-full object-contain" />
                       </div>
-                      <p className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-widest mt-4 mb-4">Save image or scan directly</p>
+                      <p className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-widest mt-4 mb-2">Save image or scan directly</p>
+                      {seller.phone && (
+                        <p className="text-[#2C3E2E] text-sm font-bold">Number: <a href={`tel:${seller.phone}`} className="text-[#007DFE] underline">{seller.phone}</a></p>
+                      )}
                       
                       <div className="w-full max-w-sm mt-2">
                         {receipts[seller.id] ? (
@@ -119,11 +123,16 @@ export function GCashPaymentModal({ sellers, totalAmount, onConfirm, onCancel, i
                       </div>
                     </>
                   ) : (
-                    <div className="w-48 h-48 rounded-3xl bg-[#F8FAF8] border-2 border-dashed border-[#E8EDE8] flex flex-col items-center justify-center text-center p-4">
-                      <ImageIcon size={32} className="text-[#9BAD9B] mb-2" />
-                      <p className="text-[#2C3E2E] font-bold text-sm mb-1">No QR Code</p>
-                      <p className="text-[#6B7C6E] text-[10px] font-medium leading-tight">This seller hasn't set up their GCash QR code yet. You may proceed and coordinate payment later.</p>
-                    </div>
+                    <>
+                      <div className="w-48 h-48 rounded-3xl bg-[#F8FAF8] border-2 border-dashed border-[#E8EDE8] flex flex-col items-center justify-center text-center p-4">
+                        <ImageIcon size={32} className="text-[#9BAD9B] mb-2" />
+                        <p className="text-[#2C3E2E] font-bold text-sm mb-1">No QR Code</p>
+                        <p className="text-[#6B7C6E] text-[10px] font-medium leading-tight">This seller hasn't set up their GCash QR code yet. You may proceed and coordinate payment later.</p>
+                      </div>
+                      {seller.phone && (
+                        <p className="text-[#2C3E2E] text-sm font-bold mt-4">Number: <a href={`tel:${seller.phone}`} className="text-[#007DFE] underline">{seller.phone}</a></p>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

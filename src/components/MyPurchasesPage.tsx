@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
   X, Package, Search, CreditCard, CheckCircle, XCircle, 
-  MessageCircle, Star, Clock, MapPin, Loader2,
+  MessageCircle, Star, Clock, MapPin, Loader2, Truck,
   ChevronRight, ShoppingBag, TrendingUp
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -11,13 +11,14 @@ import { OrderDetailsDrawer } from './OrderDetailsDrawer';
 import { RateSellerModal } from './RateSellerModal';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useChatState } from '../context/ChatContext';
 
 interface MyPurchasesPageProps {
   onClose?: () => void;
   hideHeader?: boolean;
 }
 
-export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
+export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
   const { purchases, completeOrder, cancelOrder, updatePurchaseStatus, reviewedKeys, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'ALL' | PurchaseStatus>('ALL');
@@ -56,7 +57,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
   const STATUS_LABEL: Record<PurchaseStatus, string> = {
     PENDING:   'Pending Payment',
     PAID:      'Paid',
-    TO_SHIP:   'To Ship',
+    TO_SHIP:   'On its way',
     COMPLETED: 'Completed',
     CANCELLED: 'Cancelled',
     FAILED:    'Failed',
@@ -67,7 +68,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
     { id: 'ALL',       label: 'All',           icon: Package },
     { id: 'PENDING',   label: 'Pending',       icon: Clock },
     { id: 'PAID',      label: 'Paid',          icon: CreditCard },
-    { id: 'TO_SHIP',   label: 'To Ship',       icon: ShoppingBag },
+    { id: 'TO_SHIP',   label: 'On its way',    icon: Truck },
     { id: 'COMPLETED', label: 'Completed',     icon: CheckCircle },
     { id: 'CANCELLED', label: 'Cancelled',     icon: XCircle },
   ];
@@ -105,7 +106,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
     switch (status) {
       case 'PENDING':   return { bg: 'bg-[#FFF9E6]', text: 'text-[#E8C547]', border: 'border-[#F4E094]', dot: 'bg-[#E8C547]' };
       case 'PAID':      return { bg: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', border: 'border-[#D4E8D4]', dot: 'bg-[#4A7C59]' };
-      case 'TO_SHIP':   return { bg: 'bg-[#F8FBF8]', text: 'text-[#2C3E2E]', border: 'border-[#E8EDE8]', dot: 'bg-[#2C3E2E]' };
+      case 'TO_SHIP':   return { bg: 'bg-[#F0F5F0]', text: 'text-[#2C3E2E]', border: 'border-[#D4E8D4]', dot: 'bg-[#2C3E2E]' };
       case 'COMPLETED': return { bg: 'bg-[#F0F7F0]', text: 'text-[#4A7C59]', border: 'border-[#D4E8D4]', dot: 'bg-[#4A7C59]' };
       case 'CANCELLED': 
       case 'FAILED':    return { bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-100', dot: 'bg-red-500' };
@@ -113,6 +114,8 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
       default:          return { bg: 'bg-gray-50', text: 'text-gray-600', border: 'border-gray-200', dot: 'bg-gray-400' };
     }
   };
+
+  const { openChat } = useChatState();
 
   const handleAction = async (action: () => Promise<void>, orderId: string) => {
     setActionLoading(orderId);
@@ -249,7 +252,7 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
                     isReviewed={isReviewed}
                     onMarkAsReceived={(id: string) => handleAction(() => completeOrder(id), id)}
                     onCancelOrder={(id: string) => handleAction(() => cancelOrder(id), id)}
-                    onContactSeller={(seller: string) => toast.info(`Opening chat with ${seller}`, { description: 'Coming soon' })}
+                    onContactSeller={() => rawPurchase?.seller_id && openChat(rawPurchase.seller_id)}
                     onLeaveReview={() => {
                       if (!firstItem) return;
                       setReviewTarget({
@@ -274,7 +277,10 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
           order={selectedOrder}
           userType="buyer"
           onClose={handleCloseDrawer}
-          onContactUser={() => toast.info(`Opening chat`, { description: 'Coming soon' })}
+          onContactUser={(uid) => {
+            openChat(uid);
+            handleCloseDrawer();
+          }}
           onReceive={() => {
             handleAction(() => completeOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'COMPLETED' });
@@ -312,66 +318,82 @@ export function MyPurchasesPage({ onClose }: MyPurchasesPageProps) {
 function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsReceived, onCancelOrder, onContactSeller, onLeaveReview, getStatusConfig }: any) {
   const cfg = getStatusConfig(purchase.status);
   const dateStr = new Date(purchase.created_at).toLocaleDateString('en-PH', {
-    year: 'numeric', month: 'short', day: 'numeric',
+    month: 'short', day: 'numeric',
   });
+  const isGcash = (purchase.payment_method || '').toLowerCase() === 'gcash';
 
   return (
-    <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] shadow-sm hover:shadow-2xl hover:border-[#4A7C59]/30 transition-all duration-500 overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-8 py-4 bg-[#F8FAF8] border-b border-[#F0F7F0]">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-white border border-[#E8EDE8] rounded-xl flex items-center justify-center text-[#4A7C59] shadow-sm font-black text-xs uppercase">
-            {purchase.sellerName.charAt(0)}
+    <div className="group bg-white rounded-[32px] border-2 border-[#F0F7F0] shadow-sm hover:shadow-2xl hover:border-[#4A7C59]/30 transition-all duration-500 overflow-hidden relative">
+      <div className="flex flex-col md:flex-row md:items-center p-8 gap-8">
+        
+        {/* Product Image & Info */}
+        <div className="flex items-center gap-6 flex-1 min-w-0">
+          <div className="w-24 h-24 rounded-[28px] overflow-hidden bg-[#F5F7F5] shrink-0 border-2 border-[#F0F7F0] group-hover:scale-110 transition-transform duration-700">
+            <ImageWithFallback src={purchase.productImage} alt={purchase.productName} className="w-full h-full object-cover" />
           </div>
-          <div>
-            <p className="text-[#2C3E2E] text-sm font-black tracking-tight">{purchase.sellerName}</p>
-            <p className="text-[#9BAD9B] text-[10px] font-bold uppercase tracking-widest">{dateStr}</p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-[0.2em]">{dateStr}</span>
+              <span className="text-[#D4E8D4]">/</span>
+              <span className="text-[#9BAD9B] text-[10px] font-mono tracking-widest uppercase">#{purchase.id.slice(0, 8)}</span>
+            </div>
+            <h3 className="text-[#2C3E2E] font-black text-xl truncate group-hover:text-[#4A7C59] transition-colors tracking-tight">{purchase.productName}</h3>
+            <p className="text-[#6B7C6E] text-sm font-bold mt-1">
+              {purchase.sellerName} <span className="text-[#D4E8D4] mx-2">•</span> Qty: {purchase.quantity}
+            </p>
           </div>
         </div>
-        <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black border uppercase tracking-[0.1em] ${cfg.bg} ${cfg.text} ${cfg.border}`}>
-          <div className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-          {statusLabel}
-        </div>
-      </div>
 
-      <div className="p-8 flex gap-8">
-        <div className="w-24 h-24 bg-[#F8FAF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0] transition-transform duration-500 group-hover:scale-105">
-          <ImageWithFallback src={purchase.productImage} alt={purchase.productName} className="w-full h-full object-cover" />
-        </div>
-        <div className="flex-1 flex flex-col justify-center">
-          <h3 className="text-[#2C3E2E] font-black text-lg mb-1 tracking-tight group-hover:text-[#4A7C59] transition-colors">{purchase.productName}</h3>
-          <div className="flex items-center gap-4 text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mb-4">
-             <span>Qty: {purchase.quantity}</span>
-             <span>•</span>
-             <span>₱{purchase.unit_price.toLocaleString()} / unit</span>
+        {/* Status & Pricing */}
+        <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-4 shrink-0">
+          <div className="flex flex-col items-end gap-1">
+            <div className={`flex items-center gap-2.5 px-5 py-2 rounded-full text-[10px] font-black border uppercase tracking-[0.15em] ${cfg.bg} ${cfg.text} ${cfg.border}`}>
+              <div className={`w-1.5 h-1.5 rounded-full ${cfg.dot} animate-pulse`} />
+              {statusLabel}
+            </div>
+            {purchase.status === 'PAID' && (
+              <p className="text-[#9BAD9B] text-[10px] font-bold italic">Waiting for seller to ship item</p>
+            )}
+            {purchase.status === 'TO_SHIP' && (
+              <p className="text-[#9BAD9B] text-[10px] font-bold italic">Waiting for your confirmation</p>
+            )}
           </div>
-          <div className="flex items-center justify-between">
-             <p className="text-[#4A7C59] font-black text-3xl tracking-tighter">₱{purchase.total_amount.toLocaleString()}</p>
-             <div className="flex items-center gap-2 text-[#9BAD9B] text-xs font-bold uppercase tracking-widest bg-[#F8FAF8] px-4 py-2 rounded-xl border border-[#F0F7F0]">
-                <MapPin size={12} className="text-[#4A7C59]" />
-                <span className="max-w-[150px] truncate">{purchase.delivery_address}</span>
+          <div className="flex items-center gap-3">
+             <div className="text-right">
+                <p className="text-[#4A7C59] text-3xl font-black tracking-tighter">₱{purchase.total_amount.toLocaleString()}</p>
+                <div className="flex items-center justify-end gap-2 mt-1">
+                   <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${isGcash ? 'bg-[#007DFE]/5 text-[#007DFE]' : 'bg-amber-50 text-amber-700'}`}>
+                      {isGcash ? 'GCash' : 'COD'}
+                   </span>
+                </div>
              </div>
           </div>
         </div>
+
+        {/* Desktop View Action Indicator */}
+        <div className="hidden md:flex w-12 h-12 bg-[#F8FAF8] border-2 border-[#F0F7F0] rounded-2xl items-center justify-center text-[#D4E8D4] group-hover:text-[#4A7C59] group-hover:border-[#4A7C59]/30 transition-all shadow-sm">
+           <ChevronRight size={24} />
+        </div>
       </div>
 
-      {/* Actions */}
+      {/* Action Bar */}
       <div className="px-8 py-5 bg-[#F8FAF8] border-t border-[#F0F7F0] flex items-center justify-between" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           <button
             onClick={() => onContactSeller(purchase.sellerName)}
-            className="flex items-center gap-2 px-5 py-2.5 text-xs font-black text-[#6B7C6E] bg-white border-2 border-[#E8EDE8] rounded-xl hover:border-[#4A7C59] hover:text-[#4A7C59] transition-all"
+            className="flex items-center gap-2.5 px-6 py-3 text-xs font-black text-[#6B7C6E] bg-white border-2 border-[#E8EDE8] rounded-2xl hover:border-[#4A7C59] hover:text-[#4A7C59] transition-all group/btn shadow-sm"
           >
-            <MessageCircle size={14} /> Contact Seller
+            <MessageCircle size={16} className="text-[#4A7C59] group-hover/btn:scale-110 transition-transform" /> 
+            Contact Seller
           </button>
           
           {(purchase.status === 'PENDING' || purchase.status === 'PAID') && (
             <button
               onClick={() => onCancelOrder(purchase.id)}
               disabled={isLoading}
-              className="flex items-center gap-2 px-5 py-2.5 text-xs font-black text-red-500 bg-red-50 rounded-xl hover:bg-red-500 hover:text-white transition-all disabled:opacity-50"
+              className="flex items-center gap-2.5 px-6 py-3 text-xs font-black text-red-500 bg-white border-2 border-red-50 rounded-2xl hover:bg-red-500 hover:text-white hover:border-red-500 transition-all disabled:opacity-50 shadow-sm"
             >
-              <XCircle size={14} /> Cancel
+              <XCircle size={16} /> Cancel Order
             </button>
           )}
         </div>
@@ -381,31 +403,27 @@ function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsRe
               <button
                 onClick={() => onMarkAsReceived(purchase.id)}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-6 py-3 text-xs font-black text-white bg-[#4A7C59] rounded-2xl hover:bg-[#7FB069] shadow-lg shadow-[#4A7C59]/20 transition-all active:scale-95 disabled:opacity-50"
+                className="flex items-center gap-3 px-8 py-3.5 text-xs font-black text-white bg-[#4A7C59] rounded-[20px] hover:bg-[#3D6649] shadow-xl shadow-[#4A7C59]/20 transition-all active:scale-95 disabled:opacity-50"
               >
-                {isLoading ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
-                Order Received
+                {isLoading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
+                Confirm Received
               </button>
            )}
            
            {purchase.status === 'COMPLETED' && (
               isReviewed ? (
-                <div className="flex items-center gap-2 px-6 py-3 text-xs font-black text-[#4A7C59] bg-[#F0F7F0] rounded-2xl border border-[#4A7C59]/20">
-                  <CheckCircle size={16} /> Reviewed
+                <div className="flex items-center gap-2.5 px-6 py-3.5 text-xs font-black text-[#4A7C59] bg-[#F0F7F0] rounded-2xl border-2 border-[#4A7C59]/10">
+                  <CheckCircle size={18} /> Order Reviewed
                 </div>
               ) : (
                 <button
                   onClick={onLeaveReview}
-                  className="flex items-center gap-2 px-6 py-3 text-xs font-black text-[#2C3E2E] bg-[#E8C547] rounded-2xl hover:bg-[#F4D14E] shadow-lg shadow-[#E8C547]/20 transition-all active:scale-95"
+                  className="flex items-center gap-2.5 px-8 py-3.5 text-xs font-black text-[#2C3E2E] bg-[#E8C547] rounded-2xl hover:bg-[#F4D14E] shadow-xl shadow-[#E8C547]/20 transition-all active:scale-95"
                 >
-                  <Star size={16} className="fill-[#2C3E2E]" /> Leave Review
+                  <Star size={18} className="fill-[#2C3E2E]" /> Leave Review
                 </button>
               )
            )}
-
-           <div className="w-10 h-10 rounded-xl bg-white border-2 border-[#E8EDE8] flex items-center justify-center text-[#9BAD9B] hover:border-[#4A7C59] hover:text-[#4A7C59] transition-all group-hover:border-[#4A7C59]">
-              <ChevronRight size={20} />
-           </div>
         </div>
       </div>
     </div>

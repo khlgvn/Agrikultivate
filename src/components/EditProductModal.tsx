@@ -1,19 +1,9 @@
 import { useState } from 'react';
 import {
   X, Upload, Tag, AlignLeft, ImagePlus,
-  CheckCircle2, AlertCircle, Hash, ChevronDown, Minus, Plus, Edit3
+  CheckCircle2, AlertCircle, Hash, ChevronDown, Minus, Plus, Edit3, Trash2, Layers
 } from 'lucide-react';
-
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  category: string;
-  image: string;
-  stock?: number;
-  available_stock?: number;
-  description?: string;
-}
+import { Product, ProductBundle } from '../context/ProductContext';
 
 interface EditProductModalProps {
   product: Product;
@@ -21,6 +11,8 @@ interface EditProductModalProps {
   onSaveProduct: (product: {
     id: string; name: string; category: string;
     price: number; stock: number; description?: string; image: string;
+    images?: string[];
+    bundles?: ProductBundle[];
   }) => void;
 }
 
@@ -37,8 +29,9 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
   const [priceText, setPriceText]     = useState(product.price.toFixed(2));
   const [stockText, setStockText]     = useState(String(initialStock));
   const [description, setDescription] = useState(product.description || '');
-  const [imagePreview, setImagePreview] = useState(product.image);
-  const [imageData, setImageData]     = useState(product.image);
+  const [imagePreview, setImagePreview] = useState<string[]>(product.images?.length ? product.images.slice(0, 4) : [product.image]);
+  const [imageData, setImageData]     = useState<string[]>(product.images?.length ? product.images.slice(0, 4) : [product.image]);
+  const [bundles, setBundles]         = useState<ProductBundle[]>(product.bundles || []);
   const [errors, setErrors]           = useState<Record<string, string>>({});
   const [touched, setTouched]         = useState<Record<string, boolean>>({});
 
@@ -51,7 +44,7 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
     if (!category)                                      e.category = 'Please select a category';
     if (isNaN(parsedPrice) || parsedPrice <= 0)         e.price    = 'Enter a valid price (e.g. 45.00)';
     if (isNaN(parsedStock) || parsedStock < 0)          e.stock    = 'Enter a valid stock quantity';
-    if (!imageData)                                     e.image    = 'Please upload a product image';
+    if (!imageData.length)                              e.image    = 'Please upload up to 4 product photos';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -59,20 +52,35 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
   const touch = (field: string) => setTouched(t => ({ ...t, [field]: true }));
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      setImagePreview(result);
-      setImageData(result);
-    };
-    reader.readAsDataURL(file);
+    const files = Array.from(e.target.files || []).slice(0, 4);
+    if (!files.length) return;
+    Promise.all(files.map(file => new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.readAsDataURL(file);
+    }))).then(results => {
+      setImagePreview(results);
+      setImageData(results);
+    });
   };
 
   const handleStockStep = (delta: number) => {
     const cur = isNaN(parsedStock) ? 0 : parsedStock;
     setStockText(String(Math.max(0, cur + delta)));
+  };
+
+  const addBundle = () => {
+    setBundles([...bundles, { label: '', quantity: 1 }]);
+  };
+
+  const removeBundle = (index: number) => {
+    setBundles(bundles.filter((_, i) => i !== index));
+  };
+
+  const updateBundle = (index: number, field: keyof ProductBundle, value: string | number) => {
+    const newBundles = [...bundles];
+    newBundles[index] = { ...newBundles[index], [field]: value };
+    setBundles(newBundles);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -86,7 +94,9 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
       price: parsedPrice,
       stock: parsedStock,
       description: description.trim() || undefined,
-      image: imageData,
+      image: imageData[0],
+      images: imageData.slice(0, 4),
+      bundles: bundles.filter(b => b.label.trim() !== '' && b.quantity > 0),
     });
     onClose();
   };
@@ -124,32 +134,63 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
             {/* Image Upload */}
             <div>
               <FieldLabel icon={<ImagePlus size={13} />} label="Product Image" required />
-              <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" id="edit-product-image" />
-              <div className="flex gap-5 items-start">
-                <div className="w-40 h-40 rounded-2xl border-2 border-[#E8EDE8] overflow-hidden bg-[#F8FBF8] shrink-0">
-                  {imagePreview
-                    ? <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                    : <div className="w-full h-full flex flex-col items-center justify-center gap-2"><Upload size={24} className="text-[#9BAD9B]" /><p className="text-[#9BAD9B] text-xs font-bold">No image</p></div>
-                  }
-                </div>
-                <div className="flex-1 flex flex-col gap-3 pt-1">
-                  <label
-                    htmlFor="edit-product-image"
-                    className="inline-flex items-center gap-2 px-5 py-3 bg-[#4A7C59] text-white text-sm font-black rounded-2xl hover:bg-[#7FB069] transition-all cursor-pointer shadow-lg shadow-[#4A7C59]/20 w-fit"
-                  >
-                    <Upload size={16} /> Change Photo
-                  </label>
-                  <div className="p-4 bg-[#F8FBF8] rounded-2xl border border-[#F0F7F0]">
-                    <p className="text-[#9BAD9B] text-xs font-bold leading-relaxed">
-                      JPG or PNG · Max 5 MB<br />Recommended: 800×800px
-                    </p>
-                  </div>
-                  {imagePreview && (
-                    <div className="flex items-center gap-1.5 text-[#4A7C59] text-[10px] font-black uppercase tracking-wider">
-                      <CheckCircle2 size={12} /> Current photo loaded
+              <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" id="edit-product-image" />
+              <div className={`w-full min-h-52 border-2 border-dashed rounded-[32px] transition-all overflow-hidden ${
+                imagePreview.length ? 'border-[#4A7C59] bg-[#F0F7F0]/50' :
+                errors.image ? 'border-red-200 bg-red-50 hover:border-red-300' :
+                'border-[#D4E8D4] bg-[#F8FBF8] hover:border-[#4A7C59] hover:bg-[#F0F7F0]'
+              }`}>
+                {imagePreview.length ? (
+                  <div className="p-6">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {imagePreview.map((src, idx) => (
+                        <div key={idx} className="relative group aspect-square overflow-hidden rounded-2xl border-2 border-white shadow-md bg-white">
+                          <img src={src} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                          <div className="absolute top-2 left-2 bg-[#2C3E2E] text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-lg">
+                            {idx === 0 ? 'MAIN' : idx + 1}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const newPreview = imagePreview.filter((_, i) => i !== idx);
+                              setImagePreview(newPreview);
+                              setImageData(newPreview);
+                            }}
+                            className="absolute top-2 right-2 w-7 h-7 bg-red-500 text-white rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-lg"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
+                      {imagePreview.length < 4 && (
+                        <label
+                          htmlFor="edit-product-image"
+                          className="aspect-square rounded-2xl border-2 border-dashed border-[#D4E8D4] flex flex-col items-center justify-center gap-2 hover:border-[#4A7C59] hover:bg-white transition-all cursor-pointer group"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#F0F7F0] flex items-center justify-center text-[#4A7C59] group-hover:scale-110 transition-transform">
+                            <Plus size={20} />
+                          </div>
+                          <span className="text-[10px] font-black text-[#9BAD9B] uppercase tracking-widest">Add More</span>
+                        </label>
+                      )}
                     </div>
-                  )}
-                </div>
+                    <div className="mt-6 flex items-center justify-between border-t border-[#D4E8D4] pt-4">
+                      <p className="text-[#6B7C6E] text-xs font-bold">{imagePreview.length} of 4 photos selected</p>
+                      <label htmlFor="edit-product-image" className="text-[#4A7C59] text-xs font-black uppercase tracking-widest cursor-pointer hover:underline">Replace All</label>
+                    </div>
+                  </div>
+                ) : (
+                  <label htmlFor="edit-product-image" className="flex flex-col items-center justify-center gap-4 py-12 cursor-pointer w-full h-full group">
+                    <div className="w-16 h-16 bg-white rounded-[24px] flex items-center justify-center text-[#4A7C59] shadow-sm group-hover:scale-110 transition-transform">
+                      <Upload size={28} />
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[#2C3E2E] text-base font-black">Click to upload product photos</p>
+                      <p className="text-[#9BAD9B] text-xs font-bold mt-1">Up to 4 high-quality photos (JPG, PNG)</p>
+                    </div>
+                  </label>
+                )}
               </div>
               <ErrorMsg msg={errors.image} />
             </div>
@@ -257,6 +298,62 @@ export function EditProductModal({ product, onClose, onSaveProduct }: EditProduc
                 className={`${fieldOk} resize-none`}
               />
               <span className="text-[#9BAD9B] text-[10px] font-bold">{description.length}/500</span>
+            </div>
+
+            {/* Bundles Section */}
+            <div className="space-y-4 p-6 bg-[#F8FAF8] rounded-3xl border-2 border-[#F0F7F0]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <FieldLabel icon={<Layers size={13} />} label="Product Bundles" />
+                  <p className="text-[#9BAD9B] text-[10px] font-bold uppercase tracking-wider -mt-1">Define pre-set quantities for buyers</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={addBundle}
+                  className="px-4 py-2 bg-white border-2 border-[#E8EDE8] text-[#4A7C59] text-[10px] font-black uppercase rounded-xl hover:border-[#4A7C59] hover:bg-[#F0F7F0] transition-all flex items-center gap-2"
+                >
+                  <Plus size={14} /> Add Bundle
+                </button>
+              </div>
+
+              {bundles.length === 0 ? (
+                <div className="py-8 text-center bg-white/50 rounded-2xl border-2 border-dashed border-[#E8EDE8]">
+                  <p className="text-[#9BAD9B] text-xs font-medium italic">No bundles added yet. Buyers will use standard quantity input.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {bundles.map((bundle, idx) => (
+                    <div key={idx} className="flex gap-3 items-start animate-in slide-in-from-top-2 duration-300">
+                      <div className="flex-1">
+                        <input
+                          type="text"
+                          value={bundle.label}
+                          onChange={e => updateBundle(idx, 'label', e.target.value)}
+                          placeholder="Label (e.g. Small Sack)"
+                          className="w-full px-4 py-2.5 rounded-xl border-2 border-[#E8EDE8] bg-white text-sm font-medium text-[#2C3E2E] outline-none focus:border-[#4A7C59]"
+                        />
+                      </div>
+                      <div className="w-28">
+                        <input
+                          type="number"
+                          value={bundle.quantity}
+                          onChange={e => updateBundle(idx, 'quantity', parseInt(e.target.value) || 0)}
+                          placeholder="Qty"
+                          min={1}
+                          className="w-full px-4 py-2.5 rounded-xl border-2 border-[#E8EDE8] bg-white text-sm font-medium text-[#2C3E2E] outline-none focus:border-[#4A7C59] text-center"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeBundle(idx)}
+                        className="p-2.5 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Actions */}

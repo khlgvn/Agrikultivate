@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Heart, MapPin, User, ShoppingCart, Zap, Minus, Plus, Star, Package, Shield, TrendingUp, MessageCircle, Loader2, CheckCircle } from 'lucide-react';
+import { X, Heart, MapPin, User, ShoppingCart, Zap, Minus, Plus, Star, Package, Shield, TrendingUp, MessageCircle, Loader2, CheckCircle, ShoppingBag } from 'lucide-react';
+import QuantityInquiryModal from './QuantityInquiryModal';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { BuyNowConfirmModal } from './BuyNowConfirmModal';
@@ -7,6 +8,7 @@ import { useProducts, Product } from '../context/ProductContext';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
 import { GCashPaymentModal } from './GCashPaymentModal';
+import { useChatState } from '../context/ChatContext';
 
 interface ProductDetailsModalProps {
   product: Product;
@@ -27,6 +29,7 @@ export function ProductDetailsModal({
   onChatSeller
 }: ProductDetailsModalProps) {
   const { userId } = useAuth();
+  const { openChat } = useChatState();
   const [quantity, setQuantity] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
@@ -39,7 +42,9 @@ export function ProductDetailsModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cartAdded, setCartAdded] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [isCustomQty, setIsCustomQty] = useState((product.bundles?.length || 0) === 0);
   const [sellerProfile, setSellerProfile] = useState<{ name: string; avatar?: string } | null>(null);
+  const [showInquiry, setShowInquiry] = useState(false);
 
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { purchase, addToCart } = useProducts();
@@ -49,7 +54,7 @@ export function ProductDetailsModal({
   const soldCount = 234;
   const totalPrice = product.price * quantity;
   const [quantityInput, setQuantityInput] = useState(String(quantity));
-  const productImages = [product.image, product.image, product.image];
+  const productImages = (product.images?.length ? product.images : [product.image]).filter(Boolean).slice(0, 4);
   const sellerDisplayName = sellerProfile?.name || product.seller_name || 'Seller';
 
   useEffect(() => {
@@ -240,10 +245,24 @@ export function ProductDetailsModal({
                   <MapPin size={18} className="text-[#4A7C59]" />
                   <span>{product.location || 'Location not specified'}</span>
                 </div>
-                <button onClick={() => onChatSeller?.(product.seller_id)} className="w-full py-4 bg-[#4A7C59] text-white rounded-2xl hover:bg-[#7FB069] transition-all font-black text-sm shadow-lg shadow-[#4A7C59]/20 flex items-center justify-center gap-2 group">
-                  <MessageCircle size={20} className="group-hover:translate-x-1 transition-transform" />
-                  Message Seller
-                </button>
+                <div className="grid grid-cols-2 gap-3">
+                  <button onClick={() => {
+                    openChat(product.seller_id, {
+                      productId: product.id,
+                      productName: product.name,
+                      productImage: product.image,
+                      productPrice: product.price,
+                    });
+                    onChatSeller?.(product.seller_id);
+                  }} className="w-full py-4 bg-[#4A7C59] text-white rounded-2xl hover:bg-[#3D6B4A] active:scale-95 transition-all font-black text-sm shadow-lg shadow-[#4A7C59]/25 flex items-center justify-center gap-2 group border-2 border-[#4A7C59]">
+                    <MessageCircle size={18} className="group-hover:scale-110 transition-transform" />
+                    Chat Now
+                  </button>
+                  <button onClick={() => setShowInquiry(true)} className="w-full py-4 bg-white text-[#4A7C59] rounded-2xl hover:bg-[#F0F7F0] active:scale-95 transition-all font-black text-sm border-2 border-[#4A7C59] flex items-center justify-center gap-2 group">
+                    <ShoppingBag size={18} className="group-hover:scale-110 transition-transform" />
+                    Inquire
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -299,35 +318,88 @@ export function ProductDetailsModal({
                       <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider">Select Quantity</p>
                       <span className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-wider">Max {maxStock}</span>
                     </div>
-                    <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border-2 border-[#F0F7F0] w-full">
-                      <button
-                        onClick={() => handleQuantityChange(-1)}
-                        disabled={quantity <= 1}
-                        aria-label="Decrease quantity"
-                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
-                      >
-                        <Minus size={18} />
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        value={quantityInput}
-                        min={1}
-                        max={maxStock}
-                        onChange={e => handleQuantityInput(e.target.value)}
-                        onBlur={handleQuantityBlur}
-                        aria-label="Quantity"
-                        className="flex-1 text-center text-[#2C3E2E] text-2xl font-black bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
-                      <button
-                        onClick={() => handleQuantityChange(1)}
-                        disabled={quantity >= maxStock}
-                        aria-label="Increase quantity"
-                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
-                      >
-                        <Plus size={18} />
-                      </button>
-                    </div>
+
+                    {product.bundles && product.bundles.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                        {product.bundles.map((bundle, bIdx) => {
+                          const isSelected = !isCustomQty && quantity === bundle.quantity;
+                          const isOutOfStock = bundle.quantity > maxStock;
+                          return (
+                            <button
+                              key={bIdx}
+                              disabled={isOutOfStock}
+                              onClick={() => {
+                                setQuantity(bundle.quantity);
+                                setQuantityInput(String(bundle.quantity));
+                                setIsCustomQty(false);
+                              }}
+                              className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${
+                                isSelected 
+                                  ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' 
+                                  : isOutOfStock 
+                                    ? 'border-[#F0F7F0] bg-gray-50 opacity-50 cursor-not-allowed'
+                                    : 'border-[#E8EDE8] bg-white hover:border-[#4A7C59]/30'
+                              }`}
+                            >
+                              <p className={`font-black text-sm ${isSelected ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>{bundle.label}</p>
+                              <p className={`text-[10px] font-bold uppercase tracking-widest ${isSelected ? 'text-[#4A7C59]' : 'text-[#9BAD9B]'}`}>
+                                {bundle.quantity} units
+                              </p>
+                              {isSelected && (
+                                <div className="absolute top-0 right-0 w-6 h-6 bg-[#4A7C59] text-white flex items-center justify-center rounded-bl-xl animate-in slide-in-from-top-right">
+                                  <CheckCircle size={10} />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                        <button
+                          onClick={() => setIsCustomQty(true)}
+                          className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${
+                            isCustomQty 
+                              ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' 
+                              : 'border-[#E8EDE8] bg-white hover:border-[#4A7C59]/30'
+                          }`}
+                        >
+                          <p className={`font-black text-sm ${isCustomQty ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>Custom</p>
+                          <p className={`text-[10px] font-bold uppercase tracking-widest ${isCustomQty ? 'text-[#4A7C59]' : 'text-[#9BAD9B]'}`}>
+                            Manual entry
+                          </p>
+                        </button>
+                      </div>
+                    )}
+
+                    {(isCustomQty || !product.bundles || product.bundles.length === 0) && (
+                      <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border-2 border-[#F0F7F0] w-full animate-in slide-in-from-top-2 duration-300">
+                        <button
+                          onClick={() => handleQuantityChange(-1)}
+                          disabled={quantity <= 1}
+                          aria-label="Decrease quantity"
+                          className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
+                        >
+                          <Minus size={18} />
+                        </button>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          value={quantityInput}
+                          min={1}
+                          max={maxStock}
+                          onChange={e => handleQuantityInput(e.target.value)}
+                          onBlur={handleQuantityBlur}
+                          aria-label="Quantity"
+                          className="flex-1 text-center text-[#2C3E2E] text-2xl font-black bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <button
+                          onClick={() => handleQuantityChange(1)}
+                          disabled={quantity >= maxStock}
+                          aria-label="Increase quantity"
+                          className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
+                        >
+                          <Plus size={18} />
+                        </button>
+                      </div>
+                    )}
                     {quantity > maxStock * 0.7 && (
                       <p className="text-[#E8C547] text-[10px] font-black uppercase tracking-wider mt-2">
                         ⚠ Only {maxStock - quantity} unit{maxStock - quantity !== 1 ? 's' : ''} left after this
@@ -409,6 +481,19 @@ export function ProductDetailsModal({
           onConfirm={executePurchase}
           onCancel={() => setShowGCashModal(false)}
           isSubmitting={isSubmitting}
+        />
+      )}
+      {showInquiry && (
+        <QuantityInquiryModal
+          productId={product.id}
+          sellerId={product.seller_id}
+          productName={product.name}
+          productImage={product.image}
+          productPrice={product.price}
+          defaultQty={quantity}
+          maxStock={maxStock}
+          bundles={product.bundles}
+          onClose={() => setShowInquiry(false)}
         />
       )}
     </div>

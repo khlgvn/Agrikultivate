@@ -23,12 +23,20 @@ export interface Message {
   isPending?: boolean; // optimistic
 }
 
+export interface ProductContext {
+  productId: string;
+  productName: string;
+  productImage?: string;
+  productPrice?: number;
+}
+
 interface ChatContextType {
   // UI state
   isOverlayOpen: boolean;
   activeContactId: string | null;
+  activeProductContext: ProductContext | null;
   toggleOverlay: () => void;
-  openChat: (contactId: string) => void;
+  openChat: (contactId: string, productContext?: ProductContext) => void;
   closeOverlay: () => void;
   clearActiveContact: () => void;
 
@@ -52,6 +60,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   // UI state
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
+  const [activeProductContext, setActiveProductContext] = useState<ProductContext | null>(null);
 
   // Chat data
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -252,8 +261,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   // ─── UI handlers ────────────────────────────────────────────────────────────
   const toggleOverlay = () => setIsOverlayOpen((prev) => !prev);
 
-  const openChat = (contactId: string) => {
+  const openChat = (contactId: string, productContext?: ProductContext) => {
     setActiveContactId(contactId);
+    setActiveProductContext(productContext || null);
     setIsOverlayOpen(true);
     if (contactId) {
       markRead(contactId);
@@ -293,6 +303,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const closeOverlay = () => {
     setIsOverlayOpen(false);
     setActiveContactId(null);
+    setActiveProductContext(null);
   };
 
   return (
@@ -300,6 +311,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       value={{
         isOverlayOpen,
         activeContactId,
+        activeProductContext,
         toggleOverlay,
         openChat,
         closeOverlay,

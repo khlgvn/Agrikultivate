@@ -5,6 +5,11 @@ import { toast } from 'sonner';
 
 export type PurchaseStatus = 'PENDING' | 'PAID' | 'TO_SHIP' | 'COMPLETED' | 'CANCELLED' | 'FAILED' | 'DISPUTED';
 
+export interface ProductBundle {
+  label: string;
+  quantity: number;
+}
+
 export interface Product {
   id: string;
   seller_id: string;
@@ -13,9 +18,11 @@ export interface Product {
   price: number;
   category: string;
   image: string;
+  images?: string[];
   available_stock: number;
   reserved_stock: number;
   is_active: boolean;
+  bundles?: ProductBundle[];
   seller_name?: string;
   seller?: string;
   // Location info from seller's default address
@@ -216,14 +223,17 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
   const addProduct = async (product: any) => {
     if (!userId) return;
+    const images = Array.isArray(product.images) ? product.images.filter(Boolean).slice(0, 4) : [];
     const { error } = await supabase.from('products').insert({
       seller_id:       userId,
       name:            product.name,
       description:     product.description || null,
       price:           product.price,
       category:        product.category,
-      image:           product.image,
+      image:           images[0] || product.image,
+      images,
       available_stock: product.stock ?? product.available_stock ?? 0,
+      bundles:         product.bundles || [],
     });
     if (error) { toast.error('Failed to add product'); throw error; }
     toast.success('Product added!');
@@ -231,6 +241,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   };
 
   const editProduct = async (editedProduct: any) => {
+    const images = Array.isArray(editedProduct.images) ? editedProduct.images.filter(Boolean).slice(0, 4) : [];
     const { error } = await supabase
       .from('products')
       .update({
@@ -238,8 +249,10 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         description:     editedProduct.description || null,
         price:           editedProduct.price,
         category:        editedProduct.category,
-        image:           editedProduct.image,
+        image:           images[0] || editedProduct.image,
+        images,
         available_stock: editedProduct.stock ?? editedProduct.available_stock,
+        bundles:         editedProduct.bundles || [],
       })
       .eq('id', editedProduct.id);
 
