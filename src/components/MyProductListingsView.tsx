@@ -141,7 +141,7 @@ export function MyProductListingsView({
       </div>
 
       {/* Navigation and Controls */}
-      <div className="bg-white/95 backdrop-blur rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-30">
+      <div className="bg-white/95 backdrop-blur rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         {/* View Tabs */}
         <div className="flex items-center bg-[#F8FAF8] rounded-xl p-1 border border-[#E8EDE8]">

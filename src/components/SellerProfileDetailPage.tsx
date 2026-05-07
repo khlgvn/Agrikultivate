@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft, User, MapPin, Package, Shield,
-  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut, CreditCard, Upload, Image as ImageIcon
+  ChevronRight, CheckCircle, Loader2, Camera, Save, LogOut, CreditCard, Upload, Image as ImageIcon,
+  History
 } from 'lucide-react';
+import { TransactionsView } from './TransactionsView';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { getInitials } from './ui/utils';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
@@ -49,11 +51,13 @@ export function SellerProfileDetailPage({
   const [phoneNumber, setPhoneNumber] = useState('');
   const [gcashQrUrl, setGcashQrUrl] = useState<string | null>(null);
   const [isUploadingQr, setIsUploadingQr] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
     supabase.from('users')
-      .select('first_name, middle_name, last_name, username, email, phone_number, gcash_qr_url')
+      .select('first_name, middle_name, last_name, username, email, phone_number, gcash_qr_url, profile_picture')
       .eq('id', userId)
       .single()
       .then(({ data }) => {
@@ -65,8 +69,46 @@ export function SellerProfileDetailPage({
         setEmail(data.email || userEmail);
         setPhoneNumber(data.phone_number || '');
         setGcashQrUrl(data.gcash_qr_url || null);
+        setAvatarUrl(data.profile_picture || null);
       });
   }, [userId, userEmail]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    
+    setIsUploadingAvatar(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${userId}_${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const filePath = `avatars/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('profiles')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('profiles')
+        .getPublicUrl(filePath);
+
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({ profile_picture: publicUrl })
+        .eq('id', userId);
+
+      if (updateError) throw updateError;
+
+      setAvatarUrl(publicUrl);
+      toast.success('Profile picture updated!');
+    } catch (err: any) {
+      console.error(err);
+      toast.error('Failed to upload image');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   const isValid = firstName.trim() && lastName.trim() && email.trim().includes('@');
 
@@ -146,16 +188,6 @@ export function SellerProfileDetailPage({
         </div>
 
         <div className="flex items-center gap-3">
-          {activeSection === 'account' && (
-            <button
-              onClick={handleSave}
-              disabled={!isValid || isSaving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#4A7C59] text-white text-sm font-black rounded-xl hover:bg-[#7FB069] disabled:opacity-50 transition-all shadow-lg shadow-[#4A7C59]/20"
-            >
-              {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              Save Changes
-            </button>
-          )}
           <button
             onClick={() => setShowLogoutConfirm(true)}
             className="flex items-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-sm font-black rounded-xl transition-all"
@@ -174,13 +206,18 @@ export function SellerProfileDetailPage({
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-4">
                 <Avatar className="w-24 h-24 border-4 border-[#4A7C59]/20 shadow-xl">
-                  <AvatarFallback className="bg-gradient-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-3xl font-black">
-                    {getInitials(displayName)}
-                  </AvatarFallback>
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                  ) : (
+                    <AvatarFallback className="bg-gradient-to-br from-[#2C3E2E] to-[#4A7C59] text-white text-3xl font-black">
+                      {getInitials(displayName)}
+                    </AvatarFallback>
+                  )}
                 </Avatar>
-                <button className="absolute bottom-0 right-0 w-8 h-8 bg-[#4A7C59] rounded-full flex items-center justify-center border-2 border-white shadow-md hover:bg-[#7FB069] transition-all">
-                  <Camera size={13} className="text-white" />
-                </button>
+                <label className="absolute bottom-0 right-0 w-8 h-8 bg-[#4A7C59] rounded-full flex items-center justify-center border-2 border-white shadow-md hover:bg-[#7FB069] transition-all cursor-pointer">
+                  {isUploadingAvatar ? <Loader2 size={13} className="text-white animate-spin" /> : <Camera size={13} className="text-white" />}
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={isUploadingAvatar} />
+                </label>
               </div>
               <p className="text-[#2C3E2E] font-black text-lg leading-tight">{displayName}</p>
               <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">Seller Account</p>
@@ -196,7 +233,7 @@ export function SellerProfileDetailPage({
               return (
                 <button
                   key={id}
-                  onClick={() => id === 'orders' ? onOpenPurchases?.() : setActiveSection(id)}
+                  onClick={() => setActiveSection(id)}
                   className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all text-left group ${
                     isActive
                       ? 'bg-[#4A7C59] shadow-md shadow-[#4A7C59]/20'
@@ -298,6 +335,23 @@ export function SellerProfileDetailPage({
               </div>
               <div className="bg-white rounded-3xl border-2 border-[#F0F7F0] p-8 shadow-sm">
                 <AddressManager />
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'orders' && (
+            <div className="animate-in fade-in slide-in-from-bottom-5 duration-500">
+              <div className="mb-10">
+                <h2 className="text-[#2C3E2E] font-black text-3xl tracking-tight flex items-center gap-4">
+                  Sales History
+                  <div className="w-10 h-10 rounded-2xl bg-[#F0F7F0] flex items-center justify-center">
+                    <History className="text-[#4A7C59]" size={20} />
+                  </div>
+                </h2>
+                <p className="text-[#9BAD9B] text-sm font-bold mt-1">Manage and track your past sales transactions</p>
+              </div>
+              <div className="bg-white rounded-[32px] border-2 border-[#F0F7F0] p-10 shadow-sm overflow-hidden">
+                <TransactionsView hideHeader />
               </div>
             </div>
           )}

@@ -21,7 +21,11 @@ type StatusConfig = Record<PurchaseStatus, {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
-export function TransactionsView() {
+interface TransactionsViewProps {
+  hideHeader?: boolean;
+}
+
+export function TransactionsView({ hideHeader }: TransactionsViewProps) {
   const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const STATUS_CONFIG: StatusConfig = {
@@ -85,23 +89,25 @@ export function TransactionsView() {
   const statusFilters: Array<'ALL' | PurchaseStatus> = ['ALL', 'PENDING', 'PAID', 'TO_SHIP', 'COMPLETED', 'CANCELLED', 'DISPUTED'];
 
   return (
-    <>
+    <div className="animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6 page-enter">
-        <div>
-          <h2 className="text-[#2C3E2E] text-xl font-extrabold mb-1 flex items-center gap-2 tracking-tight">
-            {t('nav.transactions')} <CreditCard className="text-[#4A7C59]" size={22} />
-          </h2>
-          <p className="text-[#6B7C6E] text-sm">{t('dashboard.recentOrders')}</p>
+      {!hideHeader && (
+        <div className="flex items-center justify-between mb-6 page-enter">
+          <div>
+            <h2 className="text-[#2C3E2E] text-xl font-extrabold mb-1 flex items-center gap-2 tracking-tight">
+              {t('nav.transactions')} <CreditCard className="text-[#4A7C59]" size={22} />
+            </h2>
+            <p className="text-[#6B7C6E] text-sm">{t('dashboard.recentOrders')}</p>
+          </div>
+          <button
+            onClick={refreshProducts}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#D4E8D4] rounded-xl text-[#4A7C59] text-sm font-medium hover:bg-[#F0F7F0] transition-colors"
+          >
+            <RefreshCw size={15} />
+            {t('actions.refresh')}
+          </button>
         </div>
-        <button
-          onClick={refreshProducts}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-[#D4E8D4] rounded-xl text-[#4A7C59] text-sm font-medium hover:bg-[#F0F7F0] transition-colors"
-        >
-          <RefreshCw size={15} />
-          {t('actions.refresh')}
-        </button>
-      </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-6 page-enter" style={{ animationDelay: '0.1s' }}>
@@ -190,7 +196,7 @@ export function TransactionsView() {
           isLoading={actionLoading === selectedOrder.id}
         />
       )}
-    </>
+    </div>
   );
 }
 

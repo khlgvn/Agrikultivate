@@ -136,7 +136,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
           seller: p.users?.name || 'Unknown Seller',
           city: addr?.city || '',
           province: addr?.province || '',
-          location: addr ? `${addr.city}, ${addr.province}` : 'No location'
+          location: addr ? `${addr.city}, ${addr.province}` : (p.location || '')
         };
       });
       setProducts(formatted);

@@ -1,23 +1,17 @@
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Heart, MapPin, User } from 'lucide-react';
+import { MapPin, User } from 'lucide-react';
 import { useState } from 'react';
-import { ProductDetailsModal } from './ProductDetailsModal';
-import { PurchaseConfirmationModal } from './PurchaseConfirmationModal';
+import { useNavigate } from 'react-router-dom';
 
 import { Product } from '../context/ProductContext';
 
 interface MarketplaceViewProps {
   products: Product[];
-  isLoggedIn?: boolean;
-  onLoginPrompt?: () => void;
-  onPurchase?: (details: any) => void;
-  onViewOrders?: () => void;
 }
 
-export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = () => {}, onPurchase, onViewOrders }: MarketplaceViewProps) {
+export function MarketplaceView({ products }: MarketplaceViewProps) {
+  const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState<string>('all');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [purchaseDetails, setPurchaseDetails] = useState<any>(null);
 
   const categories = [
     { id: 'all', label: 'All Items' },
@@ -35,18 +29,8 @@ export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = 
     ? products 
     : products.filter(product => product.category === activeCategory);
 
-  const handlePurchase = (details: any) => {
-    // Call parent's onPurchase if provided (for sellers to track purchases)
-    if (onPurchase) {
-      onPurchase(details);
-    }
-    // Show confirmation modal
-    setPurchaseDetails(details);
-    setSelectedProduct(null);
-  };
-
-  const handleCloseConfirmation = () => {
-    setPurchaseDetails(null);
+  const handleNavigate = (productId: string) => {
+    navigate(`/product/${productId}`);
   };
 
   return (
@@ -62,7 +46,7 @@ export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = 
           <button
             key={category.id}
             onClick={() => setActiveCategory(category.id)}
-            className={`px-4 py-2 rounded-full flex-shrink-0 transition-colors ${
+            className={`px-4 py-2 rounded-full shrink-0 cursor-pointer transition-colors ${
               activeCategory === category.id
                 ? 'bg-[#800000] text-white hover:bg-[#902020]'
                 : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -79,46 +63,26 @@ export function MarketplaceView({ products, isLoggedIn = false, onLoginPrompt = 
           <ProductCard 
             key={`${product.id}-${index}`} 
             product={product}
-            onClick={() => setSelectedProduct(product)}
+            onClick={() => handleNavigate(product.id)}
+            onSellerClick={() => navigate(`/seller-profile/${product.seller_id}`, {
+              state: { sellerName: product.seller || product.seller_name || '' },
+            })}
           />
         ))}
       </div>
-
-      {/* Product Details Modal */}
-      {selectedProduct && (
-        <ProductDetailsModal
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onPurchase={handlePurchase}
-          isLoggedIn={isLoggedIn}
-          onLoginPrompt={onLoginPrompt}
-        />
-      )}
-
-      {/* Purchase Confirmation Modal */}
-      {purchaseDetails && (
-        <PurchaseConfirmationModal
-          purchaseDetails={purchaseDetails}
-          onClose={handleCloseConfirmation}
-          onViewOrders={onViewOrders}
-        />
-      )}
     </>
   );
 }
 
-function ProductCard({ product, onClick }: { product: Product; onClick: () => void }) {
+function ProductCard({ product, onClick, onSellerClick }: { product: Product; onClick: () => void; onSellerClick: () => void }) {
   return (
     <div onClick={onClick} className="bg-white rounded-2xl overflow-hidden hover:shadow-lg transition-all cursor-pointer group">
-      <div className="relative h-56 bg-gradient-to-br from-[#7dd3c0] to-[#86bc42] overflow-hidden">
+      <div className="relative h-56 bg-linear-to-br from-[#7dd3c0] to-[#86bc42] overflow-hidden">
         <ImageWithFallback
           src={product.image}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
-        <button className="absolute top-3 right-3 w-10 h-10 bg-white rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-md">
-          <Heart size={18} className="text-gray-600" />
-        </button>
         <div className="absolute bottom-3 left-3">
           <span className="px-3 py-1 bg-white bg-opacity-90 text-[#F39C12] rounded-full text-xs">
             {product.category}
@@ -127,17 +91,20 @@ function ProductCard({ product, onClick }: { product: Product; onClick: () => vo
       </div>
       <div className="p-4">
         <h3 className="text-gray-900 mb-2">{product.name}</h3>
-        <div className="flex items-center gap-2 text-gray-600 text-sm mb-1">
+        <button
+          onClick={e => { e.stopPropagation(); onSellerClick(); }}
+          className="flex items-center gap-2 text-gray-600 text-sm mb-1 cursor-pointer hover:text-[#800000] transition-colors"
+        >
           <User size={14} />
           <span className="truncate">{product.seller}</span>
-        </div>
+        </button>
         <div className="flex items-center gap-2 text-gray-500 text-xs mb-3">
           <MapPin size={14} />
           <span className="truncate">{product.location}</span>
         </div>
         <div className="flex items-center justify-between">
           <p className="text-[#2ECC71]">₱{product.price}</p>
-          <button className="px-4 py-2 bg-[#800000] text-white rounded-lg hover:bg-[#902020] transition-colors text-sm">
+          <button className="px-4 py-2 bg-[#800000] text-white rounded-lg cursor-pointer hover:bg-[#902020] transition-colors text-sm">
             Buy Now
           </button>
         </div>
