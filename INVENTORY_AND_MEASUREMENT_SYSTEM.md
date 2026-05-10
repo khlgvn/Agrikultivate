@@ -6,11 +6,17 @@
 2. [Measurement Types](#measurement-types)
 3. [Data Flow](#data-flow)
 4. [Seller Workflow](#seller-workflow)
-5. [Buyer Workflow](#buyer-workflow)
-6. [Database Schema](#database-schema)
-7. [Conversion Logic](#conversion-logic)
-8. [Technical Implementation](#technical-implementation)
-9. [API Reference](#api-reference)
+5. [Product Bundles](#product-bundles)
+6. [Buyer Workflow](#buyer-workflow)
+7. [Shopping Cart](#shopping-cart)
+8. [Stock Reservation](#stock-reservation)
+9. [Product Images & Gallery](#product-images--gallery)
+10. [Order Lifecycle & Tracking](#order-lifecycle--tracking)
+11. [Seller Ratings & Reviews](#seller-ratings--reviews)
+12. [Database Schema](#database-schema)
+13. [Conversion Logic](#conversion-logic)
+14. [Technical Implementation](#technical-implementation)
+15. [API Reference](#api-reference)
 
 ---
 
@@ -524,6 +530,587 @@ CartItems:
 Conversion: 2 sacks × 50 kg/sack = 100 kg
 ↓
 OrderItem stored as: quantity: 100 (in kg)
+```
+
+---
+
+## Shopping Cart
+
+### Cart Storage
+
+Buyers' carts are persisted in the database via the `cart_items` table:
+
+```sql
+CREATE TABLE public.cart_items (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  buyer_id    UUID NOT NULL REFERENCES public.users(id),
+  product_id  UUID NOT NULL REFERENCES public.products(id),
+  quantity    INTEGER NOT NULL CHECK (quantity > 0),
+  unit        TEXT,              -- unit selected by buyer
+  added_at    TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc', now())
+);
+```
+
+### Cart Item Structure
+
+```typescript
+interface CartItem {
+  id: string;
+  product: Product;
+  quantity: number;     // In selected unit (from bundle or buyer input)
+  unit?: string;        // "kg", "sack", "pieces", etc.
+}
+```
+
+### Cart Operations
+
+**Add to Cart:**
+```typescript
+// Buyer adds 2 sacks of rice
+{
+  product_id: "rice_123",
+  quantity: 2,
+  unit: "sack"          // buyer's chosen unit
+}
+```
+
+**Display in Cart:**
+```
+Rice - 2 sacks
+(Equals: 100 kg)
+Price: ₱2,500
+```
+
+**Update in Cart:**
+```typescript
+// Buyer changes quantity to 3 sacks
+{
+  quantity: 3,
+  unit: "sack"
+}
+// Auto-recalculate: 3 × ₱1,250/sack = ₱3,750
+```
+
+**Remove from Cart:**
+```
+Delete cart_item by id
+```
+
+### Key Features
+
+✅ **Unit Selection:** Buyer's choice persists in cart
+✅ **Price Calculation:** Based on buyer's unit, not base unit
+✅ **Auto-Conversion:** Display shows both selected unit and base unit
+✅ **Persistence:** Cart survives page refresh (DB-backed)
+✅ **Multi-Seller:** Cart items can be from different sellers
+
+### Cart Validation
+
+Before adding/updating cart item:
+1. Check `product.is_active = true` (can't add inactive products)
+2. Validate quantity > 0
+3. Validate unit is compatible with product's base_unit (via `getCompatibleUnits()`)
+4. Check product available_stock (not reserved) >= quantity (in base units)
+
+---
+
+## Stock Reservation
+
+### What is Stock Reservation?
+
+Stock reservation is a temporary hold on inventory during checkout. It prevents overselling when multiple buyers check out simultaneously.
+
+### Stock States
+
+```
+Total Stock = Available Stock + Reserved Stock
+
+Available:  Free to purchase (shown to buyers as "in stock")
+Reserved:   Allocated to pending/paid orders (not shown as available)
+```
+
+### Example: 100 kg of Rice
+
+```
+Scenario 1: New product
+- Available: 100 kg
+- Reserved: 0 kg
+- Displayed to buyers: "100 kg in stock"
+
+Scenario 2: One order placed (buyer hasn't paid yet)
+- Available: 95 kg
+- Reserved: 5 kg
+- Displayed to buyers: "95 kg in stock"
+
+Scenario 3: Order paid + shipped
+- Available: 95 kg (still reserved until COMPLETED)
+- Reserved: 5 kg
+- Displayed to buyers: "95 kg in stock"
+
+Scenario 4: Order completed
+- Available: 95 kg
+- Reserved: 0 kg
+- Displayed to buyers: "95 kg in stock"
+
+Scenario 5: Order cancelled
+- Available: 100 kg (released from reserved)
+- Reserved: 0 kg
+- Displayed to buyers: "100 kg in stock"
+```
+
+### Reservation Lifecycle
+
+**1. Buyer Checks Out (Status: PENDING)**
+```
+Before:
+  available: 100, reserved: 0
+
+After:
+  available: 95, reserved: 5
+  ↳ Quantity 5 (in base units) is now reserved
+```
+
+**2. Buyer Pays (Status: PAID)**
+```
+No change to available/reserved:
+  available: 95, reserved: 5
+  ↳ Stock remains reserved; seller prepares shipment
+```
+
+**3. Seller Ships (Status: TO_SHIP)**
+```
+No change to available/reserved:
+  available: 95, reserved: 5
+  ↳ Stock still reserved; waiting for delivery confirmation
+```
+
+**4. Order Completed (Status: COMPLETED)**
+```
+After:
+  available: 95, reserved: 0
+  ↳ Reservation is released; stock now final
+```
+
+**OR: Order Cancelled (Status: CANCELLED)**
+```
+After:
+  available: 100, reserved: 0
+  ↳ Reserved stock returned to available
+```
+
+### Database Implementation
+
+```sql
+ALTER TABLE public.products
+  ADD COLUMN available_stock INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN reserved_stock  INTEGER NOT NULL DEFAULT 0;
+
+-- Display available stock to buyers
+SELECT available_stock FROM products WHERE id = 'product_123';
+
+-- Check sufficient stock before checkout
+SELECT (available_stock - p_quantity) AS remaining
+  FROM products WHERE id = p_product_id;
+
+-- Reserve during checkout
+UPDATE products
+   SET available_stock = available_stock - p_quantity,
+       reserved_stock = reserved_stock + p_quantity
+ WHERE id = p_product_id;
+
+-- Release on order completion/cancellation
+UPDATE products
+   SET reserved_stock = reserved_stock - p_quantity
+ WHERE id = p_product_id;
+```
+
+### Why Reservation Matters
+
+1. **Overselling Prevention:** If 3 buyers buy the last 10 units, only first 1 gets it (not all 3)
+2. **Stock Accuracy:** Buyers see true available amount, not inflated by pending orders
+3. **Fair Distribution:** FIFO (first-in-first-out) checkout wins, not fastest payer
+4. **Order Clarity:** Seller knows exactly what to prepare and ship
+
+---
+
+## Product Images & Gallery
+
+### Image Storage
+
+Products can have multiple images stored in Supabase Storage:
+
+```sql
+ALTER TABLE public.products
+  ADD COLUMN image  TEXT NOT NULL,           -- Primary/thumbnail
+  ADD COLUMN images JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Example data:
+{
+  "image": "https://storage.supabase.co/...primary.jpg",
+  "images": [
+    "https://storage.supabase.co/...photo1.jpg",
+    "https://storage.supabase.co/...photo2.jpg",
+    "https://storage.supabase.co/...photo3.jpg",
+    "https://storage.supabase.co/...photo4.jpg"
+  ]
+}
+```
+
+### Gallery Display (Buyer)
+
+**Product Details Page:**
+```
+Primary image (large, left side):
+  [Primary photo]
+
+Thumbnail carousel (bottom or right):
+  [Thumb 1] [Thumb 2] [Thumb 3] [Thumb 4]
+   ↓ Click to swap with primary
+```
+
+**Product Listing:**
+```
+Card shows: image (primary photo)
+Hover/click card → Opens modal with full gallery
+```
+
+### Image Upload (Seller)
+
+**Add Product Modal:**
+```
+1. Upload primary image (required)
+   - Drag & drop or file picker
+   - Auto-crop/resize to 500x500px
+   - Stored as: "products/{seller_id}/{product_id}/primary.jpg"
+
+2. Add gallery images (optional, up to 4 total)
+   - Upload secondary photos
+   - Reorder via drag-and-drop
+   - Each stored as: "products/{seller_id}/{product_id}/photo{n}.jpg"
+```
+
+**Edit Product Modal:**
+```
+- Replace primary image
+- Add/remove/reorder gallery photos
+- Same upload rules as Add
+```
+
+### Image Lifecycle
+
+1. **Upload:** Seller uploads image → Supabase Storage bucket (`products` bucket)
+2. **Reference:** Image URL stored in `products.image` or `products.images[]`
+3. **Display:** Frontend fetches from Storage URL (with CDN caching)
+4. **Delete:** When product deleted, storage cleanup removes images (via trigger or manual)
+
+### Storage Bucket Configuration
+
+```
+Bucket ID: 'products'
+Public: true (anyone can read)
+Path format: products/{seller_id}/{product_id}/{filename}
+
+RLS Policies:
+- Public SELECT (anyone views products)
+- Sellers can INSERT (upload own images)
+- Sellers can UPDATE/DELETE (edit own images)
+```
+
+### Image Handling in Components
+
+```typescript
+// Display carousel
+function ProductGallery({ product }: { product: Product }) {
+  const allImages = [product.image, ...product.images];
+  
+  return (
+    <Carousel>
+      {allImages.map(url => (
+        <img src={url} key={url} />
+      ))}
+    </Carousel>
+  );
+}
+
+// Fallback for missing images
+const thumbnail = product.images?.[0] || product.image || '/placeholder.jpg';
+```
+
+### Constraints
+
+- Max 4 photos per product (1 primary + 3 gallery)
+- Format: JPG, PNG, WebP
+- Max size: 5MB per image
+- Auto-resize to 1024x1024px for storage optimization
+
+---
+
+## Order Lifecycle & Tracking
+
+### Order Status Flow
+
+```
+PENDING → PAID → TO_SHIP → COMPLETED
+                   ↘ → CANCELLED/FAILED/DISPUTED
+```
+
+### Status Definitions
+
+| Status | Meaning | Next Steps |
+|--------|---------|-----------|
+| PENDING | Order placed, awaiting payment | Buyer pays; seller waits |
+| PAID | Payment confirmed | Seller prepares & ships |
+| TO_SHIP | Order shipped, in transit | Buyer receives; buyer confirms |
+| COMPLETED | Order delivered & confirmed | Buyer can leave review |
+| CANCELLED | Order cancelled (any time) | Stock returned to available |
+| FAILED | Payment failed | Retry payment or cancel |
+| DISPUTED | Buyer/Seller dispute filed | Support team investigates |
+
+### Order Lifecycle Example: Rice Purchase
+
+**1. Checkout (PENDING)**
+```
+Buyer places order:
+- Product: Rice 100 kg
+- Price: ₱5,000
+- Payment method: GCash
+- Status: PENDING
+- Delivery address: Stored (immutable)
+
+Action: Stock reserved (100kg moved to reserved_stock)
+Notification: Seller sees "New Order #123"
+```
+
+**2. Payment Upload (PENDING → PAID)**
+```
+Buyer uploads GCash receipt:
+- payment_receipt_url: saved
+- Status: PAID
+
+Action: Order flagged as paid
+Notification: Seller sees "Payment Confirmed"
+```
+
+**3. Seller Prepares & Ships (PAID → TO_SHIP)**
+```
+Seller marks as shipped:
+- Status: TO_SHIP
+- tracking_number: "LBC123456789"
+
+Action: Email notification sent to buyer
+Notification: Buyer sees tracking number
+```
+
+**4. Delivery & Completion (TO_SHIP → COMPLETED)**
+```
+Buyer receives package:
+- Status: COMPLETED
+
+Action: Stock released from reserved to final
+Notification: "Order Complete! Leave a review"
+```
+
+### Tracking Number
+
+Sellers can enter tracking info:
+
+```typescript
+interface Purchase {
+  tracking_number: string | null;  // "LBC123456789", "JNT987654", etc.
+  status: 'TO_SHIP' | ...;
+}
+```
+
+**Buyer View:**
+```
+Order Status: Shipped
+Tracking: LBC123456789
+Link: [Track with LBC Courier]
+```
+
+### Database Schema
+
+```sql
+ALTER TABLE public.orders
+  ADD COLUMN tracking_number TEXT;
+
+ALTER TABLE public.orders
+  DROP CONSTRAINT orders_status_check;
+
+ALTER TABLE public.orders
+  ADD CONSTRAINT orders_status_check
+  CHECK (status IN ('PENDING', 'PAID', 'TO_SHIP', 'COMPLETED', 'CANCELLED', 'FAILED', 'DISPUTED'));
+```
+
+### Order Items (Price Snapshots)
+
+```sql
+CREATE TABLE public.order_items (
+  id          UUID PRIMARY KEY,
+  order_id    UUID NOT NULL REFERENCES public.orders(id),
+  product_id  UUID NOT NULL REFERENCES public.products(id),
+  quantity    INTEGER NOT NULL,
+  unit_price  DECIMAL(10, 2) NOT NULL  -- Snapshot at purchase time
+);
+```
+
+**Why snapshots matter:**
+```
+Day 1: Seller sets rice price = ₱50/kg
+Buyer orders 100 kg (order_items.unit_price = ₱50/kg)
+Order total: ₱5,000
+
+Day 5: Seller changes price to ₱60/kg
+Buyer's order still shows ₱50/kg ✓ (price is locked)
+New buyers see ₱60/kg
+```
+
+### Order Cancellation
+
+**Buyer can cancel** (any time before COMPLETED):
+```
+→ Status: CANCELLED
+→ Stock released: reserved → available
+→ Refund issued (if already paid)
+```
+
+**Seller can decline/cancel** (PENDING or PAID):
+```
+→ Status: CANCELLED
+→ Stock released: reserved → available
+→ Refund issued automatically
+```
+
+---
+
+## Seller Ratings & Reviews
+
+### Review System
+
+Buyers can leave 1-5 star ratings + comments after order completion:
+
+```sql
+CREATE TABLE public.reviews (
+  id          UUID PRIMARY KEY,
+  buyer_id    UUID NOT NULL,
+  seller_id   UUID NOT NULL,
+  product_id  UUID NOT NULL,
+  order_id    UUID NOT NULL,
+  rating      INTEGER CHECK (rating >= 1 AND rating <= 5),
+  comment     TEXT,
+  created_at  TIMESTAMP,
+  
+  UNIQUE (buyer_id, order_id, product_id)  -- One review per order
+);
+```
+
+### Rating Aggregation
+
+Seller's total rating is denormalized on the `users` table:
+
+```sql
+ALTER TABLE public.users
+  ADD COLUMN rating_sum   INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0;
+
+-- Calculate seller rating (average)
+seller_rating = rating_sum / rating_count
+```
+
+### Review Workflow
+
+**1. Order Completed**
+```
+Buyer sees notification: "Leave a review for this order"
+```
+
+**2. Buyer Submits Review**
+```
+Fields:
+- Rating: [★★★★★] (5 stars)
+- Comment: "Great quality rice! Fast delivery."
+
+Submit via RPC: create_review(order_id, product_id, rating, comment)
+```
+
+**3. System Validates**
+```
+Checks:
+- Caller is the buyer of this order ✓
+- Order status is COMPLETED ✓
+- Product is in this order ✓
+- One review per order ✓ (UNIQUE constraint)
+```
+
+**4. Review Recorded & Aggregates Updated**
+```
+INSERT review
+↓ Trigger fires: sync_seller_rating()
+↓ UPDATE users.rating_sum += NEW.rating
+↓ UPDATE users.rating_count += 1
+```
+
+**5. Display on Seller Profile**
+```
+Seller Profile:
+├─ Rating: 4.5/5 (127 reviews)
+├─ Recent Reviews:
+│  ├─ ★★★★★ "Great quality rice!" - @buyer1, 2 days ago
+│  ├─ ★★★★☆ "Good service" - @buyer2, 5 days ago
+│  └─ ★★★★★ "Fast delivery!" - @buyer3, 1 week ago
+```
+
+### Review Impact
+
+- **Buyer Trust:** Buyers see seller rating before ordering
+- **Seller Incentive:** High ratings = more sales
+- **Product Reviews:** Each product shows aggregated rating from all its reviews
+- **Search Ranking:** (Future) High-rated sellers may rank higher in search
+
+### RPC: create_review()
+
+```sql
+CREATE OR REPLACE FUNCTION public.create_review(
+  p_order_id   UUID,
+  p_product_id UUID,
+  p_rating     INTEGER,
+  p_comment    TEXT DEFAULT NULL
+)
+RETURNS UUID AS $$
+DECLARE
+  v_buyer_id  UUID;
+  v_seller_id UUID;
+  v_status    TEXT;
+BEGIN
+  -- Verify caller is buyer of this order
+  SELECT buyer_id, status INTO v_buyer_id, v_status
+    FROM orders WHERE id = p_order_id;
+  
+  IF v_buyer_id != auth.uid() THEN
+    RAISE EXCEPTION 'Unauthorized';
+  END IF;
+  
+  -- Verify order is COMPLETED
+  IF v_status != 'COMPLETED' THEN
+    RAISE EXCEPTION 'Can only review completed orders';
+  END IF;
+  
+  -- Verify product is in this order
+  IF NOT EXISTS (
+    SELECT 1 FROM order_items
+     WHERE order_id = p_order_id AND product_id = p_product_id
+  ) THEN
+    RAISE EXCEPTION 'Product not in this order';
+  END IF;
+  
+  -- Insert review (trigger updates rating_sum/count)
+  INSERT INTO reviews (buyer_id, seller_id, product_id, order_id, rating, comment)
+  SELECT auth.uid(), seller_id, p_product_id, p_order_id, p_rating, p_comment
+    FROM products WHERE id = p_product_id;
+  
+  RETURN NEW.id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 ```
 
 ---
