@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Heart, MapPin, User, ShoppingCart, Zap, Minus, Plus, Star, Package, Shield, TrendingUp, MessageCircle, Loader2, CheckCircle, ShoppingBag } from 'lucide-react';
 import QuantityInquiryModal from './QuantityInquiryModal';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -9,6 +9,7 @@ import { supabase } from '../utils/supabase';
 import { useAuth } from '../context/AuthContext';
 import { GCashPaymentModal } from './GCashPaymentModal';
 import { useChatState } from '../context/ChatContext';
+import { UNITS, UNIT_OPTIONS, getUnitDisplay, getCompatibleUnits, convert, formatQty, unitType } from '../lib/measurements';
 
 interface ProductDetailsModalProps {
   product: Product;
@@ -31,6 +32,11 @@ export function ProductDetailsModal({
   const { userId } = useAuth();
   const { openChat } = useChatState();
   const [quantity, setQuantity] = useState(1);
+  const [selectedUnit, setSelectedUnit] = useState('pieces');
+  const [selectionMode, setSelectionMode] = useState<'bundle' | 'custom'>((product.bundles?.length || 0) > 0 ? 'bundle' : 'custom');
+  const [selectedBundle, setSelectedBundle] = useState(product.bundles?.[0] ?? null);
+  const [bundleLabel, setBundleLabel] = useState<string | undefined>(product.bundles?.[0]?.label);
+  const [qtyError, setQtyError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -42,17 +48,43 @@ export function ProductDetailsModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cartAdded, setCartAdded] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
-  const [isCustomQty, setIsCustomQty] = useState((product.bundles?.length || 0) === 0);
+  const isCustomQty = selectionMode === 'custom';
   const [sellerProfile, setSellerProfile] = useState<{ name: string; avatar?: string } | null>(null);
   const [showInquiry, setShowInquiry] = useState(false);
 
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { purchase, addToCart } = useProducts();
+  const baseUnit = product.base_unit || 'pieces';
+  const compatibleUnits = useMemo(() => getCompatibleUnits(baseUnit), [baseUnit]);
+
+  useEffect(() => {
+    setSelectedUnit(product.base_unit || 'pieces');
+  }, [product.base_unit]);
 
   const maxStock = product.available_stock ?? 50;
   const rating = 4.8;
   const soldCount = 234;
-  const totalPrice = product.price * quantity;
+  // baseUnit already declared above at line 57
+
+  // Reactive: price and stock in buyer's selected unit
+  const pricePerSelectedUnit = useMemo(() => {
+    const def = UNITS[selectedUnit];
+    return def ? product.price * def.toBase : product.price;
+  }, [product.price, selectedUnit]);
+
+  const displayStock = useMemo(() => {
+    const conv = convert(maxStock, baseUnit, selectedUnit);
+    return isNaN(conv) ? maxStock : parseFloat(conv.toFixed(2));
+  }, [maxStock, baseUnit, selectedUnit]);
+
+  const effectiveQty   = selectionMode === 'bundle' ? (selectedBundle?.quantity ?? 1) : quantity;
+  const effectiveUnit  = selectionMode === 'bundle' ? (selectedBundle?.unit ?? baseUnit) : selectedUnit;
+
+  const totalPrice = useMemo(() => {
+    const unitDef = UNITS[effectiveUnit];
+    const perBase = unitDef ? product.price * unitDef.toBase : product.price;
+    return perBase * effectiveQty;
+  }, [product.price, effectiveQty, effectiveUnit]);
   const [quantityInput, setQuantityInput] = useState(String(quantity));
   const productImages = (product.images?.length ? product.images : [product.image]).filter(Boolean).slice(0, 4);
   const sellerDisplayName = sellerProfile?.name || product.seller_name || 'Seller';
@@ -106,7 +138,14 @@ export function ProductDetailsModal({
 
   const handleAddToCart = () => {
     if (!isLoggedIn) { onLoginPrompt(); return; }
-    addToCart(product, quantity);
+    const reqBase = convert(effectiveQty, effectiveUnit, baseUnit);
+    if (!isNaN(reqBase) && reqBase > maxStock) {
+      const avail = convert(maxStock, baseUnit, effectiveUnit);
+      setQtyError(`Only ${formatQty(avail)} ${effectiveUnit} available`);
+      return;
+    }
+    setQtyError(null);
+    addToCart(product, effectiveQty, effectiveUnit, bundleLabel);
     setCartAdded(true);
     setTimeout(() => setCartAdded(false), 1400);
     setTimeout(() => onClose(), 900);
@@ -114,6 +153,13 @@ export function ProductDetailsModal({
 
   const handleBuyNow = () => {
     if (!isLoggedIn) { onLoginPrompt(); return; }
+    const reqBase = convert(effectiveQty, effectiveUnit, baseUnit);
+    if (!isNaN(reqBase) && reqBase > maxStock) {
+      const avail = convert(maxStock, baseUnit, effectiveUnit);
+      setQtyError(`Only ${formatQty(avail)} ${effectiveUnit} available`);
+      return;
+    }
+    setQtyError(null);
     if (!selectedAddressId) {
       toast.error('Please select a delivery address in your profile settings');
       return;
@@ -149,14 +195,15 @@ export function ProductDetailsModal({
     const receiptUrl = receipts ? receipts[product.seller_id] : undefined;
 
     try {
-      const result = await purchase({ product, quantity, paymentMethod, deliveryAddress, addressId: selectedAddressId, receiptUrl });
-      if (result) {
-        onPurchase({
-          product,
-          quantity,
-          paymentMethod,
-          deliveryAddress,
-          totalAmount: result.total,
+      const result = await purchase({ product, quantity, unit: selectedUnit, paymentMethod, deliveryAddress, addressId: selectedAddressId, receiptUrl });
+        if (result) {
+          onPurchase({
+            product,
+            quantity,
+            unit: selectedUnit,
+            paymentMethod,
+            deliveryAddress,
+            totalAmount: result.total,
           orderId: result.order_id,
         });
       }
@@ -282,8 +329,8 @@ export function ProductDetailsModal({
 
                 <div className="p-8 bg-[#F0F7F0] rounded-4xl border-2 border-[#D4E8D4] mb-8 relative overflow-hidden group">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-[#4A7C59]/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-150" />
-                  <p className="text-[#4A7C59] text-xs font-black uppercase tracking-[0.2em] mb-2">Price per Unit/Pc</p>
-                  <p className="text-[#4A7C59] text-5xl font-black tracking-tighter">₱{product.price.toLocaleString()}</p>
+                  <p className="text-[#4A7C59] text-xs font-black uppercase tracking-[0.2em] mb-2">Price per {selectedUnit}</p>
+                  <p className="text-[#4A7C59] text-5xl font-black tracking-tighter">₱{pricePerSelectedUnit.toLocaleString()}</p>
                 </div>
 
                 <div className="space-y-6 mb-8">
@@ -299,7 +346,7 @@ export function ProductDetailsModal({
                       <Package className="text-[#4A7C59]" size={20} />
                       <div>
                         <p className="text-[#2C3E2E] text-xs font-black uppercase tracking-wider">Availability</p>
-                        <p className="text-[#6B7C6E] text-sm font-bold">{maxStock} in stock</p>
+                        <p className="text-[#6B7C6E] text-sm font-bold">{formatQty(displayStock)} {selectedUnit} in stock</p>
                       </div>
                     </div>
                     <div className="p-4 bg-white rounded-2xl border-2 border-[#F0F7F0] flex items-center gap-3">
@@ -316,35 +363,43 @@ export function ProductDetailsModal({
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <p className="text-[#2C3E2E] text-sm font-black uppercase tracking-wider">Select Quantity</p>
-                      <span className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-wider">Max {maxStock}</span>
+                      <span className="text-[#9BAD9B] text-[10px] font-black uppercase tracking-wider">Max {formatQty(displayStock)} {selectedUnit}</span>
                     </div>
 
                     {product.bundles && product.bundles.length > 0 && (
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
                         {product.bundles.map((bundle, bIdx) => {
-                          const isSelected = !isCustomQty && quantity === bundle.quantity;
-                          const isOutOfStock = bundle.quantity > maxStock;
+                          const bUnit = bundle.unit || baseUnit;
+                          const bBase = convert(bundle.quantity, bUnit, baseUnit);
+                          const isSelected = selectionMode === 'bundle' && selectedBundle?.label === bundle.label;
+                          const isOutOfStock = !isNaN(bBase) && bBase > maxStock;
                           return (
                             <button
                               key={bIdx}
                               disabled={isOutOfStock}
                               onClick={() => {
+                                setSelectionMode('bundle');
+                                setSelectedBundle(bundle);
+                                setBundleLabel(bundle.label);
                                 setQuantity(bundle.quantity);
                                 setQuantityInput(String(bundle.quantity));
-                                setIsCustomQty(false);
+                                setSelectedUnit(bUnit);
                               }}
                               className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${
-                                isSelected 
-                                  ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' 
-                                  : isOutOfStock 
+                                isSelected
+                                  ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md'
+                                  : isOutOfStock
                                     ? 'border-[#F0F7F0] bg-gray-50 opacity-50 cursor-not-allowed'
                                     : 'border-[#E8EDE8] bg-white hover:border-[#4A7C59]/30'
                               }`}
                             >
                               <p className={`font-black text-sm ${isSelected ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>{bundle.label}</p>
                               <p className={`text-[10px] font-bold uppercase tracking-widest ${isSelected ? 'text-[#4A7C59]' : 'text-[#9BAD9B]'}`}>
-                                {bundle.quantity} units
+                                {bundle.quantity} {bUnit}
                               </p>
+                              {isSelected && !isNaN(bBase) && bUnit !== baseUnit && (
+                                <p className="text-[9px] text-[#4A7C59] font-bold mt-0.5">= {formatQty(bBase)} {baseUnit}</p>
+                              )}
                               {isSelected && (
                                 <div className="absolute top-0 right-0 w-6 h-6 bg-[#4A7C59] text-white flex items-center justify-center rounded-bl-xl animate-in slide-in-from-top-right">
                                   <CheckCircle size={10} />
@@ -354,17 +409,15 @@ export function ProductDetailsModal({
                           );
                         })}
                         <button
-                          onClick={() => setIsCustomQty(true)}
+                          onClick={() => { setSelectionMode('custom'); setBundleLabel(undefined); }}
                           className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${
-                            isCustomQty 
-                              ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' 
+                            isCustomQty
+                              ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md'
                               : 'border-[#E8EDE8] bg-white hover:border-[#4A7C59]/30'
                           }`}
                         >
                           <p className={`font-black text-sm ${isCustomQty ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>Custom</p>
-                          <p className={`text-[10px] font-bold uppercase tracking-widest ${isCustomQty ? 'text-[#4A7C59]' : 'text-[#9BAD9B]'}`}>
-                            Manual entry
-                          </p>
+                          <p className={`text-[10px] font-bold uppercase tracking-widest ${isCustomQty ? 'text-[#4A7C59]' : 'text-[#9BAD9B]'}`}>Manual entry</p>
                         </button>
                       </div>
                     )}
@@ -379,18 +432,27 @@ export function ProductDetailsModal({
                         >
                           <Minus size={18} />
                         </button>
-                        <input
-                          type="number"
-                          inputMode="numeric"
+                    <input
+                      type="number"
+                      inputMode="numeric"
                           value={quantityInput}
                           min={1}
                           max={maxStock}
                           onChange={e => handleQuantityInput(e.target.value)}
                           onBlur={handleQuantityBlur}
                           aria-label="Quantity"
-                          className="flex-1 text-center text-[#2C3E2E] text-2xl font-black bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
-                        <button
+                      className="flex-1 text-center text-[#2C3E2E] text-2xl font-black bg-transparent outline-none border-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <select
+                      value={selectedUnit}
+                      onChange={e => { setSelectedUnit(e.target.value); setQtyError(null); }}
+                      className="w-28 px-3 py-2 rounded-xl border-2 border-[#E8EDE8] bg-white text-sm font-black text-[#2C3E2E] outline-none focus:border-[#4A7C59]"
+                    >
+                      {compatibleUnits.map(u => (
+                        <option key={u} value={u}>{getUnitDisplay(u)}</option>
+                      ))}
+                    </select>
+                    <button
                           onClick={() => handleQuantityChange(1)}
                           disabled={quantity >= maxStock}
                           aria-label="Increase quantity"
@@ -400,9 +462,12 @@ export function ProductDetailsModal({
                         </button>
                       </div>
                     )}
-                    {quantity > maxStock * 0.7 && (
+                    {qtyError && (
+                      <p className="text-red-500 text-[10px] font-black uppercase tracking-wider mt-2">⚠ {qtyError}</p>
+                    )}
+                    {!qtyError && effectiveQty > 0 && displayStock > 0 && effectiveQty > displayStock * 0.7 && (
                       <p className="text-[#E8C547] text-[10px] font-black uppercase tracking-wider mt-2">
-                        ⚠ Only {maxStock - quantity} unit{maxStock - quantity !== 1 ? 's' : ''} left after this
+                        ⚠ Only {formatQty(displayStock - effectiveQty)} {selectedUnit} left after this
                       </p>
                     )}
                   </div>
@@ -443,7 +508,7 @@ export function ProductDetailsModal({
               <div className="mt-8 pt-8 border-t-2 border-[#F0F7F0]">
                 <div className="flex items-center justify-between mb-8">
                   <p className="text-[#6B7C6E] font-black uppercase tracking-widest text-xs">Final Amount</p>
-                  <p className="text-[#4A7C59] text-4xl font-black tracking-tighter">₱{totalPrice.toLocaleString()}</p>
+                  <p className="text-[#4A7C59] text-4xl font-black tracking-tighter">₱{totalPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
                 </div>
 
                 <div className="flex gap-4">
@@ -484,18 +549,19 @@ export function ProductDetailsModal({
         />
       )}
       {showInquiry && (
-        <QuantityInquiryModal
-          productId={product.id}
-          sellerId={product.seller_id}
-          productName={product.name}
-          productImage={product.image}
-          productPrice={product.price}
-          defaultQty={quantity}
-          maxStock={maxStock}
-          bundles={product.bundles}
-          onClose={() => setShowInquiry(false)}
-        />
-      )}
+          <QuantityInquiryModal
+            productId={product.id}
+            sellerId={product.seller_id}
+            productName={product.name}
+            productImage={product.image}
+            productPrice={product.price}
+            defaultQty={quantity}
+            maxStock={maxStock}
+            bundles={product.bundles}
+            defaultUnit={selectedUnit}
+            onClose={() => setShowInquiry(false)}
+          />
+        )}
     </div>
   );
 }

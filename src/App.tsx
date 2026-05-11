@@ -8,6 +8,7 @@ import { SignupPrompt } from './components/SignupPrompt';
 import { ChatOverlay } from './components/ChatOverlay';
 import { useAuth } from './context/AuthContext';
 import { useProducts } from './context/ProductContext';
+import { AdminDashboard } from './components/AdminDashboard';
 
 export default function App() {
   const {
@@ -36,7 +37,7 @@ export default function App() {
           path="/login"
           element={
             isAuthenticated
-              ? <Navigate to={userType === 'seller' ? '/seller' : '/'} replace />
+              ? <Navigate to={userType === 'seller' ? '/seller' : userType === 'admin' ? '/admin' : '/'} replace />
               : <LoginPage
                 onLogin={login}
                 onBrowseAsGuest={browseAsGuest}
@@ -51,6 +52,8 @@ export default function App() {
           element={
             isAuthenticated && userType === 'seller'
               ? <Navigate to="/seller" replace />
+              : isAuthenticated && userType === 'admin'
+              ? <Navigate to="/admin" replace />
               : <BuyerView
                 products={products}
                 onLoginPrompt={() => setShowSignupPrompt(true)}
@@ -71,6 +74,16 @@ export default function App() {
           element={
             isAuthenticated && userType === 'seller'
               ? <SellerDashboard />
+              : <Navigate to="/login" replace />
+          }
+        />
+
+        {/* Admin Dashboard */}
+        <Route
+          path="/admin/*"
+          element={
+            isAuthenticated && userType === 'admin'
+              ? <AdminDashboard />
               : <Navigate to="/login" replace />
           }
         />

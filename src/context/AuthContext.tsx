@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '../utils/supabase';
 
-export type UserType = 'buyer' | 'seller' | 'guest';
+export type UserType = 'buyer' | 'seller' | 'admin' | 'guest';
 
 interface AuthContextType {
   userId: string | null;
@@ -17,6 +17,7 @@ interface AuthContextType {
   setBuyerProfilePicture: (picture: string | undefined) => void;
   setBuyerFullName: (name: string) => void;
   isLoading: boolean;
+  isAdmin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -106,7 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         browseAsGuest,
         setBuyerProfilePicture,
         setBuyerFullName,
-        isLoading
+        isLoading,
+        isAdmin: userType === 'admin'
       }}
     >
       {!isLoading && children}

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
 import {
   LayoutDashboard, Package, MessageCircle, CreditCard, Settings,
-  LogOut, Search as SearchIcon, Sprout, ChevronRight, Menu, X
+  LogOut, Search as SearchIcon, Sprout, ChevronRight, Menu, X, Star
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useProducts } from '../context/ProductContext';
@@ -20,6 +20,7 @@ import { MyPurchasesPage } from './MyPurchasesPage';
 import { ProPaymentPage } from './ProPaymentPage';
 import { SellerProfileDetailPage } from './SellerProfileDetailPage';
 import { NotificationDropdown } from './NotificationDropdown';
+import { SellerReviewsView } from './SellerReviewsView';
 import { useTranslation } from 'react-i18next';
 
 export function SellerDashboard() {
@@ -33,6 +34,7 @@ export function SellerDashboard() {
     '/seller/products': { title: t('nav.myProductListings'), subtitle: '' },
     '/seller/messages': { title: t('nav.messages'), subtitle: '' },
     '/seller/transactions': { title: t('nav.transactions'), subtitle: '' },
+    '/seller/reviews': { title: t('nav.reviews', 'My Reviews'), subtitle: 'What buyers are saying' },
     '/seller/settings': { title: t('nav.settings'), subtitle: '' },
   };
 
@@ -95,11 +97,12 @@ export function SellerDashboard() {
   }
 
   const navItems = [
-  { id: 'dashboard',    label: t('nav.dashboard'),         icon: LayoutDashboard, path: '/seller' },
-  { id: 'my-products',  label: t('nav.myProductListings'), icon: Package,         path: '/seller/products' },
-  { id: 'messages',     label: t('nav.messages'),          icon: MessageCircle,   path: '/seller/messages' },
-  { id: 'transactions', label: t('nav.transactions'),      icon: CreditCard,      path: '/seller/transactions' },
-];
+    { id: 'dashboard',    label: t('nav.dashboard'),         icon: LayoutDashboard, path: '/seller' },
+    { id: 'my-products',  label: t('nav.myProductListings'), icon: Package,         path: '/seller/products' },
+    { id: 'messages',     label: t('nav.messages'),          icon: MessageCircle,   path: '/seller/messages' },
+    { id: 'transactions', label: t('nav.transactions'),      icon: CreditCard,      path: '/seller/transactions' },
+    { id: 'reviews',      label: t('nav.reviews', 'Reviews'),icon: Star,            path: '/seller/reviews' },
+  ];
 
 
   return (
@@ -341,6 +344,7 @@ export function SellerDashboard() {
             } />
             <Route path="messages" element={<div className="animate-in fade-in duration-400"><MessagesView userType="seller" /></div>} />
             <Route path="transactions" element={<div className="animate-in fade-in duration-400"><TransactionsView /></div>} />
+            <Route path="reviews" element={<div className="animate-in fade-in duration-400"><SellerReviewsView reviews={reviews} /></div>} />
             <Route path="purchases" element={<div className="animate-in fade-in duration-400 page-enter"><MyPurchasesPage onClose={() => navigate('/seller')} /></div>} />
           </Routes>
         </div>

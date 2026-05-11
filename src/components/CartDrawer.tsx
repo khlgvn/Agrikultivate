@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { supabase } from '../utils/supabase';
 import { toast } from 'sonner';
 import { GCashPaymentModal } from './GCashPaymentModal';
+import { convert, formatQty } from '../lib/measurements';
 
 interface CartDrawerProps {
   onClose: () => void;
@@ -125,6 +126,10 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
             <div className="space-y-4">
               {cart.map(item => {
                 if (!item.product) return null;
+                const itemUnit = item.unit || item.product.base_unit || 'pieces';
+                const itemBase = item.product.base_unit || 'pieces';
+                const baseQty = convert(item.quantity, itemUnit, itemBase);
+                const showConversion = itemUnit !== itemBase && !isNaN(baseQty);
                 return (
                   <div key={item.id} className="flex gap-4 bg-white border-2 border-[#F0F7F0] p-4 rounded-3xl hover:border-[#4A7C59]/30 transition-all group">
                     <div className="w-24 h-24 bg-[#F8FBF8] rounded-2xl overflow-hidden shrink-0 border border-[#F0F7F0]">
@@ -133,7 +138,14 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
                     <div className="flex-1 flex flex-col justify-between py-1">
                       <div>
                         <div className="flex justify-between items-start">
-                          <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 flex-1 pr-2 tracking-tight">{item.product.name}</h4>
+                          <div className="flex-1 pr-2">
+                            <h4 className="font-black text-[#2C3E2E] text-base line-clamp-1 tracking-tight">{item.product.name}</h4>
+                            {item.bundle_label && (
+                              <span className="inline-block mt-0.5 px-2 py-0.5 bg-[#F0F7F0] border border-[#D4E8D4] text-[#4A7C59] text-[9px] font-black rounded-full uppercase tracking-widest">
+                                {item.bundle_label}
+                              </span>
+                            )}
+                          </div>
                           <button onClick={() => removeFromCart(item.id)} className="text-[#9BAD9B] hover:text-red-500 transition-colors p-1">
                             <Trash2 size={16} />
                           </button>
@@ -147,25 +159,24 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
                             <Minus size={14} />
                           </button>
                           <input
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            value={item.quantity}
-                            onChange={e => {
-                              const v = parseInt(e.target.value, 10);
-                              if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v);
-                            }}
-                            onBlur={e => {
-                              const v = parseInt(e.target.value, 10);
-                              updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v);
-                            }}
+                            type="number" inputMode="numeric" min={1} value={item.quantity}
+                            onChange={e => { const v = parseInt(e.target.value, 10); if (!isNaN(v) && v >= 1) updateCartQuantity(item.id, v); }}
+                            onBlur={e => { const v = parseInt(e.target.value, 10); updateCartQuantity(item.id, isNaN(v) || v < 1 ? 1 : v); }}
                             className="w-10 text-center bg-transparent text-sm font-black text-[#2C3E2E] focus:outline-none hide-arrows"
                           />
                           <button onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white hover:text-[#4A7C59] transition-all text-[#9BAD9B]">
                             <Plus size={14} />
                           </button>
                         </div>
-                        <p className="font-black text-[#2C3E2E] text-sm">₱{(item.product.price * item.quantity).toLocaleString()}</p>
+                        <div className="text-right">
+                          <p className="font-black text-[#2C3E2E] text-sm">
+                            {item.quantity} × {itemUnit}
+                            {showConversion && (
+                              <span className="text-[#9BAD9B] font-bold text-xs"> = {formatQty(baseQty)} {itemBase}</span>
+                            )}
+                          </p>
+                          <p className="text-[#4A7C59] font-black text-xs">₱{(item.product.price * (isNaN(baseQty) ? item.quantity : baseQty)).toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -176,48 +187,46 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
         </div>
 
         {cart.length > 0 && (
-          <div className="p-8 bg-[#F8FAF8] border-t border-[#F0F7F0] rounded-tl-[40px]">
-            <div className="mb-8 space-y-6">
-              <div>
-                <p className="text-xs font-black text-[#2C3E2E] uppercase tracking-widest mb-4">Payment Method</p>
-                <div className="grid grid-cols-2 gap-3">
+          <div className="p-5 bg-[#F8FAF8] border-t border-[#F0F7F0] rounded-t-3xl shrink-0">
+            <div className="flex gap-4 mb-5">
+              <div className="flex-1">
+                <p className="text-[10px] font-black text-[#9BAD9B] uppercase tracking-widest mb-2">Payment Method</p>
+                <div className="flex gap-2">
                   {(['gcash', 'cod'] as const).map(method => (
-                    <button key={method} onClick={() => setPaymentMethod(method)} className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden ${paymentMethod === method ? 'border-[#4A7C59] bg-white shadow-md' : 'border-[#F0F7F0] bg-white opacity-60 hover:opacity-100'}`}>
-                      <p className="text-[#2C3E2E] font-black text-sm">{method === 'gcash' ? 'GCash' : 'Cash on Delivery'}</p>
-                      <div className={`w-2 h-2 rounded-full mt-2 ${paymentMethod === method ? 'bg-[#4A7C59]' : 'bg-[#D4E8D4]'}`} />
+                    <button key={method} onClick={() => setPaymentMethod(method)} className={`flex-1 py-2 rounded-xl border transition-all text-center ${paymentMethod === method ? 'border-[#4A7C59] bg-[#4A7C59] text-white shadow-sm' : 'border-[#D4E8D4] bg-white text-[#6B7C6E] hover:border-[#4A7C59]/40'}`}>
+                      <p className="font-black text-[11px] uppercase tracking-wider">{method === 'gcash' ? 'GCash' : 'COD'}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div>
-                <p className="text-xs font-black text-[#2C3E2E] uppercase tracking-widest mb-4">Delivery Address</p>
+              <div className="flex-[1.5]">
+                <p className="text-[10px] font-black text-[#9BAD9B] uppercase tracking-widest mb-2">Delivery Address</p>
                 {savedAddresses.length > 0 ? (
-                  <select value={selectedAddressId} onChange={(e) => setSelectedAddressId(e.target.value)} className="w-full p-4 bg-white border-2 border-[#F0F7F0] rounded-2xl text-sm font-bold text-[#2C3E2E] outline-none focus:border-[#4A7C59] transition-all shadow-sm">
+                  <select value={selectedAddressId} onChange={(e) => setSelectedAddressId(e.target.value)} className="w-full py-2 px-3 bg-white border border-[#D4E8D4] rounded-xl text-xs font-bold text-[#2C3E2E] outline-none focus:border-[#4A7C59] transition-all h-[34px] truncate">
                     {savedAddresses.map(addr => (
                       <option key={addr.id} value={addr.id}>{addr.full_address}</option>
                     ))}
                   </select>
                 ) : (
-                  <div className="p-4 bg-red-50 border-2 border-red-100 rounded-2xl">
+                  <div className="py-2 px-3 bg-red-50 border border-red-100 rounded-xl h-[34px] flex items-center">
                     <p className="text-red-600 text-[10px] font-black uppercase tracking-wider">No address found</p>
-                    <p className="text-red-800 text-xs font-bold mt-1">Please add one in settings.</p>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-between mb-8">
-              <span className="text-[#6B7C6E] font-black uppercase tracking-widest text-xs">Total Amount</span>
-              <span className="text-3xl font-black text-[#4A7C59] tracking-tighter">₱{totalAmount.toLocaleString()}</span>
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-[#6B7C6E] font-black uppercase tracking-widest text-[11px]">Total Amount</span>
+              <span className="text-2xl font-black text-[#4A7C59] tracking-tighter">₱{totalAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
             </div>
 
             <button 
               onClick={handleCheckoutClick}
               disabled={isCheckingOut || productsLoading || !selectedAddressId}
-              className="w-full py-5 bg-[#4A7C59] text-white rounded-3xl font-black text-lg hover:bg-[#7FB069] hover:shadow-2xl hover:shadow-[#4A7C59]/30 transition-all disabled:opacity-50 flex items-center justify-center gap-3 group"
+              className="w-full py-3.5 bg-[#4A7C59] text-white rounded-2xl font-black text-sm hover:bg-[#7FB069] hover:shadow-lg hover:shadow-[#4A7C59]/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2 group"
             >
-              {isCheckingOut ? <Loader2 size={24} className="animate-spin" /> : <CheckCircle size={24} className="group-hover:scale-110 transition-transform" />}
+              {isCheckingOut ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} className="group-hover:scale-110 transition-transform" />}
               {isCheckingOut ? 'Processing...' : 'Place Order'}
             </button>
           </div>

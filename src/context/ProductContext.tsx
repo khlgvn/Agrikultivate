@@ -2,12 +2,14 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { useAuth } from './AuthContext';
 import { supabase } from '../utils/supabase';
 import { toast } from 'sonner';
+import { convert } from '../lib/measurements';
 
 export type PurchaseStatus = 'PENDING' | 'PAID' | 'TO_SHIP' | 'COMPLETED' | 'CANCELLED' | 'FAILED' | 'DISPUTED';
 
 export interface ProductBundle {
   label: string;
   quantity: number;
+  unit?: string; // optional unit for the bundle (e.g., 'pieces', 'kg')
 }
 
 export interface Product {
@@ -19,8 +21,9 @@ export interface Product {
   category: string;
   image: string;
   images?: string[];
-  available_stock: number;
+  available_stock: number; // stored in base_unit
   reserved_stock: number;
+  base_unit?: string; // e.g., 'pieces', 'kg', 'L'
   is_active: boolean;
   bundles?: ProductBundle[];
   seller_name?: string;
@@ -35,8 +38,11 @@ export interface OrderItem {
   id: string;
   order_id: string;
   product_id: string;
-  quantity: number;
+  quantity: number;          // stored in base unit — used for stock math
   unit_price: number;
+  display_quantity?: number; // buyer's quantity in their chosen unit
+  display_unit?: string;     // buyer's chosen unit
+  bundle_label?: string;     // bundle label if a named bundle was selected
   product?: Product;
 }
 
@@ -68,7 +74,9 @@ export interface Purchase {
 export interface CartItem {
   id: string;
   product: Product;
-  quantity: number;
+  quantity: number;       // in buyer's selected unit
+  unit: string;           // buyer's chosen unit (always set, never undefined)
+  bundle_label?: string;  // present if a named bundle was selected
 }
 
 interface ProductContextType {
@@ -77,7 +85,7 @@ interface ProductContextType {
   cart: CartItem[];
   isLoading: boolean;
   reviewedKeys: Set<string>;
-  addToCart: (product: Product, quantity: number) => Promise<void>;
+  addToCart: (product: Product, quantity: number, unit?: string, bundleLabel?: string) => Promise<void>;
   removeFromCart: (cartItemId: string) => Promise<void>;
   updateCartQuantity: (cartItemId: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -192,7 +200,9 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       .select(`
         id,
         quantity,
-        product:products ( id, name, image, price, seller_id, category )
+        unit,
+        bundle_label,
+        product:products ( id, name, image, price, seller_id, category, base_unit )
       `)
       .eq('buyer_id', userId);
 
@@ -202,7 +212,9 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         .map((item: any) => ({
           id: item.id,
           product: item.product,
-          quantity: item.quantity
+          quantity: item.quantity,
+          unit: item.unit || item.product?.base_unit || 'pieces',
+          bundle_label: item.bundle_label ?? undefined,
         }));
       setCart(validItems);
     }
@@ -224,7 +236,28 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const addProduct = async (product: any) => {
     if (!userId) return;
     const images = Array.isArray(product.images) ? product.images.filter(Boolean).slice(0, 4) : [];
-    const { error } = await supabase.from('products').insert({
+    // Optimistic: add a temp product immediately
+    const tempId = `temp-${Date.now()}`;
+    const optimistic: Product = {
+      id: tempId,
+      seller_id: userId,
+      name: product.name,
+      description: product.description || undefined,
+      price: product.price,
+      category: product.category,
+      image: images[0] || product.image,
+      images,
+      available_stock: product.stock ?? product.available_stock ?? 0,
+      reserved_stock: 0,
+      base_unit: product.base_unit || 'pieces',
+      is_active: true,
+      bundles: product.bundles || [],
+      seller_name: 'You',
+      seller: 'You',
+    };
+    setProducts(prev => [optimistic, ...prev]);
+
+    const { data, error } = await supabase.from('products').insert({
       seller_id:       userId,
       name:            product.name,
       description:     product.description || null,
@@ -233,15 +266,30 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       image:           images[0] || product.image,
       images,
       available_stock: product.stock ?? product.available_stock ?? 0,
+      base_unit:       product.base_unit || 'pieces',
       bundles:         product.bundles || [],
-    });
-    if (error) { toast.error('Failed to add product'); throw error; }
+    }).select().single();
+
+    if (error) {
+      setProducts(prev => prev.filter(p => p.id !== tempId)); // rollback
+      toast.error('Failed to add product');
+      throw error;
+    }
+    // Replace temp with real
+    setProducts(prev => prev.map(p => p.id === tempId ? { ...optimistic, ...data, seller_name: 'You', seller: 'You' } : p));
     toast.success('Product added!');
-    refreshProducts();
   };
 
   const editProduct = async (editedProduct: any) => {
     const images = Array.isArray(editedProduct.images) ? editedProduct.images.filter(Boolean).slice(0, 4) : [];
+    // Optimistic: update local state immediately
+    const prevProducts = products;
+    setProducts(prev => prev.map(p =>
+      p.id === editedProduct.id
+        ? { ...p, ...editedProduct, image: images[0] || editedProduct.image, images, available_stock: editedProduct.stock ?? editedProduct.available_stock ?? p.available_stock }
+        : p
+    ));
+
     const { error } = await supabase
       .from('products')
       .update({
@@ -252,24 +300,35 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         image:           images[0] || editedProduct.image,
         images,
         available_stock: editedProduct.stock ?? editedProduct.available_stock,
+        base_unit:       editedProduct.base_unit || 'pieces',
         bundles:         editedProduct.bundles || [],
       })
       .eq('id', editedProduct.id);
 
-    if (error) { toast.error('Failed to update product'); throw error; }
+    if (error) {
+      setProducts(prevProducts); // rollback
+      toast.error('Failed to update product');
+      throw error;
+    }
     toast.success('Product updated!');
-    refreshProducts();
   };
 
   const deleteProduct = async (productId: string) => {
+    // Optimistic: remove from local state immediately
+    const prevProducts = products;
+    setProducts(prev => prev.filter(p => p.id !== productId));
+
     const { error } = await supabase
       .from('products')
       .update({ is_active: false })
       .eq('id', productId);
 
-    if (error) { toast.error('Failed to remove product'); throw error; }
+    if (error) {
+      setProducts(prevProducts); // rollback
+      toast.error('Failed to remove product');
+      throw error;
+    }
     toast.success('Product removed from storefront');
-    refreshProducts();
   };
 
   const purchase = async (purchaseDetails: any) => {
@@ -294,9 +353,17 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    // Convert quantity to product base unit if needed
+    const product = purchaseDetails.product as Product;
+    const requestedUnit = purchaseDetails.unit || product.base_unit || 'pieces';
+    const convertedQty = (() => {
+      const conv = convert(purchaseDetails.quantity, requestedUnit, product.base_unit || 'pieces');
+      return Number.isNaN(conv) ? purchaseDetails.quantity : Math.round(conv * 100) / 100;
+    })();
+
     const { data, error } = await supabase.rpc('create_order', {
       p_product_id:       purchaseDetails.product.id,
-      p_quantity:         purchaseDetails.quantity,
+      p_quantity:         convertedQty,
       p_payment_method:   purchaseDetails.paymentMethod === 'cod' ? 'Cash on Delivery' : 'GCash',
       p_address_id:       finalAddressId,
     });
@@ -313,6 +380,20 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    // Populate display columns on the order_item for this single-product order
+    const orderData = data as any;
+    if (orderData?.order_id && requestedUnit !== (product.base_unit || 'pieces')) {
+      await supabase
+        .from('order_items')
+        .update({
+          display_quantity: purchaseDetails.quantity,
+          display_unit: requestedUnit,
+          bundle_label: purchaseDetails.bundleLabel ?? null,
+        })
+        .eq('order_id', orderData.order_id)
+        .eq('product_id', product.id);
+    }
+
     toast.success('Order placed! Awaiting seller confirmation.');
     await refreshProducts();
     await fetchPurchases();
@@ -320,29 +401,37 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   };
 
   const confirmOrder = async (orderId: string) => {
+    const prev = purchases;
+    setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'PAID' as PurchaseStatus } : o));
     const { error } = await supabase.rpc('confirm_order', { p_order_id: orderId });
-    if (error) { toast.error(error.message || 'Failed to confirm order'); throw error; }
+    if (error) { setPurchases(prev); toast.error(error.message || 'Failed to confirm order'); throw error; }
     toast.success('Order confirmed!');
     fetchPurchases();
   };
 
   const shipOrder = async (orderId: string) => {
+    const prev = purchases;
+    setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'TO_SHIP' as PurchaseStatus } : o));
     const { error } = await supabase.rpc('ship_order', { p_order_id: orderId });
-    if (error) { toast.error(error.message || 'Failed to mark as shipped'); throw error; }
+    if (error) { setPurchases(prev); toast.error(error.message || 'Failed to mark as shipped'); throw error; }
     toast.success('Order marked as shipped!');
     fetchPurchases();
   };
 
   const completeOrder = async (orderId: string) => {
+    const prev = purchases;
+    setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'COMPLETED' as PurchaseStatus } : o));
     const { error } = await supabase.rpc('complete_order', { p_order_id: orderId });
-    if (error) { toast.error(error.message || 'Failed to complete order'); throw error; }
+    if (error) { setPurchases(prev); toast.error(error.message || 'Failed to complete order'); throw error; }
     toast.success('Order marked as received!');
     fetchPurchases();
   };
 
   const cancelOrder = async (orderId: string) => {
+    const prev = purchases;
+    setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'CANCELLED' as PurchaseStatus } : o));
     const { error } = await supabase.rpc('cancel_order', { p_order_id: orderId });
-    if (error) { toast.error(error.message || 'Failed to cancel order'); throw error; }
+    if (error) { setPurchases(prev); toast.error(error.message || 'Failed to cancel order'); throw error; }
     toast.success('Order cancelled.');
     await refreshProducts();
     fetchPurchases();
@@ -372,29 +461,59 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     fetchPurchases();
   };
 
-  const addToCart = async (product: Product, quantity: number) => {
+  const addToCart = async (product: Product, quantity: number, unit?: string, bundleLabel?: string) => {
     if (!userId) {
       toast.error('You must be logged in to add to cart');
       return;
     }
-    const existing = cart.find(item => item.product.id === product.id);
+    const effectiveUnit = unit || product.base_unit || 'pieces';
+    const existing = cart.find(
+      item => item.product.id === product.id && item.unit === effectiveUnit && item.bundle_label === (bundleLabel ?? undefined)
+    );
+
     if (existing) {
-      await supabase.from('cart_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id);
+      // Optimistic update
+      const prevCart = cart;
+      setCart(prev => prev.map(i => i.id === existing.id ? { ...i, quantity: i.quantity + quantity } : i));
+      const { error } = await supabase.from('cart_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id);
+      if (error) { setCart(prevCart); toast.error('Failed to update cart'); return; }
     } else {
-      await supabase.from('cart_items').insert({ buyer_id: userId, product_id: product.id, quantity });
+      // Optimistic: add temp item immediately
+      const tempId = `temp-cart-${Date.now()}`;
+      const optimisticItem: CartItem = { id: tempId, product, quantity, unit: effectiveUnit, bundle_label: bundleLabel };
+      setCart(prev => [...prev, optimisticItem]);
+      const { data, error } = await supabase.from('cart_items').insert({
+        buyer_id: userId,
+        product_id: product.id,
+        quantity,
+        unit: effectiveUnit,
+        bundle_label: bundleLabel ?? null,
+      }).select().single();
+      if (error) {
+        setCart(prev => prev.filter(i => i.id !== tempId)); // rollback
+        toast.error('Failed to add to cart');
+        return;
+      }
+      // Replace temp id with real id
+      setCart(prev => prev.map(i => i.id === tempId ? { ...i, id: data.id } : i));
     }
-    fetchCart();
     toast.success('Added to cart');
   };
 
   const removeFromCart = async (cartItemId: string) => {
-    await supabase.from('cart_items').delete().eq('id', cartItemId);
-    fetchCart();
+    // Optimistic: remove immediately
+    const prevCart = cart;
+    setCart(prev => prev.filter(i => i.id !== cartItemId));
+    const { error } = await supabase.from('cart_items').delete().eq('id', cartItemId);
+    if (error) { setCart(prevCart); } // silent rollback
   };
 
   const updateCartQuantity = async (cartItemId: string, quantity: number) => {
-    await supabase.from('cart_items').update({ quantity }).eq('id', cartItemId);
-    fetchCart();
+    // Optimistic: update immediately
+    const prevCart = cart;
+    setCart(prev => prev.map(i => i.id === cartItemId ? { ...i, quantity } : i));
+    const { error } = await supabase.from('cart_items').update({ quantity }).eq('id', cartItemId);
+    if (error) { setCart(prevCart); } // silent rollback
   };
 
   const clearCart = async () => {
@@ -435,7 +554,29 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       for (const sellerId of Object.keys(sellerGroups)) {
         const items = sellerGroups[sellerId];
         let total = 0;
-        for (const i of items) total += i.product.price * i.quantity;
+        const orderItems = [] as any[];
+
+        for (const item of items) {
+          const prodBase = item.product.base_unit || 'pieces';
+          const itemUnit = item.unit || prodBase;
+
+          // Convert buyer's quantity to base unit for stock math
+          const convertedQty = (() => {
+            const conv = convert(item.quantity, itemUnit, prodBase);
+            return Number.isNaN(conv) ? item.quantity : Math.round(conv * 100) / 100;
+          })();
+
+          total += item.product.price * convertedQty;
+          orderItems.push({
+            order_id: null as any,
+            product_id: item.product.id,
+            quantity: convertedQty,              // base unit — for stock math
+            unit_price: item.product.price,
+            display_quantity: itemUnit !== prodBase ? item.quantity : null,
+            display_unit: itemUnit !== prodBase ? itemUnit : null,
+            bundle_label: item.bundle_label ?? null,
+          });
+        }
 
         const receiptUrl = receipts ? receipts[sellerId] : null;
 
@@ -451,24 +592,19 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
         if (orderError) throw orderError;
 
-        const { error: itemsError } = await supabase.from('order_items').insert(
-          items.map(item => ({
-            order_id: orderData.id,
-            product_id: item.product.id,
-            quantity: item.quantity,
-            unit_price: item.product.price
-          }))
-        );
+        // Attach order id to items and insert
+        const preparedItems = orderItems.map(i => ({ ...i, order_id: orderData.id }));
+        const { error: itemsError } = await supabase.from('order_items').insert(preparedItems);
         if (itemsError) throw itemsError;
 
-        // Stock reservation logic
-        for (const item of items) {
-          const { data: prod } = await supabase.from('products').select('available_stock, reserved_stock').eq('id', item.product.id).single();
+        // Stock reservation using base-unit converted quantities
+        for (const item of preparedItems) {
+          const { data: prod } = await supabase.from('products').select('available_stock, reserved_stock').eq('id', item.product_id).single();
           if (prod && prod.available_stock >= item.quantity) {
             await supabase.from('products').update({
               available_stock: prod.available_stock - item.quantity,
               reserved_stock: (prod.reserved_stock || 0) + item.quantity,
-            }).eq('id', item.product.id);
+            }).eq('id', item.product_id);
           }
         }
       }

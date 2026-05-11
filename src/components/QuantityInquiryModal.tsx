@@ -5,6 +5,7 @@ import { useChatState } from '../context/ChatContext';
 import { useAuth } from '../context/AuthContext';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { ProductBundle } from '../context/ProductContext';
+import { UNIT_OPTIONS, convert, getUnitDisplay, getCompatibleUnits } from '../lib/measurements';
 
 interface QuantityInquiryModalProps {
   productId: string;
@@ -15,18 +16,31 @@ interface QuantityInquiryModalProps {
   defaultQty?: number;
   maxStock?: number;
   bundles?: ProductBundle[];
+  defaultUnit?: string; // optional product base unit
   onClose: () => void;
 }
 
-export default function QuantityInquiryModal({ productId, sellerId, productName, productImage, productPrice, defaultQty = 1, maxStock = 999, bundles = [], onClose }: QuantityInquiryModalProps) {
+export default function QuantityInquiryModal({ productId, sellerId, productName, productImage, productPrice, defaultQty = 1, maxStock = 999, bundles = [], defaultUnit = 'pieces', onClose }: QuantityInquiryModalProps) {
   const { userId, isAuthenticated } = useAuth();
   const { openChat, sendMessage } = useChatState();
   const [qty, setQty] = useState<number>(Math.max(1, Math.min(maxStock, defaultQty)));
-  const [unit, setUnit] = useState<string>('pieces');
+  const [unit, setUnit] = useState<string>(defaultUnit || 'pieces');
+  const [selMode, setSelMode] = useState<'bundle' | 'custom'>(bundles.length > 0 ? 'bundle' : 'custom');
+  const [activeBundleLabel, setActiveBundleLabel] = useState<string | undefined>(bundles[0]?.label);
   const [isCustomQty, setIsCustomQty] = useState(bundles.length === 0);
   const [sending, setSending] = useState(false);
 
-  const unitOptions = ['pieces', 'kg', 'g', 'L', 'ml', 'box', 'bundle', 'dozen'];
+  const unitOptions = getCompatibleUnits(defaultUnit || 'pieces');
+
+  const displayQty = (value: number, from?: string, to?: string) => {
+    const fromUnit = from || defaultUnit || 'pieces';
+    const toUnit = to || unit || 'pieces';
+    const conv = convert(value, fromUnit, toUnit);
+    if (Number.isNaN(conv)) return `${value} ${fromUnit}`;
+    // show integer when appropriate
+    const rounded = Math.round(conv * 100) / 100;
+    return `${rounded} ${toUnit}`;
+  };
 
   const handleSend = async () => {
     if (!isAuthenticated || !userId) {
@@ -37,15 +51,14 @@ export default function QuantityInquiryModal({ productId, sellerId, productName,
       toast.error('Seller not available');
       return;
     }
-    const message = `Inquiry: I'm interested in ${productName}. Quantity: ${qty} ${unit}. Is this available?`;
+    // Change 9: natural language message with bundle label
+    const quantityPhrase = activeBundleLabel
+      ? `${qty} × ${activeBundleLabel}`
+      : `${qty} ${unit}`;
+    const message = `Hi, I'd like to order ${quantityPhrase} of ${productName}. Is this available?`;
     try {
       setSending(true);
-      openChat(sellerId, {
-        productId,
-        productName,
-        productImage,
-        productPrice,
-      });
+      openChat(sellerId, { productId, productName, productImage, productPrice });
       await sendMessage(sellerId, message);
       toast.success('Inquiry sent to seller');
       onClose();
@@ -107,7 +120,7 @@ export default function QuantityInquiryModal({ productId, sellerId, productName,
             {bundles.length > 0 && (
               <div className="grid grid-cols-2 gap-3 mb-4">
                 {bundles.map((bundle, bIdx) => {
-                  const isSelected = !isCustomQty && qty === bundle.quantity;
+                  const isSelected = selMode === 'bundle' && activeBundleLabel === bundle.label;
                   const isOutOfStock = bundle.quantity > maxStock;
                   return (
                     <button
@@ -115,19 +128,22 @@ export default function QuantityInquiryModal({ productId, sellerId, productName,
                       disabled={isOutOfStock}
                       onClick={() => {
                         setQty(bundle.quantity);
+                        if (bundle.unit) setUnit(bundle.unit);
+                        setSelMode('bundle');
+                        setActiveBundleLabel(bundle.label);
                         setIsCustomQty(false);
                       }}
                       className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${
-                        isSelected 
-                          ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' 
-                          : isOutOfStock 
+                        isSelected
+                          ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md'
+                          : isOutOfStock
                             ? 'border-[#F0F7F0] bg-gray-50 opacity-50 cursor-not-allowed'
                             : 'border-[#E8EDE8] bg-white hover:border-[#4A7C59]/30'
                       }`}
                     >
                       <p className={`font-black text-sm ${isSelected ? 'text-[#2C3E2E]' : 'text-[#6B7C6E]'}`}>{bundle.label}</p>
                       <p className={`text-[10px] font-bold uppercase tracking-widest ${isSelected ? 'text-[#4A7C59]' : 'text-[#9BAD9B]'}`}>
-                        {bundle.quantity} {unit}
+                        {displayQty(bundle.quantity, bundle.unit, unit)}
                       </p>
                       {isSelected && (
                         <div className="absolute top-0 right-0 w-6 h-6 bg-[#4A7C59] text-white flex items-center justify-center rounded-bl-xl animate-in slide-in-from-top-right">
@@ -138,10 +154,10 @@ export default function QuantityInquiryModal({ productId, sellerId, productName,
                   );
                 })}
                 <button
-                  onClick={() => setIsCustomQty(true)}
+                  onClick={() => { setSelMode('custom'); setActiveBundleLabel(undefined); setIsCustomQty(true); }}
                   className={`p-4 rounded-2xl border-2 transition-all text-left relative overflow-hidden group ${
-                    isCustomQty 
-                      ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md' 
+                    isCustomQty
+                      ? 'border-[#4A7C59] bg-[#F0F7F0] shadow-md'
                       : 'border-[#E8EDE8] bg-white hover:border-[#4A7C59]/30'
                   }`}
                 >
@@ -168,16 +184,16 @@ export default function QuantityInquiryModal({ productId, sellerId, productName,
                 </div>
                 <select
                   value={unit}
-                  onChange={e => setUnit(e.target.value)}
+                  onChange={e => { setUnit(e.target.value); setActiveBundleLabel(undefined); }}
                   className="px-4 py-3 border-2 border-[#E8EDE8] rounded-xl font-black text-[#2C3E2E] focus:border-[#4A7C59] focus:ring-2 focus:ring-[#4A7C59]/20 transition-all outline-none bg-white"
                 >
                   {unitOptions.map(u => (
-                    <option key={u} value={u}>{u}</option>
+                    <option key={u} value={u}>{getUnitDisplay(u)}</option>
                   ))}
                 </select>
               </div>
             )}
-            <p className="text-[#9BAD9B] text-xs font-bold">Max available: {maxStock} {unit}</p>
+            <p className="text-[#9BAD9B] text-xs font-bold">Max available: {displayQty(maxStock, defaultUnit, unit)}</p>
           </div>
 
           {/* Summary Card */}
@@ -192,7 +208,10 @@ export default function QuantityInquiryModal({ productId, sellerId, productName,
               <p className="text-[#9BAD9B] text-[10px] font-bold uppercase tracking-widest mb-2">Your message will be:</p>
               <div className="bg-white rounded-lg p-3 border border-[#E8EDE8]">
                 <p className="text-[#2C3E2E] text-xs leading-relaxed font-medium">
-                  <span className="text-[#4A7C59] font-black">Inquiry:</span> I'm interested in <span className="font-bold">{productName}</span>. Quantity: <span className="font-black">{qty} {unit}</span>. Is this available?
+                  <span className="text-[#4A7C59] font-black">Hi,</span> I'd like to order{' '}
+                  <span className="font-black">
+                    {activeBundleLabel ? `${qty} × ${activeBundleLabel}` : `${qty} ${unit}`}
+                  </span>{' '}of <span className="font-bold">{productName}</span>. Is this available?
                 </p>
               </div>
             </div>
