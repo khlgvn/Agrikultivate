@@ -18,7 +18,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
   const { userId } = useAuth();
   const { cart, removeFromCart, updateCartQuantity, checkoutCart, isLoading: productsLoading } = useProducts();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('gcash');
+  const [paymentMethod, setPaymentMethod] = useState<'gcash' | 'cod'>('cod');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [showGCashModal, setShowGCashModal] = useState(false);
@@ -204,7 +204,7 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
               <div className="flex-1">
                 <p className="text-[10px] font-black text-[#9BAD9B] uppercase tracking-widest mb-2">Payment Method</p>
                 <div className="flex gap-2">
-                  {(['gcash', 'cod'] as const).map(method => (
+                  {(['cod', 'gcash'] as const).map(method => (
                     <button key={method} onClick={() => setPaymentMethod(method)} className={`flex-1 py-2 rounded-xl border transition-all text-center ${paymentMethod === method ? 'border-[#4A7C59] bg-[#4A7C59] text-white shadow-sm' : 'border-[#D4E8D4] bg-white text-[#6B7C6E] hover:border-[#4A7C59]/40'}`}>
                       <p className="font-black text-[11px] uppercase tracking-wider">{method === 'gcash' ? 'GCash' : 'COD'}</p>
                     </button>

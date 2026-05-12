@@ -44,6 +44,7 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const fileRef = useRef<HTMLInputElement>(null);
+  const addMoreRef = useRef<HTMLInputElement>(null);
 
   const parsedPrice = parseFloat(priceText.replace(/[^0-9.]/g, ""));
   const parsedStock = parseInt(stockText.replace(/[^0-9]/g, ""), 10);
@@ -78,6 +79,30 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
       setImagePreview(results);
       setImageData(results);
       setErrors((er) => ({ ...er, image: "" }));
+      if (e.target) e.target.value = "";
+    });
+  };
+
+  const handleAddMoreImages = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newFiles = Array.from(e.target.files || []);
+    if (!newFiles.length) return;
+    const remaining = 4 - imagePreview.length;
+    const filesToProcess = newFiles.slice(0, remaining);
+    Promise.all(
+      filesToProcess.map(
+        (file) =>
+          new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(file);
+          }),
+      ),
+    ).then((results) => {
+      const combined = [...imagePreview, ...results].slice(0, 4);
+      setImagePreview(combined);
+      setImageData(combined);
+      setErrors((er) => ({ ...er, image: "" }));
+      if (e.target) e.target.value = "";
     });
   };
 
@@ -188,6 +213,7 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
             <div>
               <FieldLabel icon={<ImagePlus size={13} />} label="Product Image" required />
               <input ref={fileRef} type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" id="add-product-image" />
+              <input ref={addMoreRef} type="file" accept="image/*" multiple onChange={handleAddMoreImages} className="hidden" id="add-product-image-more" />
               <div className={`w-full min-h-52 border-2 border-dashed rounded-[32px] transition-all overflow-hidden ${
                 imagePreview.length ? "border-[#4A7C59] bg-[#F0F7F0]/50"
                   : errors.image ? "border-red-200 bg-red-50 hover:border-red-300"
@@ -213,12 +239,16 @@ export function AddProductModal({ onClose, onAddProduct }: AddProductModalProps)
                         </div>
                       ))}
                       {imagePreview.length < 4 && (
-                        <label htmlFor="add-product-image" className="aspect-square rounded-2xl border-2 border-dashed border-[#D4E8D4] flex flex-col items-center justify-center gap-2 hover:border-[#4A7C59] hover:bg-white transition-all cursor-pointer group">
+                        <button
+                          type="button"
+                          onClick={() => addMoreRef.current?.click()}
+                          className="aspect-square rounded-2xl border-2 border-dashed border-[#D4E8D4] flex flex-col items-center justify-center gap-2 hover:border-[#4A7C59] hover:bg-white transition-all cursor-pointer group"
+                        >
                           <div className="w-10 h-10 rounded-xl bg-[#F0F7F0] flex items-center justify-center text-[#4A7C59] group-hover:scale-110 transition-transform">
                             <Plus size={20} />
                           </div>
-                          <span className="text-[10px] font-black text-[#9BAD9B] uppercase tracking-widest">Add More</span>
-                        </label>
+                          <span className="text-[10px] font-black text-[#9BAD9B] uppercase tracking-widest">Add Photo</span>
+                        </button>
                       )}
                     </div>
                     <div className="mt-6 flex items-center justify-between border-t border-[#D4E8D4] pt-4">
