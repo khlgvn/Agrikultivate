@@ -19,4 +19,5 @@ vibes
 commit
 deploy
 
-test
+vibings
+
