@@ -27,7 +27,7 @@ interface TransactionsViewProps {
 }
 
 export function TransactionsView({ hideHeader }: TransactionsViewProps) {
-  const { purchases, confirmOrder, shipOrder, cancelOrder, refreshProducts, fetchPurchases } = useProducts();
+  const { purchases, confirmOrder, shipOrder, cancelOrder, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const STATUS_CONFIG: StatusConfig = {
     PENDING:   { label: t('orders.status.PENDING'),   color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',  border: 'border-[#F4E094]',   icon: Clock },
@@ -104,7 +104,7 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
             <p className="text-[#9BAD9B] text-xs font-bold uppercase tracking-widest mt-1">{t('dashboard.recentOrders')}</p>
           </div>
           <button
-            onClick={refreshProducts}
+            onClick={fetchPurchases}
             className="flex items-center gap-2 px-5 py-2.5 bg-white border-2 border-[#F0F7F0] rounded-2xl text-[#4A7C59] text-xs font-black hover:border-[#4A7C59] transition-all"
           >
             <RefreshCw size={14} />

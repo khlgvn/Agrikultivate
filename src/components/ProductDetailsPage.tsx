@@ -289,7 +289,7 @@ export function ProductDetailsPage({
     const receiptUrl = receipts ? receipts[product.seller_id] : undefined;
 
     try {
-      const result = await purchase({ product, quantity, unit: selectedUnit, paymentMethod, deliveryAddress, addressId: selectedAddressId, receiptUrl });
+      const result = await purchase({ product, quantity: effectiveQty, unit: effectiveUnit, bundleLabel, paymentMethod, deliveryAddress, addressId: selectedAddressId, receiptUrl });
         if (result) {
           onPurchase({
             product,
@@ -561,7 +561,7 @@ export function ProductDetailsPage({
                     </select>
                     <button
                       onClick={() => handleQuantityChange(1)}
-                      disabled={quantity >= maxStock}
+                      disabled={(() => { const v = convert(quantity + 1, selectedUnit, baseUnit); return isNaN(v) ? quantity >= maxStock : v > maxStock; })()}
                       aria-label="Increase quantity"
                       className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#F8FBF8] text-[#4A7C59] hover:bg-[#4A7C59] hover:text-white transition-all disabled:opacity-20 shrink-0"
                     >

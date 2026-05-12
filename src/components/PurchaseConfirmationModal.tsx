@@ -119,7 +119,7 @@ export function PurchaseConfirmationModal({
           <div className="p-6 bg-[#FDF8E6] border-2 border-[#F4E094] rounded-3xl shadow-sm">
             <p className="text-[#2C3E2E] text-sm font-black mb-4 flex items-center gap-2 uppercase tracking-wider"><Smartphone size={18} className="text-[#E8C547]"/> What's Next?</p>
             <ul className="text-[#6B5A24] text-xs space-y-3 font-bold uppercase tracking-wide">
-              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#E8C547] rounded-full" /> {purchaseDetails.paymentMethod === 'gcash' ? 'Pay via GCash Link in email' : 'Prepare exact cash for delivery'}</li>
+              <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#E8C547] rounded-full" /> {purchaseDetails.paymentMethod === 'gcash' ? 'Scan the GCash QR shown in the payment step' : 'Prepare exact cash for delivery'}</li>
               <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#E8C547] rounded-full" /> Track status in "My Orders"</li>
               <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-[#E8C547] rounded-full" /> Expect delivery in {estimatedDelivery}</li>
             </ul>

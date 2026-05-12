@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { 
   X, Package, Search, CreditCard, CheckCircle, XCircle, 
-  MessageCircle, Star, Clock, MapPin, Loader2, Truck,
-  ChevronRight, ShoppingBag, TrendingUp
+  MessageCircle, Star, Clock, Loader2, Truck,
+  ChevronRight, TrendingUp
 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { toast } from 'sonner';
 import { useProducts, PurchaseStatus, Purchase } from '../context/ProductContext';
 import { OrderDetailsDrawer } from './OrderDetailsDrawer';
 import { RateSellerModal } from './RateSellerModal';
@@ -25,6 +24,7 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [isFetchingOrders, setIsFetchingOrders] = useState(true);
   const [reviewTarget, setReviewTarget] = useState<{
     orderId: string;
     productId: string;
@@ -36,7 +36,8 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
   const orderIdParam = searchParams.get('orderId');
 
   useEffect(() => {
-    fetchPurchases();
+    setIsFetchingOrders(true);
+    fetchPurchases().finally(() => setIsFetchingOrders(false));
   }, []);
 
   useEffect(() => {
@@ -221,7 +222,27 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
 
       {/* ── Orders List ── */}
       <div className="space-y-6 pb-10">
-        {filteredPurchases.length === 0 ? (
+        {isFetchingOrders ? (
+          <div className="grid gap-6">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="bg-white rounded-[32px] border-2 border-[#F0F7F0] shadow-sm overflow-hidden animate-pulse">
+                <div className="flex items-center p-8 gap-8">
+                  <div className="w-24 h-24 rounded-[28px] bg-[#F0F7F0] shrink-0" />
+                  <div className="flex-1 space-y-3">
+                    <div className="h-3 bg-[#F0F7F0] rounded-xl w-1/4" />
+                    <div className="h-6 bg-[#F0F7F0] rounded-xl w-2/3" />
+                    <div className="h-4 bg-[#F0F7F0] rounded-xl w-1/3" />
+                  </div>
+                  <div className="w-28 h-10 bg-[#F0F7F0] rounded-full shrink-0" />
+                </div>
+                <div className="px-8 py-5 bg-[#F8FAF8] border-t border-[#F0F7F0] flex gap-3">
+                  <div className="h-10 w-36 bg-[#F0F7F0] rounded-2xl" />
+                  <div className="h-10 w-28 bg-[#F0F7F0] rounded-2xl" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredPurchases.length === 0 ? (
           <div className="text-center py-24 bg-white rounded-[40px] border-2 border-dashed border-[#F0F7F0] shadow-inner">
             <div className="w-20 h-20 bg-[#F8FAF8] rounded-full flex items-center justify-center mx-auto mb-6 text-[#D4E8D4]">
               <Package size={40} />
@@ -289,7 +310,19 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
             handleAction(() => cancelOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
           }}
-          onLeaveReview={() => toast.info(`Leave a review`, { description: 'Coming soon' })}
+          onLeaveReview={() => {
+            const raw = rawPurchasesMap.get(selectedOrder.id);
+            const fi = raw?.order_items?.[0];
+            if (!fi) return;
+            setReviewTarget({
+              orderId: selectedOrder.id,
+              productId: fi.product_id,
+              productName: fi.product?.name || 'Product',
+              productImage: fi.product?.image || '',
+              sellerName: selectedOrder.seller?.name || 'Seller',
+            });
+            handleCloseDrawer();
+          }}
           onDispute={() => {
             handleAction(() => updatePurchaseStatus(selectedOrder.id, 'DISPUTED'), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'DISPUTED' });

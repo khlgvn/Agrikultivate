@@ -24,7 +24,13 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
   const [showGCashModal, setShowGCashModal] = useState(false);
   const [gcashSellers, setGcashSellers] = useState<any[]>([]);
 
-  const totalAmount = cart.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0);
+  const totalAmount = cart.reduce((sum, item) => {
+    const prodBase = item.product?.base_unit || 'pieces';
+    const itemUnit = item.unit || prodBase;
+    const conv = convert(item.quantity, itemUnit, prodBase);
+    const qty = isNaN(conv) ? item.quantity : conv;
+    return sum + (item.product?.price || 0) * qty;
+  }, 0);
 
   useEffect(() => {
     if (userId) {
@@ -55,7 +61,13 @@ export function CartDrawer({ onClose }: CartDrawerProps) {
         
       const sellersWithAmounts = sellerIds.map(sid => {
         const sellerUser = usersData?.find(u => u.id === sid);
-        const amount = cart.filter(c => c.product.seller_id === sid).reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+        const amount = cart.filter(c => c.product.seller_id === sid).reduce((sum, item) => {
+          const prodBase = item.product.base_unit || 'pieces';
+          const itemUnit = item.unit || prodBase;
+          const conv = convert(item.quantity, itemUnit, prodBase);
+          const qty = isNaN(conv) ? item.quantity : conv;
+          return sum + item.product.price * qty;
+        }, 0);
         const name = sellerUser?.name || cart.find(c => c.product.seller_id === sid)?.product.seller_name || 'Seller';
         return {
           id: sid,
