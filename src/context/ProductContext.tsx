@@ -96,6 +96,7 @@ interface ProductContextType {
   purchase: (purchaseDetails: any) => Promise<{ order_id: string; total: number; unit_price: number } | null>;
   confirmOrder: (orderId: string) => Promise<void>;
   shipOrder: (orderId: string) => Promise<void>;
+  shipCodOrder: (orderId: string) => Promise<void>;
   completeOrder: (orderId: string) => Promise<void>;
   cancelOrder: (orderId: string) => Promise<void>;
   updatePurchaseStatus: (purchaseId: string, newStatus: PurchaseStatus) => Promise<void>;
@@ -258,16 +259,16 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     setProducts(prev => [optimistic, ...prev]);
 
     const { data, error } = await supabase.from('products').insert({
-      seller_id:       userId,
-      name:            product.name,
-      description:     product.description || null,
-      price:           product.price,
-      category:        product.category,
-      image:           images[0] || product.image,
+      seller_id: userId,
+      name: product.name,
+      description: product.description || null,
+      price: product.price,
+      category: product.category,
+      image: images[0] || product.image,
       images,
       available_stock: product.stock ?? product.available_stock ?? 0,
-      base_unit:       product.base_unit || 'pieces',
-      bundles:         product.bundles || [],
+      base_unit: product.base_unit || 'pieces',
+      bundles: product.bundles || [],
     }).select().single();
 
     if (error) {
@@ -293,15 +294,15 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase
       .from('products')
       .update({
-        name:            editedProduct.name,
-        description:     editedProduct.description || null,
-        price:           editedProduct.price,
-        category:        editedProduct.category,
-        image:           images[0] || editedProduct.image,
+        name: editedProduct.name,
+        description: editedProduct.description || null,
+        price: editedProduct.price,
+        category: editedProduct.category,
+        image: images[0] || editedProduct.image,
         images,
         available_stock: editedProduct.stock ?? editedProduct.available_stock,
-        base_unit:       editedProduct.base_unit || 'pieces',
-        bundles:         editedProduct.bundles || [],
+        base_unit: editedProduct.base_unit || 'pieces',
+        bundles: editedProduct.bundles || [],
       })
       .eq('id', editedProduct.id);
 
@@ -362,10 +363,10 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     })();
 
     const { data, error } = await supabase.rpc('create_order', {
-      p_product_id:       purchaseDetails.product.id,
-      p_quantity:         convertedQty,
-      p_payment_method:   purchaseDetails.paymentMethod === 'cod' ? 'Cash on Delivery' : 'GCash',
-      p_address_id:       finalAddressId,
+      p_product_id: purchaseDetails.product.id,
+      p_quantity: convertedQty,
+      p_payment_method: purchaseDetails.paymentMethod === 'cod' ? 'Cash on Delivery' : 'GCash',
+      p_address_id: finalAddressId,
     });
 
     if (error) {
@@ -418,6 +419,15 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     fetchPurchases();
   };
 
+  const shipCodOrder = async (orderId: string) => {
+    const prev = purchases;
+    setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'TO_SHIP' as PurchaseStatus } : o));
+    const { error } = await supabase.rpc('ship_cod_order', { p_order_id: orderId });
+    if (error) { setPurchases(prev); toast.error(error.message || 'Failed to ship COD order'); throw error; }
+    toast.success('Order shipped! Buyer will pay on delivery.');
+    fetchPurchases();
+  };
+
   const completeOrder = async (orderId: string) => {
     const prev = purchases;
     setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'COMPLETED' as PurchaseStatus } : o));
@@ -439,10 +449,10 @@ export function ProductProvider({ children }: { children: ReactNode }) {
 
   const submitReview = async (orderId: string, productId: string, rating: number, comment: string) => {
     const { error } = await supabase.rpc('create_review', {
-      p_order_id:   orderId,
+      p_order_id: orderId,
       p_product_id: productId,
-      p_rating:     rating,
-      p_comment:    comment || null,
+      p_rating: rating,
+      p_comment: comment || null,
     });
     if (error) { toast.error(error.message || 'Failed to submit review'); throw error; }
     toast.success('Review submitted!');
@@ -450,8 +460,8 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   };
 
   const updatePurchaseStatus = async (purchaseId: string, newStatus: PurchaseStatus) => {
-    if (newStatus === 'PAID')      return confirmOrder(purchaseId);
-    if (newStatus === 'TO_SHIP')   return shipOrder(purchaseId);
+    if (newStatus === 'PAID') return confirmOrder(purchaseId);
+    if (newStatus === 'TO_SHIP') return shipOrder(purchaseId);
     if (newStatus === 'COMPLETED') return completeOrder(purchaseId);
     if (newStatus === 'CANCELLED') return cancelOrder(purchaseId);
 
@@ -542,7 +552,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         return;
       }
     }
-    
+
     try {
       const sellerGroups = cart.reduce((acc, item) => {
         const sellerId = item.product.seller_id;
@@ -608,7 +618,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
           }
         }
       }
-      
+
       toast.success('Checkout successful!');
       await clearCart();
       await refreshProducts();
@@ -639,6 +649,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
         purchase,
         confirmOrder,
         shipOrder,
+        shipCodOrder,
         completeOrder,
         cancelOrder,
         updatePurchaseStatus,

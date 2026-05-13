@@ -27,12 +27,12 @@ interface TransactionsViewProps {
 }
 
 export function TransactionsView({ hideHeader }: TransactionsViewProps) {
-  const { purchases, confirmOrder, shipOrder, cancelOrder, fetchPurchases } = useProducts();
+  const { purchases, confirmOrder, shipOrder, shipCodOrder, cancelOrder, fetchPurchases } = useProducts();
   const { t } = useTranslation();
   const STATUS_CONFIG: StatusConfig = {
     PENDING:   { label: t('orders.status.PENDING'),   color: 'text-[#E8C547]',  bg: 'bg-[#FFF9E6]',  border: 'border-[#F4E094]',   icon: Clock },
-    PAID:      { label: t('orders.status.PAID'),      color: 'text-[#4A7C59]',  bg: 'bg-[#F0F7F0]',  border: 'border-[#D4E8D4]',   icon: CreditCard },
-    TO_SHIP:   { label: 'In Transit',   color: 'text-[#2C3E2E]',  bg: 'bg-[#F0F5F0]',  border: 'border-[#D4E8D4]',   icon: Truck },
+    PAID:      { label: 'Payment Confirmed',           color: 'text-[#4A7C59]',  bg: 'bg-[#F0F7F0]',  border: 'border-[#D4E8D4]',   icon: CreditCard },
+    TO_SHIP:   { label: 'Shipped / In Transit',        color: 'text-[#2C3E2E]',  bg: 'bg-[#F0F5F0]',  border: 'border-[#D4E8D4]',   icon: Truck },
     COMPLETED: { label: t('orders.status.COMPLETED'), color: 'text-[#4A7C59]',  bg: 'bg-[#F5F1E8]',  border: 'border-[#7FB069]/40', icon: CheckCircle },
     CANCELLED: { label: t('orders.status.CANCELLED'), color: 'text-red-600',    bg: 'bg-red-50',     border: 'border-red-200',     icon: XCircle },
     FAILED:    { label: t('orders.status.FAILED'),    color: 'text-red-600',    bg: 'bg-red-50',     border: 'border-red-200',     icon: AlertCircle },
@@ -186,6 +186,7 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
                 isLoading={actionLoading === order.id}
                 onConfirm={() => handleAction(() => confirmOrder(order.id), order.id)}
                 onShip={() => handleAction(() => shipOrder(order.id), order.id)}
+                onShipCod={() => handleAction(() => shipCodOrder(order.id), order.id)}
                 onCancel={() => handleAction(() => cancelOrder(order.id), order.id)}
               />
             </div>
@@ -210,6 +211,10 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
             handleAction(() => shipOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'TO_SHIP' });
           }}
+          onShipCod={() => {
+            handleAction(() => shipCodOrder(selectedOrder.id), selectedOrder.id);
+            setSelectedOrder({ ...selectedOrder, status: 'TO_SHIP' });
+          }}
           onCancel={() => {
             handleAction(() => cancelOrder(selectedOrder.id), selectedOrder.id);
             setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
@@ -221,12 +226,13 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
   );
 }
 
-function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel }: {
+function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onShipCod, onCancel }: {
   order: Purchase;
   statusConfig: StatusConfig;
   isLoading: boolean;
   onConfirm: () => void;
   onShip: () => void;
+  onShipCod: () => void;
   onCancel: () => void;
 }) {
   const cfg = statusConfig[order.status] ?? statusConfig.PENDING;
@@ -238,6 +244,7 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
   const itemQty      = firstItem?.quantity ?? 1;
   const buyerName    = order.buyer?.name ?? 'Unknown Buyer';
   const isGcashPayment = (order.payment_method || '').toLowerCase() === 'gcash';
+  const isCodPayment = !isGcashPayment;
   const hasReceipt = isGcashPayment && !!order.payment_receipt_url;
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
@@ -265,7 +272,21 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
                   <StatusIcon size={10} />
                   {cfg.label}
                 </div>
-                {order.status === 'TO_SHIP' && (
+                {/* COD-specific flow hints */}
+                {isCodPayment && order.status === 'PENDING' && (
+                  <p className="text-amber-600 text-[9px] font-bold italic">Ship first — buyer pays on delivery</p>
+                )}
+                {isCodPayment && order.status === 'TO_SHIP' && (
+                  <p className="text-[#9BAD9B] text-[9px] font-bold italic">Awaiting buyer confirmation of receipt</p>
+                )}
+                {/* GCash-specific flow hints */}
+                {isGcashPayment && order.status === 'PENDING' && (
+                  <p className="text-[#007DFE] text-[9px] font-bold italic">Verify GCash receipt before shipping</p>
+                )}
+                {isGcashPayment && order.status === 'PAID' && (
+                  <p className="text-[#9BAD9B] text-[9px] font-bold italic">Payment confirmed — ready to ship</p>
+                )}
+                {isGcashPayment && order.status === 'TO_SHIP' && (
                   <p className="text-[#9BAD9B] text-[9px] font-bold italic">Waiting for buyer to confirm received</p>
                 )}
               </div>
@@ -320,7 +341,30 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
             </button>
           )}
 
-          {order.status === 'PENDING' && (
+          {/* COD flow: PENDING → ship immediately */}
+          {isCodPayment && order.status === 'PENDING' && (
+            <>
+              <button
+                onClick={(e) => { e.stopPropagation(); onShipCod(); }}
+                disabled={isLoading}
+                className="px-8 py-3 bg-[#4A7C59] text-white rounded-2xl flex items-center gap-2 hover:bg-[#3D6649] transition-all shadow-xl shadow-[#4A7C59]/20 active:scale-95 disabled:opacity-50 text-xs font-black shrink-0"
+              >
+                {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Truck size={18} />}
+                Ship Order
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); onCancel(); }}
+                disabled={isLoading}
+                className="px-6 py-3 bg-white border-2 border-red-50 text-red-500 rounded-2xl flex items-center gap-2 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all active:scale-95 disabled:opacity-50 text-xs font-black shrink-0"
+              >
+                <XCircle size={18} />
+                Cancel
+              </button>
+            </>
+          )}
+
+          {/* GCash flow: PENDING → confirm payment */}
+          {isGcashPayment && order.status === 'PENDING' && (
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); onConfirm(); }}
@@ -341,7 +385,8 @@ function OrderCard({ order, statusConfig, isLoading, onConfirm, onShip, onCancel
             </>
           )}
 
-          {order.status === 'PAID' && (
+          {/* GCash flow: PAID → ship */}
+          {isGcashPayment && order.status === 'PAID' && (
              <button
                 onClick={(e) => { e.stopPropagation(); onShip(); }}
                 disabled={isLoading}

@@ -56,13 +56,23 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
   };
 
   const STATUS_LABEL: Record<PurchaseStatus, string> = {
-    PENDING:   'Pending Payment',
-    PAID:      'Paid',
+    PENDING:   'Pending',
+    PAID:      'Payment Confirmed',
     TO_SHIP:   'On its way',
     COMPLETED: 'Completed',
     CANCELLED: 'Cancelled',
     FAILED:    'Failed',
     DISPUTED:  'Disputed',
+  };
+
+  // For COD: override some labels to be more descriptive
+  const getCodAwareLabel = (status: PurchaseStatus, paymentMethod: string): string => {
+    const isCod = !(paymentMethod || '').toLowerCase().includes('gcash');
+    if (isCod) {
+      if (status === 'PENDING') return 'Ship Pending';
+      if (status === 'TO_SHIP') return 'On the way — pay on receipt';
+    }
+    return STATUS_LABEL[status];
   };
 
   const tabs: Array<{ id: 'ALL' | PurchaseStatus; label: string; icon: React.ElementType }> = [
@@ -268,7 +278,8 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
                 >
                   <PurchaseCard
                     purchase={purchase}
-                    statusLabel={STATUS_LABEL[purchase.status]}
+                    rawPurchase={rawPurchase}
+                    statusLabel={getCodAwareLabel(purchase.status, rawPurchase?.payment_method || '')}
                     isLoading={actionLoading === purchase.id}
                     isReviewed={isReviewed}
                     onMarkAsReceived={(id: string) => handleAction(() => completeOrder(id), id)}
@@ -354,6 +365,7 @@ function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsRe
     month: 'short', day: 'numeric',
   });
   const isGcash = (purchase.payment_method || '').toLowerCase() === 'gcash';
+  const isCod = !isGcash;
 
   return (
     <div className="group bg-white rounded-[32px] border-2 border-[#F0F7F0] shadow-sm hover:shadow-2xl hover:border-[#4A7C59]/30 transition-all duration-500 overflow-hidden relative">
@@ -384,10 +396,21 @@ function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsRe
               <div className={`w-1.5 h-1.5 rounded-full ${cfg.dot} animate-pulse`} />
               {statusLabel}
             </div>
-            {purchase.status === 'PAID' && (
-              <p className="text-[#9BAD9B] text-[10px] font-bold italic">Waiting for seller to ship item</p>
+            {/* COD-specific hints */}
+            {isCod && purchase.status === 'PENDING' && (
+              <p className="text-amber-600 text-[10px] font-bold italic">Seller will ship first</p>
             )}
-            {purchase.status === 'TO_SHIP' && (
+            {isCod && purchase.status === 'TO_SHIP' && (
+              <p className="text-[#9BAD9B] text-[10px] font-bold italic">Pay when it arrives</p>
+            )}
+            {/* GCash hints */}
+            {isGcash && purchase.status === 'PENDING' && (
+              <p className="text-[#007DFE] text-[10px] font-bold italic">Waiting for payment verification</p>
+            )}
+            {isGcash && purchase.status === 'PAID' && (
+              <p className="text-[#9BAD9B] text-[10px] font-bold italic">Waiting for seller to ship</p>
+            )}
+            {purchase.status === 'TO_SHIP' && isGcash && (
               <p className="text-[#9BAD9B] text-[10px] font-bold italic">Waiting for your confirmation</p>
             )}
           </div>
@@ -420,7 +443,9 @@ function PurchaseCard({ purchase, statusLabel, isLoading, isReviewed, onMarkAsRe
             Contact Seller
           </button>
           
-          {(purchase.status === 'PENDING' || purchase.status === 'PAID') && (
+          {/* Cancel: GCash can cancel PENDING or PAID; COD can cancel PENDING or TO_SHIP */}
+          {((isGcash && (purchase.status === 'PENDING' || purchase.status === 'PAID'))
+            || (isCod && (purchase.status === 'PENDING' || purchase.status === 'TO_SHIP'))) && (
             <button
               onClick={() => onCancelOrder(purchase.id)}
               disabled={isLoading}

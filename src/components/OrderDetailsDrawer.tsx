@@ -11,6 +11,7 @@ interface OrderDetailsDrawerProps {
   // Action handlers
   onConfirm?: () => void;
   onShip?: () => void;
+  onShipCod?: () => void;
   onReceive?: () => void;
   onCancel?: () => void;
   onLeaveReview?: () => void;
@@ -18,21 +19,28 @@ interface OrderDetailsDrawerProps {
   isLoading?: boolean;
 }
 
-const STATUS_STEPS = ['PENDING', 'PAID', 'TO_SHIP', 'COMPLETED'];
-const STATUS_INDEX: Record<string, number> = {
-  'PENDING': 0, 'PAID': 1, 'TO_SHIP': 2, 'COMPLETED': 3
-};
 
 export function OrderDetailsDrawer({
   order, userType, onClose, onContactUser,
-  onConfirm, onShip, onReceive, onCancel, onLeaveReview, onDispute, isLoading
+  onConfirm, onShip, onShipCod, onReceive, onCancel, onLeaveReview, onDispute, isLoading
 }: OrderDetailsDrawerProps) {
   const isFailed = order.status === 'CANCELLED' || order.status === 'FAILED';
   const isDisputed = order.status === 'DISPUTED';
-  const currentStep = STATUS_INDEX[order.status] ?? -1;
   const normalizedPaymentMethod = (order.payment_method || '').toLowerCase();
   const isGcashPayment = normalizedPaymentMethod === 'gcash';
+  const isCodPayment = !isGcashPayment;
   const hasReceipt = isGcashPayment && !!order.payment_receipt_url;
+
+  // COD: PENDING → TO_SHIP → COMPLETED (3 steps, no PAID)
+  // GCash: PENDING → PAID → TO_SHIP → COMPLETED (4 steps)
+  const COD_STEPS = ['PENDING', 'TO_SHIP', 'COMPLETED'];
+  const COD_STATUS_INDEX: Record<string, number> = { 'PENDING': 0, 'TO_SHIP': 1, 'COMPLETED': 2 };
+  const GCASH_STEPS = ['PENDING', 'PAID', 'TO_SHIP', 'COMPLETED'];
+  const GCASH_STATUS_INDEX: Record<string, number> = { 'PENDING': 0, 'PAID': 1, 'TO_SHIP': 2, 'COMPLETED': 3 };
+
+  const activeSteps = isCodPayment ? COD_STEPS : GCASH_STEPS;
+  const activeIndex = isCodPayment ? COD_STATUS_INDEX : GCASH_STATUS_INDEX;
+  const currentStep = activeIndex[order.status] ?? -1;
 
   const otherPartyId = userType === 'buyer' ? order.seller_id : order.buyer_id;
   const displayAddress = order.address?.full_address || order.delivery_address || '—';
@@ -55,7 +63,7 @@ export function OrderDetailsDrawer({
         <p className={`mt-3 text-[10px] font-black uppercase tracking-widest text-center transition-colors ${isCompleted ? 'text-[#2C3E2E]' : 'text-[#9BAD9B]'}`}>
           {label}
         </p>
-        {idx < STATUS_STEPS.length - 1 && (
+        {idx < activeSteps.length - 1 && (
           <div className={`absolute top-5 left-1/2 w-full h-0.5 -z-0 transition-colors duration-700 ${currentStep > idx ? 'bg-[#4A7C59]' : 'bg-[#F0F7F0]'}`} />
         )}
       </div>
@@ -109,13 +117,31 @@ export function OrderDetailsDrawer({
                       </p>
                     </div>
                   </div>
+                ) : isCodPayment ? (
+                  // COD stepper: Placed → Shipped → Received
+                  <>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">COD — Pay on Delivery</span>
+                    </div>
+                    <div className="flex justify-between relative">
+                      <StepperItem label="Placed" idx={0} icon={Clock} />
+                      <StepperItem label="Shipped" idx={1} icon={Truck} />
+                      <StepperItem label="Received" idx={2} icon={CheckCircle} />
+                    </div>
+                  </>
                 ) : (
-                  <div className="flex justify-between relative">
-                    <StepperItem label="Placed" idx={0} icon={Clock} />
-                    <StepperItem label="Paid" idx={1} icon={CreditCard} />
-                    <StepperItem label="In Transit" idx={2} icon={Truck} />
-                    <StepperItem label="Done" idx={3} icon={CheckCircle} />
-                  </div>
+                  // GCash stepper: Placed → Paid → In Transit → Done
+                  <>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg bg-[#007DFE]/5 text-[#007DFE] border border-[#007DFE]/10">GCash — Pay First</span>
+                    </div>
+                    <div className="flex justify-between relative">
+                      <StepperItem label="Placed" idx={0} icon={Clock} />
+                      <StepperItem label="Paid" idx={1} icon={CreditCard} />
+                      <StepperItem label="In Transit" idx={2} icon={Truck} />
+                      <StepperItem label="Done" idx={3} icon={CheckCircle} />
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -193,12 +219,12 @@ export function OrderDetailsDrawer({
                     <CreditCard size={14} />
                     <span className="text-[10px] font-black uppercase tracking-widest">Transfer Receipt</span>
                   </div>
-                  <a href={order.payment_receipt_url} target="_blank" rel="noopener noreferrer" className="text-[#4A7C59] text-[10px] font-black uppercase tracking-widest hover:underline">Download</a>
+                  <a href={order.payment_receipt_url || undefined} target="_blank" rel="noopener noreferrer" className="text-[#4A7C59] text-[10px] font-black uppercase tracking-widest hover:underline">Download</a>
                 </div>
                 <div className="aspect-[3/4] bg-[#F8FAF8] rounded-2xl overflow-hidden border-2 border-[#F0F7F0] relative">
-                  <img src={order.payment_receipt_url} alt="Payment Receipt" className="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform duration-700" />
+                  <img src={order.payment_receipt_url || undefined} alt="Payment Receipt" className="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform duration-700" />
                   <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-                    <a href={order.payment_receipt_url} target="_blank" rel="noopener noreferrer" className="bg-white text-[#2C3E2E] px-6 py-3 rounded-xl font-black text-xs shadow-2xl hover:scale-105 transition-transform">
+                    <a href={order.payment_receipt_url || undefined} target="_blank" rel="noopener noreferrer" className="bg-white text-[#2C3E2E] px-6 py-3 rounded-xl font-black text-xs shadow-2xl hover:scale-105 transition-transform">
                       View Full Image
                     </a>
                   </div>
@@ -238,14 +264,26 @@ export function OrderDetailsDrawer({
               </div>
             )}
 
-            {userType === 'seller' && order.status === 'PENDING' && onConfirm && (
+            {/* Seller actions */}
+            {userType === 'seller' && order.status === 'PENDING' && isCodPayment && onShipCod && (
+              <button
+                onClick={onShipCod}
+                disabled={isLoading}
+                className="w-full py-4 bg-[#4A7C59] text-white font-black text-sm rounded-2xl hover:bg-[#3D6649] shadow-xl shadow-[#4A7C59]/20 transition-all flex justify-center items-center gap-3 active:scale-95 disabled:opacity-50"
+              >
+                {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Truck size={18} />}
+                Ship Order (COD — Collect on Delivery)
+              </button>
+            )}
+
+            {userType === 'seller' && order.status === 'PENDING' && isGcashPayment && onConfirm && (
               <button
                 onClick={onConfirm}
                 disabled={isLoading}
                 className="w-full py-4 bg-[#4A7C59] text-white font-black text-sm rounded-2xl hover:bg-[#3D6649] shadow-xl shadow-[#4A7C59]/20 transition-all flex justify-center items-center gap-3 active:scale-95 disabled:opacity-50"
               >
                 {isLoading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
-                {isGcashPayment ? 'Approve Transfer & Process' : 'Confirm Cash Received'}
+                Approve GCash Transfer
               </button>
             )}
 
@@ -269,7 +307,10 @@ export function OrderDetailsDrawer({
                 Chat with {userType === 'buyer' ? 'Seller' : 'Buyer'}
               </button>
 
-              {(order.status === 'PENDING' || order.status === 'PAID') && onCancel && (
+              {/* GCash: can cancel PENDING or PAID; COD: can cancel PENDING or TO_SHIP (not yet paid) */}
+              {((isGcashPayment && (order.status === 'PENDING' || order.status === 'PAID'))
+                || (isCodPayment && (order.status === 'PENDING' || order.status === 'TO_SHIP')))
+                && onCancel && (
                 <button
                   onClick={onCancel}
                   disabled={isLoading}
