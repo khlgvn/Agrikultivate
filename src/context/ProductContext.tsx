@@ -53,6 +53,9 @@ export interface Purchase {
   payment_method: string;
   address_id?: string | null;
   delivery_address?: string | null;
+  cancellation_reason?: string | null;
+  cancelled_by?: string | null;
+  cancelled_at?: string | null;
   address?: {
     full_address: string;
     city?: string | null;
@@ -98,8 +101,8 @@ interface ProductContextType {
   shipOrder: (orderId: string) => Promise<void>;
   shipCodOrder: (orderId: string) => Promise<void>;
   completeOrder: (orderId: string) => Promise<void>;
-  cancelOrder: (orderId: string) => Promise<void>;
-  updatePurchaseStatus: (purchaseId: string, newStatus: PurchaseStatus) => Promise<void>;
+  cancelOrder: (orderId: string, reason?: string | null) => Promise<void>;
+  updatePurchaseStatus: (purchaseId: string, newStatus: PurchaseStatus, reason?: string | null) => Promise<void>;
   refreshProducts: () => Promise<void>;
   fetchPurchases: () => Promise<void>;
   submitReview: (orderId: string, productId: string, rating: number, comment: string) => Promise<void>;
@@ -437,10 +440,13 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     fetchPurchases();
   };
 
-  const cancelOrder = async (orderId: string) => {
+  const cancelOrder = async (orderId: string, reason?: string | null) => {
     const prev = purchases;
     setPurchases(p => p.map(o => o.id === orderId ? { ...o, status: 'CANCELLED' as PurchaseStatus } : o));
-    const { error } = await supabase.rpc('cancel_order', { p_order_id: orderId });
+    const { error } = await supabase.rpc('cancel_order', {
+      p_order_id: orderId,
+      p_cancel_reason: reason ?? null,
+    });
     if (error) { setPurchases(prev); toast.error(error.message || 'Failed to cancel order'); throw error; }
     toast.success('Order cancelled.');
     await refreshProducts();
@@ -459,11 +465,11 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     setReviewedKeys(prev => new Set([...prev, `${orderId}:${productId}`]));
   };
 
-  const updatePurchaseStatus = async (purchaseId: string, newStatus: PurchaseStatus) => {
+  const updatePurchaseStatus = async (purchaseId: string, newStatus: PurchaseStatus, reason?: string | null) => {
     if (newStatus === 'PAID') return confirmOrder(purchaseId);
     if (newStatus === 'TO_SHIP') return shipOrder(purchaseId);
     if (newStatus === 'COMPLETED') return completeOrder(purchaseId);
-    if (newStatus === 'CANCELLED') return cancelOrder(purchaseId);
+    if (newStatus === 'CANCELLED') return cancelOrder(purchaseId, reason);
 
     const { error } = await supabase.from('orders').update({ status: newStatus }).eq('id', purchaseId);
     if (error) { toast.error('Failed to update order status'); throw error; }

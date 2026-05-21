@@ -7,8 +7,8 @@ import {
   Truck, AlertCircle, Loader2, RefreshCw, ChevronRight
 } from 'lucide-react';
 import { useProducts, Purchase, PurchaseStatus } from '../context/ProductContext';
-import { toast } from 'sonner';
 import { OrderDetailsDrawer } from './OrderDetailsDrawer';
+import { CancellationReasonModal } from './CancellationReasonModal';
 import { useSearchParams } from 'react-router-dom';
 import { useChatState } from '../context/ChatContext';
 
@@ -41,6 +41,8 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
   const [filterStatus, setFilterStatus] = useState<'ALL' | PurchaseStatus>('ALL');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const orderIdParam = searchParams.get('orderId');
 
@@ -82,6 +84,22 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
       // already toasted
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  const openCancelModal = (orderId: string) => {
+    setCancelTargetId(orderId);
+    setIsCancelOpen(true);
+  };
+
+  const handleCancelConfirm = async (reason: string) => {
+    if (!cancelTargetId) return;
+    const targetId = cancelTargetId;
+    setIsCancelOpen(false);
+    setCancelTargetId(null);
+    await handleAction(() => cancelOrder(targetId, reason), targetId);
+    if (selectedOrder?.id === targetId) {
+      setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
     }
   };
 
@@ -187,7 +205,7 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
                 onConfirm={() => handleAction(() => confirmOrder(order.id), order.id)}
                 onShip={() => handleAction(() => shipOrder(order.id), order.id)}
                 onShipCod={() => handleAction(() => shipCodOrder(order.id), order.id)}
-                onCancel={() => handleAction(() => cancelOrder(order.id), order.id)}
+                onCancel={() => openCancelModal(order.id)}
               />
             </div>
           ))}
@@ -216,12 +234,18 @@ export function TransactionsView({ hideHeader }: TransactionsViewProps) {
             setSelectedOrder({ ...selectedOrder, status: 'TO_SHIP' });
           }}
           onCancel={() => {
-            handleAction(() => cancelOrder(selectedOrder.id), selectedOrder.id);
-            setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
+            openCancelModal(selectedOrder.id);
           }}
           isLoading={actionLoading === selectedOrder.id}
         />
       )}
+
+      <CancellationReasonModal
+        isOpen={isCancelOpen}
+        onClose={() => setIsCancelOpen(false)}
+        onConfirm={handleCancelConfirm}
+        isLoading={cancelTargetId ? actionLoading === cancelTargetId : false}
+      />
     </div>
   );
 }

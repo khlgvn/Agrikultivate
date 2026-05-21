@@ -11,7 +11,7 @@ interface AuthContextType {
   buyerProfilePicture: string | undefined;
   buyerFullName: string;
   buyerFirstName: string;
-  login: (type: 'buyer' | 'seller', email: string) => void;
+  login: (type: 'buyer' | 'seller' | 'admin', email: string) => void;
   logout: () => void;
   browseAsGuest: () => void;
   setBuyerProfilePicture: (picture: string | undefined) => void;
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const login = (type: 'buyer' | 'seller', email: string) => {
+  const login = (type: 'buyer' | 'seller' | 'admin', email: string) => {
     setUserType(type);
     setIsAuthenticated(true);
     setUserEmail(email);

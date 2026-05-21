@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Routes, Route } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingBag, Package, Activity,
-  LogOut, Shield, ChevronRight, Menu, X
+  LogOut, Shield, Menu, X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../utils/supabase';

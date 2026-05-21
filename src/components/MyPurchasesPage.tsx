@@ -8,6 +8,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { useProducts, PurchaseStatus, Purchase } from '../context/ProductContext';
 import { OrderDetailsDrawer } from './OrderDetailsDrawer';
 import { RateSellerModal } from './RateSellerModal';
+import { CancellationReasonModal } from './CancellationReasonModal';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useChatState } from '../context/ChatContext';
@@ -25,6 +26,8 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
   const [isFetchingOrders, setIsFetchingOrders] = useState(true);
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<{
     orderId: string;
     productId: string;
@@ -132,6 +135,22 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
     setActionLoading(orderId);
     try { await action(); } catch { /* toasted inside */ }
     finally { setActionLoading(null); }
+  };
+
+  const openCancelModal = (orderId: string) => {
+    setCancelTargetId(orderId);
+    setIsCancelOpen(true);
+  };
+
+  const handleCancelConfirm = async (reason: string) => {
+    if (!cancelTargetId) return;
+    const targetId = cancelTargetId;
+    setIsCancelOpen(false);
+    setCancelTargetId(null);
+    await handleAction(() => cancelOrder(targetId, reason), targetId);
+    if (selectedOrder?.id === targetId) {
+      setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
+    }
   };
 
   const stats = {
@@ -283,7 +302,7 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
                     isLoading={actionLoading === purchase.id}
                     isReviewed={isReviewed}
                     onMarkAsReceived={(id: string) => handleAction(() => completeOrder(id), id)}
-                    onCancelOrder={(id: string) => handleAction(() => cancelOrder(id), id)}
+                    onCancelOrder={(id: string) => openCancelModal(id)}
                     onContactSeller={() => rawPurchase?.seller_id && openChat(rawPurchase.seller_id)}
                     onLeaveReview={() => {
                       if (!firstItem) return;
@@ -318,8 +337,7 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
             setSelectedOrder({ ...selectedOrder, status: 'COMPLETED' });
           }}
           onCancel={() => {
-            handleAction(() => cancelOrder(selectedOrder.id), selectedOrder.id);
-            setSelectedOrder({ ...selectedOrder, status: 'CANCELLED' });
+            openCancelModal(selectedOrder.id);
           }}
           onLeaveReview={() => {
             const raw = rawPurchasesMap.get(selectedOrder.id);
@@ -341,6 +359,13 @@ export function MyPurchasesPage({ onClose, hideHeader }: MyPurchasesPageProps) {
           isLoading={actionLoading === selectedOrder.id}
         />
       )}
+
+      <CancellationReasonModal
+        isOpen={isCancelOpen}
+        onClose={() => setIsCancelOpen(false)}
+        onConfirm={handleCancelConfirm}
+        isLoading={cancelTargetId ? actionLoading === cancelTargetId : false}
+      />
 
       {reviewTarget && (
         <RateSellerModal

@@ -44,6 +44,10 @@ export function OrderDetailsDrawer({
 
   const otherPartyId = userType === 'buyer' ? order.seller_id : order.buyer_id;
   const displayAddress = order.address?.full_address || order.delivery_address || '—';
+  const cancelledByLabel = order.cancelled_by
+    ? (order.cancelled_by === order.buyer_id ? 'Buyer' : order.cancelled_by === order.seller_id ? 'Seller' : 'User')
+    : null;
+  const cancellationReason = order.cancellation_reason?.trim();
 
   const dateStr = new Date(order.created_at).toLocaleDateString('en-PH', {
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -115,6 +119,16 @@ export function OrderDetailsDrawer({
                       <p className={`text-sm font-medium mt-1 leading-relaxed ${isFailed ? 'text-red-500' : 'text-orange-600'}`}>
                         {isFailed ? 'This transaction has been terminated and will not proceed further.' : 'A dispute has been filed. Our team is reviewing the transaction details.'}
                       </p>
+                      {order.status === 'CANCELLED' && (cancellationReason || cancelledByLabel) && (
+                        <div className="mt-4 rounded-2xl border border-red-100 bg-white/70 px-4 py-3">
+                          {cancelledByLabel && (
+                            <p className="text-[10px] font-black uppercase tracking-widest text-red-600">Cancelled by {cancelledByLabel}</p>
+                          )}
+                          {cancellationReason && (
+                            <p className="text-sm font-semibold text-red-700 mt-2">{cancellationReason}</p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : isCodPayment ? (

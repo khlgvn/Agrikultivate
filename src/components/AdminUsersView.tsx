@@ -6,6 +6,7 @@ import { getInitials } from './ui/utils';
 
 export function AdminUsersView() {
   const [users, setUsers] = useState<any[]>([]);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -24,6 +25,18 @@ export function AdminUsersView() {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  const toggleBan = async (id: string, currentActive: boolean) => {
+    setTogglingId(id);
+    const { error } = await supabase
+      .from('users')
+      .update({ is_active: !currentActive })
+      .eq('id', id);
+    if (!error) {
+      setUsers(prev => prev.map(u => u.id === id ? { ...u, is_active: !currentActive } : u));
+    }
+    setTogglingId(null);
+  };
 
   const filteredUsers = users.filter(u => 
     (u.name?.toLowerCase() || '').includes(search.toLowerCase()) || 
@@ -88,17 +101,28 @@ export function AdminUsersView() {
                       </div>
                     </td>
                     <td className="p-4">
-                      {/* Role typically from auth metadata but let's just display it generically or if there's a type column. Assuming we don't have user_type mapped here, let's just show a default or based on products. */}
-                      <span className="px-2.5 py-1 bg-[#F0F7F0] text-[#4A7C59] text-[10px] font-black uppercase tracking-wider rounded-md">
-                        USER
+                      <span className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-md ${
+                        user.role === 'ADMIN' ? 'bg-purple-50 text-purple-600' :
+                        user.role === 'SELLER' ? 'bg-amber-50 text-amber-600' :
+                        'bg-[#F0F7F0] text-[#4A7C59]'
+                      }`}>
+                        {user.role || 'BUYER'}
                       </span>
                     </td>
                     <td className="p-4 text-[#6B7C6E] text-xs font-bold">
                       {new Date(user.created_at).toLocaleDateString()}
                     </td>
                     <td className="p-4 text-right">
-                      <button className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-black transition-colors">
-                        Ban
+                      <button
+                        onClick={() => toggleBan(user.id, user.is_active ?? true)}
+                        disabled={togglingId === user.id}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-black transition-colors disabled:opacity-50 ${
+                          user.is_active !== false
+                            ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                            : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {togglingId === user.id ? '...' : (user.is_active !== false ? 'Ban' : 'Unban')}
                       </button>
                     </td>
                   </tr>
